@@ -4,8 +4,7 @@ Questions waiting for an answer. When one is answered, move it to "Answered" wit
 
 ## Open
 
-1. **Firebase project ID** for the shared bookings: waiting for the setup
-   (`meeting/shared-bookings-setup.md`).
+(none right now)
 
 ## To check on a real iPhone (rehearsal)
 
@@ -31,3 +30,4 @@ Questions waiting for an answer. When one is answered, move it to "Answered" wit
   project ID travels in the QR code.
 - Start state on `main`: yes, push it.
 - Real names: certain names are refused in every field and in the chat (fingerprints only).
+- Firebase: set up (Stockholm), rules published, tested with two phones on the live test version.
