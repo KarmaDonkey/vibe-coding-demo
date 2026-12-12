@@ -1,0 +1,256 @@
+/*
+ * kit/core.js: the shared platform layer for the apps in this repository.
+ *
+ * What it does, for any app that includes it:
+ *   - Detects the device and sets <html data-device="phone|tablet|desktop"> and
+ *     data-standalone="yes|no", so the app's CSS can change layout.
+ *   - Picks up a chat key that arrives after # in the address (#key=...), stores it
+ *     on this device and removes it from the address bar.
+ *   - Shows a short guide on iPhone: how to save the app to the home screen.
+ *   - Offers "Use it on your computer": copies or shares a link (with the chat key,
+ *     if there is one) that the person can send to themselves and open at home.
+ *   - Makes a home-screen icon from the app's emoji and colour.
+ *
+ * The key is never written into the repository. It only lives on the person's device.
+ * Usage: <script src="kit/core.js"></script> then Kit.init({ name, icon, colour }).
+ */
+(function () {
+  'use strict';
+
+  // One storage slot for the whole demo site, so the test and main versions share the key.
+  // Named clearly: every app under the same github.io address shares the browser's storage.
+  var KEY_SLOT = 'vibe-coding-demo.chat-key';
+  var SEEN_INSTALL = 'vibe-coding-demo.install-guide-closed';
+
+  var ua = navigator.userAgent || '';
+  var isIPhone = /iPhone|iPod/.test(ua);
+  var isIPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var isAndroidPhone = /Android/.test(ua) && /Mobile/.test(ua);
+  var standalone = window.navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+  function deviceType() {
+    if (isIPhone || isAndroidPhone) return 'phone';
+    if (isIPad) return 'tablet';
+    var narrow = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
+    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (narrow && touch) return 'phone';
+    return 'desktop';
+  }
+
+  // ---------- The chat key ----------
+
+  function readKeyFromAddress() {
+    var hash = location.hash || '';
+    var m = hash.match(/(?:^#|&)key=([^&]+)/);
+    if (!m) return null;
+    var key = decodeURIComponent(m[1]).trim();
+    try { localStorage.setItem(KEY_SLOT, key); } catch (e) { /* private mode: keep it for this visit */ }
+    // Remove the key from the address bar (and from history), keep everything else.
+    var rest = hash.replace(/(^#|&)key=[^&]+/, '$1').replace(/^#&/, '#').replace(/^#$/, '');
+    history.replaceState(null, '', location.pathname + location.search + rest);
+    return key;
+  }
+
+  var sessionKey = null;
+  function getKey() {
+    try { return localStorage.getItem(KEY_SLOT) || sessionKey; } catch (e) { return sessionKey; }
+  }
+  function forgetKey() {
+    sessionKey = null;
+    try { localStorage.removeItem(KEY_SLOT); } catch (e) { /* nothing */ }
+  }
+
+  // The address of this app, with the key after # if this device has one.
+  function linkWithKey() {
+    var base = location.origin + location.pathname;
+    var key = getKey();
+    return key ? base + '#key=' + encodeURIComponent(key) : base;
+  }
+
+  // ---------- Small helpers ----------
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function toast(text) {
+    var el = document.createElement('div');
+    el.className = 'kit-toast';
+    el.setAttribute('role', 'status');
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(function () { el.classList.add('kit-toast-out'); }, 2600);
+    setTimeout(function () { el.remove(); }, 3200);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (ok, fail) {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy') ? ok() : fail(new Error('copy failed')); }
+      catch (e) { fail(e); } finally { ta.remove(); }
+    });
+  }
+
+  // ---------- Styles for the kit's own pieces ----------
+
+  var CSS = '' +
+    '.kit-toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1f2430;color:#fff;padding:10px 16px;border-radius:999px;font:14px/1.3 system-ui,sans-serif;z-index:5000;box-shadow:0 4px 18px rgba(0,0,0,.25);transition:opacity .5s}' +
+    '.kit-toast-out{opacity:0}' +
+    '.kit-sheet-back{position:fixed;inset:0;background:rgba(10,14,22,.45);z-index:4000;display:flex;align-items:flex-end;justify-content:center}' +
+    '[data-device=desktop] .kit-sheet-back{align-items:center}' +
+    '.kit-sheet{background:var(--kit-surface,#fff);color:var(--kit-ink,#1b1f27);width:100%;max-width:460px;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));font:15px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 -6px 30px rgba(0,0,0,.2);max-height:90vh;overflow:auto}' +
+    '[data-device=desktop] .kit-sheet{border-radius:18px}' +
+    '.kit-sheet h2{margin:0 0 6px;font-size:19px}' +
+    '.kit-sheet ol{padding-left:22px;margin:10px 0}.kit-sheet li{margin:6px 0}' +
+    '.kit-sheet .kit-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}' +
+    '.kit-sheet button{font:inherit;border:0;border-radius:999px;padding:10px 16px;cursor:pointer;background:var(--kit-accent,#2f6df6);color:#fff}' +
+    '.kit-sheet button.kit-quiet{background:rgba(127,127,127,.16);color:inherit}' +
+    '.kit-sheet .kit-note{font-size:13px;opacity:.75;margin-top:10px}' +
+    '.kit-share-icon{display:inline-block;vertical-align:-3px;width:18px;height:18px}' +
+    '.kit-link{word-break:break-all;font:12px/1.4 ui-monospace,Menlo,monospace;background:rgba(127,127,127,.12);padding:8px 10px;border-radius:8px;margin-top:8px}';
+
+  function injectCss() {
+    if (document.getElementById('kit-css')) return;
+    var st = document.createElement('style');
+    st.id = 'kit-css'; st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+
+  var SHARE_ICON = '<svg class="kit-share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+
+  function sheet(html) {
+    closeSheet();
+    var back = document.createElement('div');
+    back.className = 'kit-sheet-back'; back.id = 'kitSheet';
+    back.innerHTML = '<div class="kit-sheet" role="dialog" aria-modal="true">' + html + '</div>';
+    back.addEventListener('click', function (e) {
+      if (e.target === back || e.target.closest('[data-kit=close]')) closeSheet();
+    });
+    document.body.appendChild(back);
+    return back;
+  }
+  function closeSheet() { var el = document.getElementById('kitSheet'); if (el) el.remove(); }
+
+  // ---------- iPhone: save to the home screen ----------
+
+  var opts = { name: 'This app', icon: '📡', colour: '#2f6df6' };
+
+  function showInstallGuide(force) {
+    if (!force) {
+      if (!(isIPhone || isIPad) || standalone) return;
+      try { if (localStorage.getItem(SEEN_INSTALL)) return; } catch (e) { /* show it */ }
+    }
+    // A home-screen app on iPhone has its own storage, separate from Safari. Put the key
+    // back into the address now, so the icon you save carries it; the app takes it out
+    // again the first time it opens from the home screen.
+    var key = getKey();
+    if (key && !standalone) history.replaceState(null, '', location.pathname + location.search + '#key=' + encodeURIComponent(key));
+    var el = sheet(
+      '<h2>' + esc(opts.icon) + ' Put ' + esc(opts.name) + ' on your home screen</h2>' +
+      '<p>It then opens like an app, full screen, with one tap.</p>' +
+      '<ol>' +
+      '<li>Tap the Share button ' + SHARE_ICON + ' at the bottom of Safari (on some iPhones it is at the top, or under <b>⋯</b>).</li>' +
+      '<li>Scroll down and tap <b>Add to Home Screen</b>.</li>' +
+      '<li>Tap <b>Add</b>. Then open ' + esc(opts.name) + ' from the new icon.</li>' +
+      '</ol>' +
+      '<p class="kit-note">Opened from another app, like the camera or Mail? Tap the compass icon or <b>Open in Safari</b> first.</p>' +
+      '<div class="kit-row"><button data-kit="close" id="kitInstallDone">Got it</button></div>'
+    );
+    el.querySelector('#kitInstallDone').addEventListener('click', function () {
+      try { localStorage.setItem(SEEN_INSTALL, '1'); } catch (e) { /* fine */ }
+    });
+  }
+
+  // ---------- Use it on your computer ----------
+
+  function showComputerLink() {
+    var link = linkWithKey();
+    var hasKey = !!getKey();
+    var canShare = !!navigator.share && (isIPhone || isIPad || isAndroidPhone);
+    var el = sheet(
+      '<h2>💻 Use ' + esc(opts.name) + ' on your computer</h2>' +
+      '<p>Send this link to yourself, for example by email to your private address, and open it on your computer at home.</p>' +
+      '<div class="kit-link" id="kitLink">' + esc(hasKey ? link.replace(/#key=.*/, '#key=•••••') : link) + '</div>' +
+      (hasKey ? '<p class="kit-note">The link includes the chat key, so the chat works on your computer too. Keep it to yourself.</p>' : '') +
+      '<div class="kit-row">' +
+      (canShare ? '<button id="kitShare">Send…</button>' : '') +
+      '<button id="kitCopy"' + (canShare ? ' class="kit-quiet"' : '') + '>Copy link</button>' +
+      '<button class="kit-quiet" data-kit="close">Close</button></div>'
+    );
+    el.querySelector('#kitCopy').addEventListener('click', function () {
+      copyText(link).then(function () { toast('Link copied. Paste it into an email to yourself.'); closeSheet(); },
+        function () { toast('Could not copy. Press and hold the link instead.'); });
+    });
+    var sh = el.querySelector('#kitShare');
+    if (sh) sh.addEventListener('click', function () {
+      navigator.share({ title: opts.name, text: opts.name + ': open this on your computer', url: link })
+        .then(closeSheet, function () { /* cancelled */ });
+    });
+  }
+
+  // ---------- Home-screen icon from the emoji ----------
+
+  function setTouchIcon() {
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 180;
+      var g = c.getContext('2d');
+      g.fillStyle = opts.colour; g.fillRect(0, 0, 180, 180);
+      g.font = '112px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(opts.icon, 90, 98);
+      var url = c.toDataURL('image/png');
+      var link = document.querySelector('link[rel="apple-touch-icon"]');
+      if (!link) { link = document.createElement('link'); link.rel = 'apple-touch-icon'; document.head.appendChild(link); }
+      link.href = url;
+      var fav = document.querySelector('link[rel="icon"]');
+      if (!fav) { fav = document.createElement('link'); fav.rel = 'icon'; document.head.appendChild(fav); }
+      fav.href = url;
+    } catch (e) { /* keep the static icon */ }
+  }
+
+  // ---------- Start ----------
+
+  function init(o) {
+    Object.keys(o || {}).forEach(function (k) { if (o[k] != null) opts[k] = o[k]; });
+    injectCss();
+    setTouchIcon();
+    if (!document.querySelector('meta[name="apple-mobile-web-app-capable"]')) {
+      [['apple-mobile-web-app-capable', 'yes'], ['mobile-web-app-capable', 'yes'],
+        ['apple-mobile-web-app-title', opts.name], ['apple-mobile-web-app-status-bar-style', 'default']]
+        .forEach(function (m) { var el = document.createElement('meta'); el.name = m[0]; el.content = m[1]; document.head.appendChild(el); });
+    }
+    setTimeout(function () { showInstallGuide(false); }, 900);
+  }
+
+  var found = readKeyFromAddress();
+  if (found) sessionKey = found;
+  document.documentElement.dataset.device = deviceType();
+  document.documentElement.dataset.standalone = standalone ? 'yes' : 'no';
+  window.addEventListener('resize', function () { document.documentElement.dataset.device = deviceType(); });
+
+  window.Kit = {
+    init: init,
+    device: function () { return document.documentElement.dataset.device; },
+    isStandalone: function () { return standalone; },
+    isIOS: function () { return isIPhone || isIPad; },
+    getKey: getKey,
+    forgetKey: forgetKey,
+    linkWithKey: linkWithKey,
+    showInstallGuide: function () { showInstallGuide(true); },
+    showComputerLink: showComputerLink,
+    sheet: sheet,
+    closeSheet: closeSheet,
+    toast: toast,
+    copyText: copyText,
+    esc: esc
+  };
+})();

@@ -1,0 +1,293 @@
+{
+  "_about": "Made-up reference data for the Bank of Utopia. Nothing here is real. Copy it into the app's CONFIG block.",
+  "bank": "Bank of Utopia",
+  "department": "Finance Department",
+  "rules": {
+    "reviseDays": 3,
+    "tightDays": 7,
+    "titleMin": 4,
+    "titleMax": 120,
+    "maxDaysInPast": 30,
+    "noteMax": 500
+  },
+  "committees": [
+    {
+      "id": "fdc",
+      "short": "FDC",
+      "name": "Finance Department Committee",
+      "leadDays": 7,
+      "meetings": [
+        "2026-12-01",
+        "2026-12-15",
+        "2027-01-12",
+        "2027-01-26",
+        "2027-02-09",
+        "2027-02-23",
+        "2027-03-09",
+        "2027-03-23",
+        "2027-04-06",
+        "2027-04-20",
+        "2027-05-04",
+        "2027-05-18",
+        "2027-06-01",
+        "2027-06-15",
+        "2027-06-29",
+        "2027-07-13",
+        "2027-07-27"
+      ]
+    },
+    {
+      "id": "grc",
+      "short": "GRC",
+      "name": "Group Risk Committee",
+      "leadDays": 7,
+      "meetings": [
+        "2026-12-09",
+        "2027-01-13",
+        "2027-02-10",
+        "2027-03-10",
+        "2027-04-14",
+        "2027-05-12",
+        "2027-06-09",
+        "2027-07-14"
+      ]
+    },
+    {
+      "id": "exco",
+      "short": "ExCo",
+      "name": "Executive Committee",
+      "leadDays": 7,
+      "meetings": [
+        "2026-12-10",
+        "2027-01-07",
+        "2027-01-21",
+        "2027-02-04",
+        "2027-02-18",
+        "2027-03-04",
+        "2027-03-18",
+        "2027-04-01",
+        "2027-04-15",
+        "2027-04-29",
+        "2027-05-13",
+        "2027-05-27",
+        "2027-06-10",
+        "2027-06-24",
+        "2027-07-08",
+        "2027-07-22"
+      ]
+    },
+    {
+      "id": "brc",
+      "short": "BRC",
+      "name": "Board Risk Committee",
+      "leadDays": 10,
+      "meetings": [
+        "2026-12-03",
+        "2027-01-28",
+        "2027-03-11",
+        "2027-04-22",
+        "2027-06-03",
+        "2027-07-15"
+      ]
+    },
+    {
+      "id": "board",
+      "short": "Board",
+      "name": "Board of Directors",
+      "leadDays": 10,
+      "meetings": [
+        "2026-12-18",
+        "2027-02-12",
+        "2027-03-26",
+        "2027-05-07",
+        "2027-06-18",
+        "2027-07-30"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "fdc",
+      "label": "Finance Department Committee only",
+      "steps": [
+        "fdc"
+      ]
+    },
+    {
+      "id": "grc",
+      "label": "Up to the Group Risk Committee",
+      "steps": [
+        "fdc",
+        "grc"
+      ]
+    },
+    {
+      "id": "exco",
+      "label": "Up to the Executive Committee",
+      "steps": [
+        "fdc",
+        "exco"
+      ]
+    },
+    {
+      "id": "exco-grc",
+      "label": "Up to the Executive Committee, via Group Risk",
+      "steps": [
+        "fdc",
+        "grc",
+        "exco"
+      ]
+    },
+    {
+      "id": "board",
+      "label": "Up to the Board, via the Executive Committee",
+      "steps": [
+        "fdc",
+        "exco",
+        "board"
+      ]
+    },
+    {
+      "id": "board-brc",
+      "label": "Up to the Board, via Group Risk and Board Risk",
+      "steps": [
+        "fdc",
+        "grc",
+        "brc",
+        "board"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "ada",
+      "name": "Ada Lind",
+      "team": "Treasury"
+    },
+    {
+      "id": "ben",
+      "name": "Ben Okafor",
+      "team": "Financial Control"
+    },
+    {
+      "id": "chloe",
+      "name": "Chloé Martin",
+      "team": "Risk Analytics"
+    },
+    {
+      "id": "dev",
+      "name": "Dev Raman",
+      "team": "Head of the Finance Department"
+    }
+  ],
+  "sampleBookings": [
+    {
+      "id": "s1",
+      "title": "Liquidity stress test: Q4 results",
+      "owner": "Ada Lind",
+      "route": "board-brc",
+      "readyFrom": "2027-01-04",
+      "neededBy": "2027-03-26",
+      "note": "Includes the new outflow scenario for digital deposits."
+    },
+    {
+      "id": "s2",
+      "title": "Updated FX hedging policy",
+      "owner": "Ada Lind",
+      "route": "exco-grc",
+      "readyFrom": "2027-01-15",
+      "neededBy": "2027-03-12",
+      "note": ""
+    },
+    {
+      "id": "s3",
+      "title": "Capital plan 2027-2029",
+      "owner": "Dev Raman",
+      "route": "board",
+      "readyFrom": "2027-01-18",
+      "neededBy": "2027-03-31",
+      "note": "Board approval needed before the Utopian regulator deadline."
+    },
+    {
+      "id": "s4",
+      "title": "Interest rate risk limits: annual review",
+      "owner": "Chloé Martin",
+      "route": "board-brc",
+      "readyFrom": "2027-02-15",
+      "neededBy": "2027-05-12",
+      "note": ""
+    },
+    {
+      "id": "s5",
+      "title": "Cost allocation model change",
+      "owner": "Ben Okafor",
+      "route": "exco",
+      "readyFrom": "2027-01-11",
+      "neededBy": "2027-02-28",
+      "note": ""
+    },
+    {
+      "id": "s6",
+      "title": "Register of end-user tools: annual review",
+      "owner": "Ben Okafor",
+      "route": "fdc",
+      "readyFrom": "2027-01-04",
+      "neededBy": "2027-01-31",
+      "note": "Every spreadsheet tool and app in the department, with an owner."
+    },
+    {
+      "id": "s7",
+      "title": "Recovery plan update",
+      "owner": "Chloé Martin",
+      "route": "board",
+      "readyFrom": "2027-03-01",
+      "neededBy": "2027-04-15",
+      "note": "The Board must see it before the April deadline."
+    },
+    {
+      "id": "s8",
+      "title": "Funding plan H1 2027",
+      "owner": "Ada Lind",
+      "route": "exco",
+      "readyFrom": "2027-01-04",
+      "neededBy": "2027-01-25",
+      "note": ""
+    },
+    {
+      "id": "s9",
+      "title": "Model validation: deposit pricing",
+      "owner": "Chloé Martin",
+      "route": "grc",
+      "readyFrom": "2027-01-20",
+      "neededBy": "2027-03-15",
+      "note": ""
+    },
+    {
+      "id": "s10",
+      "title": "Climate risk scenario pilot",
+      "owner": "Chloé Martin",
+      "route": "exco-grc",
+      "readyFrom": "2027-03-15",
+      "neededBy": "2027-05-31",
+      "note": "Pilot with three made-up scenarios."
+    },
+    {
+      "id": "s11",
+      "title": "Dividend forecast: new method",
+      "owner": "Ben Okafor",
+      "route": "board",
+      "readyFrom": "2027-02-01",
+      "neededBy": "2027-05-10",
+      "note": ""
+    },
+    {
+      "id": "s12",
+      "title": "Audit finding 2026-07: action status",
+      "owner": "Ben Okafor",
+      "route": "grc",
+      "readyFrom": "2027-01-25",
+      "neededBy": "2027-02-12",
+      "note": "Internal audit asked for a status before mid-February."
+    }
+  ]
+}

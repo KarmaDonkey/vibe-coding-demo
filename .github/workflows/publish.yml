@@ -1,0 +1,68 @@
+# Test, then publish to GitHub Pages. Runs on every push to main or to any claude/ branch,
+# so "publish" simply means "push". If a test fails, nothing is published.
+#
+# The site:   /            main version (index.html)
+#             /test/       test version
+#             /oven/<tag>/ each prepared step (git tags step-*), ready as a fallback
+name: Test and publish
+
+on:
+  push:
+    branches: ['main', 'claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run the tests
+        run: |
+          if [ -f package.json ]; then npm test; else echo "No tests yet."; fi
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build the site
+        run: |
+          set -e
+          copy_site() {  # copy_site <from-dir> <to-dir>
+            mkdir -p "$2"
+            for p in index.html test kit docs icons; do
+              if [ -e "$1/$p" ]; then cp -R "$1/$p" "$2/"; fi
+            done
+          }
+          copy_site . _site
+          git fetch --tags --force
+          for tag in $(git tag -l 'step-*'); do
+            tmp=$(mktemp -d)
+            git archive "$tag" | tar -x -C "$tmp"
+            copy_site "$tmp" "_site/oven/$tag"
+          done
+          touch _site/.nojekyll
+          find _site -maxdepth 3 -type f | sort | head -50
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,191 @@
+# Rules for this repository
+
+This repository is a live demo: a team builds an app together by describing it in plain English,
+then adds governance (test version, roles, tests, documentation, help chat). The audience is
+watching the conversation, so **be quick, be brief, and show progress, not code.**
+
+## Always
+
+- **Build without asking.** Do not propose a plan and wait for a yes. Make the change, publish it,
+  then say in two or three sentences what changed and where to see it.
+- **Publish straight away.** Commit and push to the current branch after every change. A push
+  publishes the site (see "Publishing"). Never wait for permission to push to the branch you were
+  given.
+- **Everything is in English:** the app's interface, its documentation, file names, commit messages
+  and your replies.
+- **All data is made up.** The app lives in the **Bank of Utopia**, in the made-up country of
+  Utopia. Committees, people, bookings and numbers are invented. Never use real organisations,
+  real people, real bank names, logos or branding. Never name the presenter's employer.
+- **The repository is public.** No keys, tokens, passwords or secrets in any file, commit or
+  test, ever. The chat key only ever lives on people's own devices (see "The chat").
+- **Do not mention other projects**, repositories or apps by name in this repository, the app or
+  your replies.
+- **Short replies.** No long explanations, no code listings in the reply unless asked. End with the
+  link to look at (see "Publishing").
+- If something has been stuck for more than about a minute, say so plainly and suggest restoring
+  the prepared step (see "Prepared steps").
+
+## Publishing
+
+- GitHub Pages runs `.github/workflows/publish.yml` on every push to `main` or any `claude/`
+  branch: it runs the tests (`npm test`, once `package.json` exists) and publishes only if they pass.
+  Publishing takes about a minute after the push.
+- Addresses:
+  - Main version: `https://karmadonkey.github.io/vibe-coding-demo/`
+  - Test version: `https://karmadonkey.github.io/vibe-coding-demo/test/`
+  - Prepared steps: `https://karmadonkey.github.io/vibe-coding-demo/oven/<tag>/`
+- After pushing, give the address to open. If asked for a QR code, say the presenter shows it
+  (the site address is enough; do not generate images unless asked).
+
+## How the apps are built
+
+- **One HTML file per app, no build step.** Plain HTML, CSS and JavaScript in `index.html`
+  (and `test/index.html` once there is a test version). Libraries load from a CDN only when needed.
+- **The shared platform layer is in `kit/`.** Include it; do not copy it into the app:
+  - `kit/core.js`, always first in `<head>`: `<script src="kit/core.js"></script>` (from `test/`:
+    `../kit/core.js`). Call `Kit.init({ name, icon, colour })` once. It gives:
+    - device detection: `<html data-device="phone|tablet|desktop">`. **Every app must have a phone
+      layout and a desktop layout**: on a phone a sticky top bar and a bottom tab bar, big tap
+      targets, cards; on a desktop a sidebar and tables. Use `[data-device=...]` in the CSS.
+    - the iPhone guide "Put … on your home screen" (shown automatically in Safari, once), and
+      `Kit.showInstallGuide()` to show it again.
+    - `Kit.showComputerLink()`: "Use it on your computer". Copies or shares a link the person
+      sends to themselves and opens at home. Put a button for it on the phone layout (start page
+      and the More/About page).
+    - the chat key from the QR code (`#key=…`), stored on the device and removed from the
+      address bar: `Kit.getKey()`.
+    - helpers: `Kit.sheet(html)`, `Kit.closeSheet()`, `Kit.toast(text)`, `Kit.esc(text)`.
+  - `kit/pdf.js`: `KitPdf.open('docs/user-manual.md', { title, subtitle, footer, accent })` turns
+    a Markdown file into a real A4 PDF and shows it in a built-in viewer (zoom, share, download,
+    print). **Only the Markdown content has to be written.**
+  - `kit/chat.js`: `KitChat.mount({ appName, knowledge, context, suggestions })` adds the "Ask"
+    chat (see "The chat").
+- **Inside the HTML file, keep four blocks apart**, in this order:
+  1. `<script id="config">`: `var CONFIG = {...}`, everything the users decide (name, colours,
+     rules and limits, committees, users, fun touches, sample data).
+  2. `<script id="versions">`: `var VERSIONS = [{ version, date, notes: [...] }, ...]`, newest first.
+  3. `<script id="core">`: `var Core = (function () {...})()`, the calculations only, pure
+     functions with no screen code, so they can be tested in Node.
+  4. `<script id="ui">`: the screens.
+- Data is saved in the browser (`localStorage`) with a key named after the app, plus `-test` in the
+  test version. Start with the sample data so the app is never empty. Offer "Start again with the
+  sample bookings".
+- Accessible and calm: real buttons, labels on fields, good contrast, light and dark mode.
+
+## The app: the committee booking log
+
+A new version of a committee booking log that today is an Excel table with a report on top.
+Easy to log in Excel, hard to see the whole picture. The app logs the bookings **and** shows what
+is on its way to the Executive Committee and the Board. Credit the original: "Same data, new view."
+
+- **Reference data:** `data/utopia.json` has the made-up committees with meeting dates, the
+  committee paths ("routes"), users, rules and twelve sample bookings. Copy it into `CONFIG`.
+- **Committee path:** the department's own committee (FDC) first, then one to three committees
+  above, up to the Board. Some papers stop at FDC, others go further.
+- **Rules:** each committee's paper deadline is `leadDays` before its meeting (7 or 10 days).
+  After a meeting, the paper needs `reviseDays` (3) before it can go to the next committee.
+  A booking is **too late** if any step cannot be reached in time to make the date it is needed
+  by, and the app says at which step it breaks. **Tight** = fewer than `tightDays` (7) to spare.
+- **Booking fields:** title, owner, route (how far it goes), paper ready from, decision needed by,
+  note.
+
+### Input from the eight roles
+
+The audience writes one slide per role and the text is pasted in. Map it like this:
+
+| # | Role | Goes into |
+|---|---|---|
+| 1 | Name & identity | `CONFIG.app` name, tagline, icon (an emoji) |
+| 2 | Look & feel | `CONFIG.theme` and the CSS variables |
+| 3 | Core function | the booking and lead-time calculation in `Core` |
+| 4 | Input | the fields, limits in `CONFIG.rules`, a sample booking with their story |
+| 5 | Output & charts | the overview (timeline or radar) |
+| 6 | Rules & checks | `Core.validate()` (errors stop saving, warnings are shown) and `CONFIG.rules` |
+| 7 | Users & roles | `CONFIG.users`, who sees what |
+| 8 | Delight | `CONFIG.delight`, a small animation or easter egg |
+
+- Include **every role's personal touch** so each person can spot theirs in the app.
+- **Thin input:** fill the gap with a sensible default from the reference data and say so.
+- **Contradictions:** pick the option that works best, and list each choice in one line at the
+  end of the reply ("Role 2 asked for dark, role 8 for neon: dark with neon highlights").
+- Keep every rule and limit in `CONFIG`, never hard-coded in the screens.
+
+## Test version and release (once `test/` exists)
+
+- **All changes are made in `test/index.html`, and only there.** It loads `../kit/…`.
+- The main version `index.html` changes only on a **release**, when the user asks for it (the
+  four-eyes moment: someone has reviewed the test version). Release with `node tools/release.mjs`,
+  which runs the tests and copies `test/index.html` to `index.html` and `test/docs/` to `docs/`.
+- Every change in the test version gets a new entry at the top of `VERSIONS`, like `1.1-test.1`,
+  `1.1-test.2`, with the date and a one-line note in plain English. Before a release, add the
+  released version (`1.1`) at the top, summarising the test versions. The main version shows only
+  released versions; the test version shows all, and a yellow "Test version" banner.
+
+## Roles in the app (demo)
+
+A role switch in the app: **case handler** sees less (only their own bookings and what they
+need to do), **manager** sees more (everything, all warnings, the full overview). At work,
+access would come from the organisation's permissions; here it is a demo switch.
+
+## Tests
+
+- `npm test` runs `node --test tests/*.test.mjs`. The tests load `<script id="config">` and
+  `<script id="core">` from `test/index.html` into Node with `vm` (`tests/load-app.mjs`).
+- Two kinds: **is the input reasonable** (compared with limits and rules: dates, lengths,
+  required fields, order of dates) and **is the output reasonable given the input** (deadlines
+  in order, every meeting real, status matches the days to spare, too late flagged at the right
+  step).
+- Every new rule gets a test. Run `npm test` before every push. If a test fails, fix the cause,
+  not the test.
+
+## Documents
+
+- In `test/docs/` (released to `docs/`): `user-manual.md`, `internal-audit.md` (system description
+  for internal audit), `risk-function.md` (system description for the risk function),
+  `welcome-guide.md` (for new users). Plain Markdown: `#`, `##`, lists, tables, `>` notes.
+- The app's Documents page lists them and opens each with `KitPdf.open(...)`.
+- Write for the reader: the manual explains tasks step by step; the audit description covers
+  purpose, owner, data, calculations, controls and tests, change management (test version,
+  release, version history), access, known limits; the risk description covers what can go wrong,
+  impact, controls and residual risk; the welcome guide is friendly and short.
+
+## The chat
+
+- `KitChat.mount(...)` in the app, with `knowledge` (what the app does, its screens, fields and
+  rules, in plain English) and `context` (what the user sees right now, no personal data).
+- Claude is called directly from the browser with the key from the QR code. Model: Claude
+  Haiku, short answers, only about the app. A screenshot can be attached. A daily cap per device.
+- The chat always shows: **"Utopia sandbox: made-up data only. Never paste anything from work."**
+- **The key is never written into the repository.** The presenter makes the QR code locally with
+  `tools/make-qr.html` (opens offline; nothing is sent anywhere).
+
+## Prepared steps ("one in the oven")
+
+Git tags with a ready version of each step. They are also published under `/oven/<tag>/`.
+
+| Tag | What it has |
+|---|---|
+| `step-0-start` | Empty start: this file, the kit, the reference data, a "coming soon" page |
+| `step-1-base` | The base app, one HTML file |
+| `step-2-test-demo` | Test version in `test/`, release, roles switch (case handler / manager), tests |
+| `step-3-docs` | User manual, internal audit and risk descriptions, welcome guide, as PDF |
+| `step-4-chat` | The chat, with screenshots |
+
+To restore one: `tools/restore-step.sh <tag>`, then push. It restores only the app's files
+(`index.html`, `test/`, `docs/`, `tests/`, `package.json`, `kit/`) and leaves everything else.
+After a restore, re-apply the audience's name, colours and personal touches from the conversation
+in one change, if they were lost.
+
+## Files
+
+```
+index.html             the app (main version)
+test/index.html        the test version (from step 2)
+test/docs/, docs/      documents as Markdown (from step 3)
+kit/                   shared platform layer: core.js, pdf.js, chat.js
+data/utopia.json       made-up reference data
+tests/                 npm test
+tools/                 release.mjs, restore-step.sh, make-qr.html
+meeting/               presenter material (cheat sheet, role slide template)
+OPEN-QUESTIONS.md      questions waiting for an answer
+```

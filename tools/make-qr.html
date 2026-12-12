@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make the QR code</title>
+<!-- Runs offline: open this file from your computer (double-click). Nothing is sent anywhere,
+     and the key is not saved. The QR library is in tools/qrcode.js (MIT licence). -->
+<script src="qrcode.js"></script>
+<style>
+  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 760px; margin: 32px auto; padding: 0 20px; color: #1b1f27; }
+  label { display: block; font-weight: 600; margin: 14px 0 4px; }
+  input, select { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; border: 1px solid #c9cfda; border-radius: 8px; }
+  button { margin-top: 14px; padding: 10px 18px; font: inherit; border: 0; border-radius: 999px; background: #2f6df6; color: #fff; cursor: pointer; }
+  button.quiet { background: #e8edf8; color: #1b1f27; }
+  .note { font-size: 14px; color: #5d6573; }
+  #out { margin-top: 24px; text-align: center; }
+  #out img { width: min(520px, 100%); image-rendering: pixelated; }
+  #out .caption { font-size: 22px; font-weight: 600; margin-top: 8px; }
+  .warn { background: #fff4d6; color: #6b4a00; padding: 10px 12px; border-radius: 8px; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>QR code with the chat key</h1>
+<p class="warn">Use a separate demo key, in its own workspace in the Anthropic Console, with a hard spending
+limit on that workspace and automatic reload switched off. Anyone who scans this code can use the key until
+the limit is reached.</p>
+
+<label for="site">App address</label>
+<select id="site">
+  <option value="https://karmadonkey.github.io/vibe-coding-demo/">Main version</option>
+  <option value="https://karmadonkey.github.io/vibe-coding-demo/test/">Test version</option>
+</select>
+<label for="key">Chat key (optional)</label>
+<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the demo key, or leave empty for a plain QR code">
+<p class="note">The key goes after # in the address. That part is never sent to the web server; the app stores it on the phone and removes it from the address bar.</p>
+<label for="caption">Text under the code</label>
+<input id="caption" value="Scan with your iPhone camera">
+<button id="make">Make the QR code</button>
+<button id="save" class="quiet" hidden>Save as picture</button>
+
+<div id="out"></div>
+
+<script>
+  var last = null;
+  document.getElementById('make').onclick = function () {
+    var key = document.getElementById('key').value.trim();
+    var url = document.getElementById('site').value + (key ? '#key=' + encodeURIComponent(key) : '');
+    var qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    last = qr.createDataURL(12, 4);
+    var out = document.getElementById('out');
+    out.innerHTML = '';
+    var img = new Image(); img.src = last; img.alt = 'QR code'; out.appendChild(img);
+    var c = document.createElement('div'); c.className = 'caption'; c.textContent = document.getElementById('caption').value; out.appendChild(c);
+    var n = document.createElement('p'); n.className = 'note';
+    n.textContent = key ? 'This code includes the chat key. Show it at the meeting and in the email only. Do not commit the picture.' : 'Plain code without a key.';
+    out.appendChild(n);
+    document.getElementById('save').hidden = false;
+  };
+  document.getElementById('save').onclick = function () {
+    // Saved as a GIF picture. The file name starts with qr-, which the repository ignores.
+    var a = document.createElement('a'); a.href = last; a.download = 'qr-committee-app.gif'; a.click();
+  };
+</script>
+</body>
+</html>
