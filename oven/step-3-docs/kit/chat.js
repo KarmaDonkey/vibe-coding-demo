@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  var SDK_URL = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.20.0/+esm';
+  var API_URL = 'https://api.anthropic.com/v1/messages';
   var MODEL = 'claude-haiku-5-5';
   var MAX_TOKENS = 400;
   var DAILY_CAP = 30;
@@ -25,7 +25,6 @@
   var SANDBOX = 'Utopia sandbox: made-up data only. Never paste anything from work.';
 
   var o = null, state = { open: false, busy: false, history: [], image: null };
-  var sdk = null;
 
   function esc(s) { return window.Kit ? Kit.esc(s) : String(s); }
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -128,16 +127,32 @@
 
   // ---------- Asking Claude ----------
 
-  function loadSdk() {
-    if (sdk) return Promise.resolve(sdk);
-    return import(SDK_URL).then(function (m) { sdk = m; return m; });
+  // One call to Claude, straight from the browser, with the key from the QR code.
+  function callClaude(key, body) {
+    return fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (res.ok) return data;
+        var err = new Error((data && data.error && data.error.message) || ('HTTP ' + res.status));
+        err.status = res.status; err.type = data && data.error && data.error.type;
+        throw err;
+      });
+    });
   }
 
   function friendlyError(err) {
-    var A = sdk && sdk.default, status = err && err.status;
-    if ((A && err instanceof A.AuthenticationError) || status === 401) return 'The chat key is not valid any more. Scan the QR code again.';
-    if ((A && err instanceof A.PermissionDeniedError) || status === 403) return 'The chat is switched off for now.';
-    if ((A && err instanceof A.RateLimitError) || status === 429) return 'Many people are asking right now. Try again in a minute.';
+    var status = err && err.status;
+    if (status === 401) return 'The chat key is not valid. Scan the QR code with the chat key again.';
+    if (status === 403) return 'The chat is switched off for now.';
+    if (status === 429) return 'Many people are asking right now. Try again in a minute.';
     if (status === 400 && /credit|billing|balance|limit/i.test(String(err.message))) return 'The demo budget for the chat is used up. Thank you for testing!';
     if (!status) return 'Could not reach the AI service. Check the internet connection.';
     return 'Something went wrong (' + status + '). Try again.';
@@ -151,31 +166,31 @@
     var image = state.image;
     state.history.push({ role: 'user', text: text, hadImage: !!image });
     state.image = null; state.busy = true; draw();
-    countOne();
 
     // Short memory: the last few turns as text. The screenshot goes with this question only.
-    var past = state.history.slice(-7, -1).map(function (m) { return { role: m.role, content: m.text }; });
+    // Only real answers count as memory (not error notes), starting with a question.
+    var past = state.history.slice(-7, -1).filter(function (m) { return !m.error; }).map(function (m) { return { role: m.role, content: m.text }; });
+    while (past.length && past[0].role !== 'user') past.shift();
+    past = past.filter(function (m, i) { return i === 0 || m.role !== past[i - 1].role; });
+    if (past.length && past[past.length - 1].role === 'user') past.pop();
     var now = 'Right now the user sees:\n' + (o.context ? o.context() : '(no extra context)') + '\n\nQuestion: ' + text;
     var content = image
       ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image.base64 } }, { type: 'text', text: now }]
       : now;
 
-    loadSdk().then(function (m) {
-      var client = new m.default({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1 });
-      return client.messages.create({
-        model: MODEL,
-        max_tokens: MAX_TOKENS,
-        output_config: { effort: 'low' },
-        system: systemPrompt(),
-        messages: past.concat([{ role: 'user', content: content }])
-      });
+    callClaude(key, {
+      model: MODEL,
+      max_tokens: MAX_TOKENS,
+      system: systemPrompt(),
+      messages: past.concat([{ role: 'user', content: content }])
     }).then(function (res) {
+      countOne();
       var answer = res.stop_reason === 'refusal' ? 'I can only help with questions about ' + o.appName + '.'
         : (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n').trim();
       state.history.push({ role: 'assistant', text: answer || 'I have no answer to that. Try asking another way.' });
     }).catch(function (err) {
       if (window.console) console.warn('Chat error:', err);
-      state.history.push({ role: 'assistant', text: friendlyError(err) });
+      state.history.push({ role: 'assistant', text: friendlyError(err), error: true });
     }).then(function () { state.busy = false; draw(); });
   }
 
