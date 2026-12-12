@@ -147,6 +147,7 @@
     text = String(text || '').trim();
     var key = window.Kit && Kit.getKey();
     if (!text || state.busy || !key) return;
+    if (window.Kit && Kit.isBlocked && Kit.isBlocked(text)) { Kit.toast('Real names are not allowed here. Utopia uses made-up data only.'); return; }
     var image = state.image;
     state.history.push({ role: 'user', text: text, hadImage: !!image });
     state.image = null; state.busy = true; draw();

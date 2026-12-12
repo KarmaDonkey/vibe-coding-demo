@@ -18,6 +18,9 @@ watching the conversation, so **be quick, be brief, and show progress, not code.
   real people, real bank names, logos or branding. Never name the presenter's employer.
 - **The repository is public.** No keys, tokens, passwords or secrets in any file, commit or
   test, ever. The chat key only ever lives on people's own devices (see "The chat").
+- **Real names are refused.** `kit/core.js` refuses certain real names in every text field and
+  in the chat (only fingerprints are stored, never the names). Never write such a name in any
+  file, and never weaken or remove the guard.
 - **Do not mention other projects**, repositories or apps by name in this repository, the app or
   your replies.
 - **Short replies.** No long explanations, no code listings in the reply unless asked. End with the

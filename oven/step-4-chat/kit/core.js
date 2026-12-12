@@ -68,6 +68,45 @@
     return key ? base + '#key=' + encodeURIComponent(key) : base;
   }
 
+  // ---------- Guard: names that must never be typed into the sandbox ----------
+  // The demo uses made-up data only. Some real names (for example of real organisations) are
+  // refused in every text field, in every app on this site, and in the chat. The repository is
+  // public, so the names themselves are not written here: only a fingerprint of each (its length
+  // and a hash of its letters). To add a name, add { n: length, h: hash } as made by fingerprint().
+  /* guard:start */
+  var BLOCKED = [{ n: 8, h: 0xf1405058 }];
+  var LOOKALIKE = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '@': 'a', '$': 's' };
+  function lettersOf(text) {
+    return String(text == null ? '' : text).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[0134578@$]/g, function (c) { return LOOKALIKE[c]; }).replace(/[^a-z]/g, '');
+  }
+  function hashOf(s) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h;
+  }
+  function fingerprint(word) { var s = lettersOf(word); return { n: s.length, h: hashOf(s) }; }
+  // True if the text contains a refused name anywhere, also with spaces, dots or look-alike digits.
+  function isBlocked(text, list) {
+    var s = lettersOf(text);
+    return (list || BLOCKED).some(function (b) {
+      for (var i = 0; i + b.n <= s.length; i++) if (hashOf(s.substr(i, b.n)) === b.h) return true;
+      return false;
+    });
+  }
+  /* guard:end */
+
+  // Every text field: if a refused name is typed or pasted, put the field back as it was.
+  var lastSafe = new WeakMap();
+  function guardField(e) {
+    var el = e.target;
+    if (!el || !('value' in el) || !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
+    if (!isBlocked(el.value)) { lastSafe.set(el, el.value); return; }
+    el.value = lastSafe.has(el) ? lastSafe.get(el) : '';
+    toast('Real names are not allowed here. Utopia uses made-up data only.');
+  }
+  document.addEventListener('input', guardField, true);
+
   // ---------- Small helpers ----------
 
   function esc(s) {
@@ -251,6 +290,8 @@
     closeSheet: closeSheet,
     toast: toast,
     copyText: copyText,
-    esc: esc
+    esc: esc,
+    isBlocked: function (text) { return isBlocked(text); },
+    fingerprint: fingerprint
   };
 })();
