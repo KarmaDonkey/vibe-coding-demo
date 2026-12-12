@@ -19,8 +19,10 @@ step (bottom of this page) and say: *"Just like on a cooking show, I have one re
 ## Before the meeting
 
 - [ ] A new, empty session on the repository, on a fresh branch
-- [ ] QR code 1, the plain main address (no key): for step 1
-- [ ] QR code 2, made with `tools/make-qr.html` on your own computer, with the key: for step 4
+- [ ] QR code 1, the main address with the shared bookings (Firebase project ID, no chat key): for step 1
+- [ ] "Start again with the sample bookings" pressed once, so the shared list is fresh
+- [ ] QR code 2, made with `tools/make-qr.html` on your own computer, with the chat key and the
+  shared bookings: for step 4
 - [ ] Shared presentation ready; View → Outline, Ctrl+A, Ctrl+C tested
 - [ ] This sheet on a second screen or printed
 
@@ -52,6 +54,11 @@ attach it and add:
 > Give me the address to open.
 
 *Show QR code 1: "Take out your phone and scan." Give it time. This is the aha moment.*
+
+**One list for everyone** (QR code 1 includes the shared bookings): ask someone to add a booking
+on their phone, and show it appear on the big screen a few seconds later.
+
+*Say: "Same list for everyone. At work, this would be a SharePoint list that IT runs for us."*
 
 **Lines for the wait (1–3 minutes):**
 

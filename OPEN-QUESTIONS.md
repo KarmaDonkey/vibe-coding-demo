@@ -4,15 +4,8 @@ Questions waiting for an answer. When one is answered, move it to "Answered" wit
 
 ## Open
 
-1. **Shared data.** Each phone keeps its own bookings (the app saves in the browser). At the
-   meeting, a booking added on one phone is not seen on the others. Is that fine for the demo,
-   with "a shared store needs the platform (for example SharePoint)" as an amber point? Or should
-   the demo show shared data?
-2. **Start state on `main`.** The meeting session starts from the default branch. Before the
-   meeting, `main` must hold the start state (`step-0-start` plus the latest meeting material).
-   May it be pushed to `main`?
-3. **Time to revise between levels.** The app assumes a paper needs 3 days after a meeting
-   before it can go to the next level (`reviseDays`). Is 3 right, or should it be different?
+1. **Firebase project ID** for the shared bookings: waiting for the setup
+   (`meeting/shared-bookings-setup.md`).
 
 ## To check on a real iPhone (rehearsal)
 
@@ -33,3 +26,8 @@ Questions waiting for an answer. When one is answered, move it to "Answered" wit
   screenshot from work; Claude uses its judgment on the layout, with Utopia data only.
 - Prepared steps: kept as folders in `oven/` (pushing git tags is not possible from the
   preparation session).
+- Time to revise: 3 days between levels, 7 days before the Board.
+- Shared data: yes, everyone sees the same bookings, through a small Firebase database whose
+  project ID travels in the QR code.
+- Start state on `main`: yes, push it.
+- Real names: certain names are refused in every field and in the chat (fingerprints only).

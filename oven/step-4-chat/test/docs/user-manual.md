@@ -61,6 +61,12 @@ Tap the booking (in the list, on the timeline or under Next up). Choose **Edit**
 Tap your name at the top (phone) or at the bottom of the sidebar (computer) to switch user in the
 demo.
 
+## One list for everyone
+
+If you opened the app with the QR code from the meeting, everyone sees the same bookings. The
+overview then shows **● Live: everyone sees the same bookings**. A new booking appears on the
+other phones within a few seconds. Without the QR code, the bookings stay on your device.
+
 ## On your phone and your computer
 
 - **iPhone:** in Safari, tap Share, then **Add to Home Screen**. The app then opens full screen.

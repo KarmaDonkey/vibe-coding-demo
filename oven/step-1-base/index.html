@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12151c" media="(prefers-color-scheme: dark)">
 <script src="kit/core.js"></script>
+<script src="kit/store.js"></script>
 
 <!--
   ============================================================================
@@ -443,6 +444,11 @@ var Core = (function () {
   .sandbox-note { font-size: 12.5px; color: var(--muted); margin-top: 24px; }
   @keyframes pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
   .celebrate { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 64px; z-index: 6000; pointer-events: none; animation: pop .5s ease-out; }
+.live{display:inline-flex;align-items:center;gap:6px;margin:-4px 0 14px;font-size:.85rem;font-weight:600;color:#1a7f4b}
+.live span{animation:livepulse 2s infinite}.live.off{color:#a15c00}.live.off span{animation:none}
+@keyframes livepulse{50%{opacity:.3}}
+@media (prefers-color-scheme:dark){.live{color:#5fd49a}.live.off{color:#f0b35a}}
+@media (prefers-reduced-motion:reduce){.live span{animation:none}}
 </style>
 </head>
 <body>
@@ -471,12 +477,29 @@ var Core = (function () {
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  function load() {
-    try { var x = JSON.parse(localStorage.getItem(STORE) || 'null'); if (Array.isArray(x)) return x; } catch (e) { /* fall back */ }
-    return C.sampleBookings.map(function (b) { return Object.assign({}, b); });
+  // Bookings: shared with everyone who has the app when the QR code set up the shared store,
+  // otherwise saved on this device only (kit/store.js).
+  var store = KitStore.list({
+    name: STORE.replace('.bookings', ''),
+    localSlot: STORE,
+    seed: function () { return C.sampleBookings; },
+    onChange: function (items) {
+      bookings = items;
+      if (view !== 'new' && view !== 'edit') render(); else renderChrome();
+    }
+  });
+  var bookings = store.items();
+  function liveBadge() {
+    var st = store.status();
+    return st === 'device' ? '' : '<p class="live' + (st === 'offline' ? ' off' : '') + '"><span aria-hidden="true">●</span> ' +
+      (st === 'shared' ? 'Live: everyone sees the same bookings' : 'No connection: showing this device\'s copy') + '</p>';
   }
-  var bookings = load();
-  function save() { try { localStorage.setItem(STORE, JSON.stringify(bookings)); } catch (e) { Kit.toast('Could not save on this device.'); } }
+  function storeNote() {
+    var st = store.status();
+    return st === 'shared' ? 'Bookings are shared: everyone with the app sees the same list. Made-up data only.'
+      : st === 'offline' ? 'Shared bookings, but no connection right now: showing the copy on this device.'
+      : 'Bookings are saved on this device only.';
+  }
   function byId(id) { return bookings.filter(function (b) { return b.id === id; })[0]; }
   function planOf(b) { return Core.plan(b, C, today()); }
 
@@ -521,6 +544,7 @@ var Core = (function () {
     var top = s.upcoming.filter(function (u) { return u.committee === 'board' || u.committee === 'exco'; }).slice(0, 8);
     return '<h1 class="page-title">What is on its way up</h1>' +
       '<p class="lead">Every booking, every step, all the way to the Executive Committee and the Board.</p>' +
+      liveBadge() +
       '<div class="kpis">' +
       '<button class="kpi ok" data-filter="on-track"><b>' + s.counts['on-track'] + '</b>On track</button>' +
       '<button class="kpi tight" data-filter="tight"><b>' + s.counts.tight + '</b>Tight</button>' +
@@ -613,7 +637,7 @@ var Core = (function () {
     el.addEventListener('click', function (e) {
       var t = e.target.closest('[data-edit],[data-delete]'); if (!t) return;
       if (t.dataset.edit) { Kit.closeSheet(); go('edit', t.dataset.edit); }
-      else if (confirm('Delete "' + b.title + '"?')) { bookings = bookings.filter(function (x) { return x.id !== b.id; }); save(); Kit.closeSheet(); render(); }
+      else if (confirm('Delete "' + b.title + '"?')) { store.remove(b.id); bookings = store.items(); Kit.closeSheet(); render(); }
     });
   }
 
@@ -683,8 +707,8 @@ var Core = (function () {
     var v = Core.validate(draft, C, bookings, today());
     if (!v.ok) { FIELDS.forEach(function (f) { touched[f] = true; }); updateFeedback(true); return; }
     var b = { id: draft.id || ('b' + Date.now().toString(36)), title: draft.title.trim(), owner: draft.owner.trim(), route: draft.route, readyFrom: draft.readyFrom, neededBy: draft.neededBy, note: draft.note.trim() };
-    if (draft.id) bookings = bookings.map(function (x) { return x.id === b.id ? b : x; }); else bookings.push(b);
-    save();
+    if (!store.put(b)) return;
+    bookings = store.items();
     var p = planOf(b);
     draft = null;
     if (p.status === 'on-track') celebrate();
@@ -722,7 +746,7 @@ var Core = (function () {
       (Kit.isIOS() && !Kit.isStandalone() ? '<button class="btn quiet" data-action="install">📲 Add to the home screen</button>' : '') +
       '<button class="btn quiet" data-action="computer">💻 Use it on your computer</button></div></div>' +
       '<div class="card"><h2>Versions</h2>' + VERSIONS.map(function (v) { return '<p style="margin:0 0 8px"><b>' + esc(v.version) + '</b> <span class="muted small">' + esc(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</div>' +
-      '<div class="card"><h2>Demo data</h2><p class="muted small" style="margin-top:0">Bookings are saved on this device only.</p><button class="btn danger" data-action="reset">Start again with the sample bookings</button></div>';
+      '<div class="card"><h2>Demo data</h2><p class="muted small" style="margin-top:0">' + esc(storeNote()) + '</p><button class="btn danger" data-action="reset">Start again with the sample bookings</button></div>';
   }
 
   // ---------- Render ----------
@@ -746,9 +770,8 @@ var Core = (function () {
     else if (t.dataset.filter) { filter.status = t.dataset.filter; go('bookings'); }
     else if (t.dataset.action === 'computer') Kit.showComputerLink();
     else if (t.dataset.action === 'install') Kit.showInstallGuide();
-    else if (t.dataset.action === 'reset' && confirm('Remove your changes and start again with the sample bookings?')) {
-      try { localStorage.removeItem(STORE); } catch (err) { /* fine */ }
-      bookings = load(); go('radar');
+    else if (t.dataset.action === 'reset' && confirm(store.shared ? 'This puts the shared list back to the sample bookings, for everyone. Continue?' : 'Remove your changes and start again with the sample bookings?')) {
+      store.reset(); bookings = store.items(); go('radar');
     }
   });
   document.addEventListener('input', function (e) {

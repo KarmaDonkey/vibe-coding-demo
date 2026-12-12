@@ -31,9 +31,10 @@ spreadsheet log it replaces.
 | Unreviewed change goes live | Errors reach all users | Test version, review before release, tests block publishing | Low |
 | Key person leaves | App cannot be maintained | Code, history and documentation in one place; manager owns the app | Medium |
 | Users see bookings they should not | Confidential topics exposed | Roles: case handlers see their own bookings only | Low (demo switch; at work, real permissions) |
-| Data lost on a device | Bookings must be re-entered | Demo limitation; a shared store would fix it | Medium in the demo |
+| Someone changes or deletes another person's booking | Wrong plan for everyone | Shared list with a visible "Live" marker; sample data can be restored | Medium in the demo (anyone with the QR code can write); at work, real permissions and a change log |
+| The shared store is unavailable | The latest changes are not seen | The app keeps a copy on each device and says when it has no connection | Low |
 | Help chat gives a wrong answer | Confusion | Short answers about the app only; labelled as AI; manual available | Low |
-| Work data typed into the demo | Information leaves the bank | Clear notice in the app and chat: made-up data only | Low |
+| Work data typed into the demo | Information leaves the bank | Clear notice in the app and chat: made-up data only; names of real organisations are refused | Low |
 
 ## Compared with the spreadsheet log
 

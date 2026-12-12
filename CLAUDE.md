@@ -61,6 +61,11 @@ watching the conversation, so **be quick, be brief, and show progress, not code.
   - `kit/pdf.js`: `KitPdf.open('docs/user-manual.md', { title, subtitle, footer, accent })` turns
     a Markdown file into a real A4 PDF and shows it in a built-in viewer (zoom, share, download,
     print). **Only the Markdown content has to be written.**
+  - `kit/store.js`: `KitStore.list({ name, localSlot, seed, onChange })` keeps the bookings. When the
+    QR code carried a shared store (`#db=<project id>`), **everyone sees the same list** within a few
+    seconds; otherwise the list stays on the device. Use `put(record)`, `remove(id)`, `reset()`,
+    `items()` and `status()`, and show the "Live" marker when it is shared. Never write the project
+    id into the repository.
   - `kit/chat.js`: `KitChat.mount({ appName, knowledge, context, suggestions })` adds the "Ask"
     chat (see "The chat").
 - **Inside the HTML file, keep four blocks apart**, in this order:
@@ -70,8 +75,8 @@ watching the conversation, so **be quick, be brief, and show progress, not code.
   3. `<script id="core">`: `var Core = (function () {...})()`, the calculations only, pure
      functions with no screen code, so they can be tested in Node.
   4. `<script id="ui">`: the screens.
-- Data is saved in the browser (`localStorage`) with a key named after the app, plus `-test` in the
-  test version. Start with the sample data so the app is never empty. Offer "Start again with the
+- Data is kept with `kit/store.js` (shared when set up, otherwise in the browser), named after the
+  app, plus `-test` in the test version. Start with the sample data so the app is never empty. Offer "Start again with the
   sample bookings".
 - Accessible and calm: real buttons, labels on fields, good contrast, light and dark mode.
 
@@ -205,10 +210,10 @@ in one change, if they were lost.
 index.html             the app (main version)
 test/index.html        the test version (from step 2)
 test/docs/, docs/      documents as Markdown (from step 3)
-kit/                   shared platform layer: core.js, pdf.js, chat.js
+kit/                   shared platform layer: core.js, store.js, pdf.js, chat.js
 data/utopia.json       made-up reference data
 tests/                 npm test
-tools/                 release.mjs, restore-step.sh, make-qr.html
+tools/                 release.mjs, restore-step.sh, make-qr.html, firestore.rules
 oven/                  the prepared steps, one folder each
 meeting/               presenter material (cheat sheet, role slide template)
 OPEN-QUESTIONS.md      questions waiting for an answer

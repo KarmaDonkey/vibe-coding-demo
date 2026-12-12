@@ -1,0 +1,23 @@
+// Rules for the shared bookings (Firebase Firestore). Paste them in the Firebase console:
+// Firestore Database -> Rules -> replace everything -> Publish. See meeting/shared-bookings-setup.md.
+//
+// Anyone with the app's QR code can read and write, because everything is made-up demo data.
+// The rules keep it small and tidy, and close writing on a set date.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One collection per app and version, for example committee-radar and committee-radar-test.
+    match /{app}/{id} {
+      allow read: if app.matches('[a-z0-9-]{1,40}');
+      // Writing closes on this date (change it to keep the app open longer).
+      allow delete: if app.matches('[a-z0-9-]{1,40}') && request.time < timestamp.date(2027, 2, 1);
+      allow create, update: if app.matches('[a-z0-9-]{1,40}')
+        && request.time < timestamp.date(2027, 2, 1)
+        && id.matches('[A-Za-z0-9_-]{1,40}')
+        && request.resource.data.keys().hasOnly(['json', 'updated'])
+        && request.resource.data.json is string
+        && request.resource.data.json.size() < 3000
+        && request.resource.data.updated is timestamp;
+    }
+  }
+}

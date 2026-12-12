@@ -4,8 +4,9 @@
  * What it does, for any app that includes it:
  *   - Detects the device and sets <html data-device="phone|tablet|desktop"> and
  *     data-standalone="yes|no", so the app's CSS can change layout.
- *   - Picks up a chat key that arrives after # in the address (#key=...), stores it
- *     on this device and removes it from the address bar.
+ *   - Picks up settings that arrive after # in the address (#key=... for the chat key,
+ *     db=... for the shared store), stores them on this device and removes them from the
+ *     address bar.
  *   - Shows a short guide on iPhone: how to save the app to the home screen.
  *   - Offers "Use it on your computer": copies or shares a link (with the chat key,
  *     if there is one) that the person can send to themselves and open at home.
@@ -21,6 +22,8 @@
   // Named clearly: every app under the same github.io address shares the browser's storage.
   var KEY_SLOT = 'vibe-coding-demo.chat-key';
   var SEEN_INSTALL = 'vibe-coding-demo.install-guide-closed';
+  // Settings that may arrive after # in the address (from the QR code), and where each is kept.
+  var SLOTS = { key: KEY_SLOT, db: 'vibe-coding-demo.shared-store' };
 
   var ua = navigator.userAgent || '';
   var isIPhone = /iPhone|iPod/.test(ua);
@@ -40,33 +43,41 @@
 
   // ---------- The chat key ----------
 
-  function readKeyFromAddress() {
-    var hash = location.hash || '';
-    var m = hash.match(/(?:^#|&)key=([^&]+)/);
-    if (!m) return null;
-    var key = decodeURIComponent(m[1]).trim();
-    try { localStorage.setItem(KEY_SLOT, key); } catch (e) { /* private mode: keep it for this visit */ }
-    // Remove the key from the address bar (and from history), keep everything else.
-    var rest = hash.replace(/(^#|&)key=[^&]+/, '$1').replace(/^#&/, '#').replace(/^#$/, '');
-    history.replaceState(null, '', location.pathname + location.search + rest);
-    return key;
+  var sessionSettings = {};
+  function readSettingsFromAddress() {
+    var hash = location.hash || '', found = false;
+    Object.keys(SLOTS).forEach(function (name) {
+      var m = hash.match(new RegExp('(?:^#|&)' + name + '=([^&]+)'));
+      if (!m) return;
+      var value = decodeURIComponent(m[1]).trim();
+      sessionSettings[name] = value; found = true;
+      try { localStorage.setItem(SLOTS[name], value); } catch (e) { /* private mode: keep it for this visit */ }
+      hash = hash.replace(new RegExp('(^#|&)' + name + '=[^&]+'), '$1').replace(/^#&/, '#').replace(/&&/g, '&').replace(/&$/, '');
+    });
+    // Remove the settings from the address bar (and from history), keep everything else.
+    if (found) history.replaceState(null, '', location.pathname + location.search + (hash === '#' ? '' : hash));
   }
 
-  var sessionKey = null;
-  function getKey() {
-    try { return localStorage.getItem(KEY_SLOT) || sessionKey; } catch (e) { return sessionKey; }
+  function getSetting(name) {
+    try { return localStorage.getItem(SLOTS[name]) || sessionSettings[name] || null; } catch (e) { return sessionSettings[name] || null; }
   }
+  function getKey() { return getSetting('key'); }
   function forgetKey() {
-    sessionKey = null;
+    delete sessionSettings.key;
     try { localStorage.removeItem(KEY_SLOT); } catch (e) { /* nothing */ }
   }
 
-  // The address of this app, with the key after # if this device has one.
-  function linkWithKey() {
-    var base = location.origin + location.pathname;
-    var key = getKey();
-    return key ? base + '#key=' + encodeURIComponent(key) : base;
+  // The settings this device has, as they go after # in an address ('' if none).
+  function settingsHash() {
+    var parts = Object.keys(SLOTS).filter(getSetting).map(function (n) { return n + '=' + encodeURIComponent(getSetting(n)); });
+    return parts.length ? '#' + parts.join('&') : '';
   }
+
+  // The address of this app, with the chat key and shared store after # if this device has them.
+  function linkWithKey() {
+    return location.origin + location.pathname + settingsHash();
+  }
+
 
   // ---------- Guard: names that must never be typed into the sandbox ----------
   // The demo uses made-up data only. Some real names (for example of real organisations) are
@@ -191,8 +202,7 @@
     // A home-screen app on iPhone has its own storage, separate from Safari. Put the key
     // back into the address now, so the icon you save carries it; the app takes it out
     // again the first time it opens from the home screen.
-    var key = getKey();
-    if (key && !standalone) history.replaceState(null, '', location.pathname + location.search + '#key=' + encodeURIComponent(key));
+    if (settingsHash() && !standalone) history.replaceState(null, '', location.pathname + location.search + settingsHash());
     var el = sheet(
       '<h2>' + esc(opts.icon) + ' Put ' + esc(opts.name) + ' on your home screen</h2>' +
       '<p>It then opens like an app, full screen, with one tap.</p>' +
@@ -213,13 +223,13 @@
 
   function showComputerLink() {
     var link = linkWithKey();
-    var hasKey = !!getKey();
+    var hasKey = !!getKey(), hasDb = !!getSetting('db');
     var canShare = !!navigator.share && (isIPhone || isIPad || isAndroidPhone);
     var el = sheet(
       '<h2>💻 Use ' + esc(opts.name) + ' on your computer</h2>' +
       '<p>Send this link to yourself, for example by email to your private address, and open it on your computer at home.</p>' +
-      '<div class="kit-link" id="kitLink">' + esc(hasKey ? link.replace(/#key=.*/, '#key=•••••') : link) + '</div>' +
-      (hasKey ? '<p class="kit-note">The link includes the chat key, so the chat works on your computer too. Keep it to yourself.</p>' : '') +
+      '<div class="kit-link" id="kitLink">' + esc(link.replace(/(key=)[^&]+/, '$1•••••')) + '</div>' +
+      (hasKey || hasDb ? '<p class="kit-note">The link includes ' + (hasKey && hasDb ? 'the chat key and the shared bookings' : hasKey ? 'the chat key' : 'the shared bookings') + ', so it works the same on your computer. Keep it to yourself.</p>' : '') +
       '<div class="kit-row">' +
       (canShare ? '<button id="kitShare">Send…</button>' : '') +
       '<button id="kitCopy"' + (canShare ? ' class="kit-quiet"' : '') + '>Copy link</button>' +
@@ -270,8 +280,7 @@
     setTimeout(function () { showInstallGuide(false); }, 900);
   }
 
-  var found = readKeyFromAddress();
-  if (found) sessionKey = found;
+  readSettingsFromAddress();
   document.documentElement.dataset.device = deviceType();
   document.documentElement.dataset.standalone = standalone ? 'yes' : 'no';
   window.addEventListener('resize', function () { document.documentElement.dataset.device = deviceType(); });
@@ -282,6 +291,7 @@
     isStandalone: function () { return standalone; },
     isIOS: function () { return isIPhone || isIPad; },
     getKey: getKey,
+    getSetting: getSetting,
     forgetKey: forgetKey,
     linkWithKey: linkWithKey,
     showInstallGuide: function () { showInstallGuide(true); },

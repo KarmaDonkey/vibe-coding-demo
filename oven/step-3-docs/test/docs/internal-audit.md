@@ -26,7 +26,7 @@ spreadsheet log with a separate report on top: same data, new view.
 
 | Data | Source | Kept where |
 |---|---|---|
-| Bookings: title, owner, how far it goes, ready date, needed-by date, note | Entered by users | In the browser on each device (demo) |
+| Bookings: title, owner, how far it goes, ready date, needed-by date, note | Entered by users | A shared cloud store for everyone with the app's QR code (demo); otherwise in the browser on each device |
 | Committees, cadence, pre-read deadlines, breaks | Configuration in the app | In the app file, under version control |
 | Users and roles | Configuration in the app | In the app file (demo); at work from the organisation's permissions |
 
@@ -61,6 +61,7 @@ on their own.
 | Ready date at most 30 days in the past; needed-by at most about 18 months ahead | Stops saving |
 | Duplicate title | Warning |
 | The plan is tight or too late | Warning, with the reason |
+| Names of real organisations | Refused in every field and in the chat |
 
 ### Output controls
 
@@ -98,7 +99,9 @@ after.
 
 ## 9. Known limits
 
-- Each device keeps its own bookings (demo). A shared store would need the platform.
+- In the demo, the shared bookings sit in a small cloud store that anyone with the QR code can
+  change, and writing closes on a set date. At work this would be a store the organisation runs,
+  for example a SharePoint list, with real permissions and a log of who changed what.
 - Meeting days come from the cadence. Extra or cancelled meetings must be added to the
   configuration.
 - The app plans in calendar days, not working days.
