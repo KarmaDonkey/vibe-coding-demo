@@ -150,7 +150,12 @@
 
   function friendlyError(err) {
     var status = err && err.status;
-    if (status === 401) return 'The chat key is not valid. Scan the QR code with the chat key again.';
+    if (status === 401) {
+      // Show which key this device has, masked, so it can be compared with the one in the console.
+      var k = (window.Kit && Kit.getKey()) || '';
+      var hint = k ? ' The key on this device: ' + k.slice(0, 12) + '…' + k.slice(-4) + ' (' + k.length + ' characters).' : '';
+      return 'The chat key is not valid. Scan the QR code with the chat key again.' + hint;
+    }
     if (status === 403) return 'The chat is switched off for now.';
     if (status === 429) return 'Many people are asking right now. Try again in a minute.';
     if (status === 400 && /credit|billing|balance|limit/i.test(String(err.message))) return 'The demo budget for the chat is used up. Thank you for testing!';
