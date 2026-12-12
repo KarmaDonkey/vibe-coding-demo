@@ -1,0 +1,164 @@
+# Cheat sheet: building the app live
+
+Exact wording to paste or say, step by step. Everything is in English. The session already
+knows the rules (`CLAUDE.md`): it builds without asking and publishes on every change, about a
+minute after each push.
+
+**Addresses**
+
+- Main version: `https://karmadonkey.github.io/vibe-coding-demo/`
+- Test version: `https://karmadonkey.github.io/vibe-coding-demo/test/`
+- Prepared steps: `https://karmadonkey.github.io/vibe-coding-demo/oven/step-1-base/` (and the
+  other steps)
+
+**The golden rule:** if something has been stuck for more than 60 seconds, restore the prepared
+step (bottom of this page) and say: *"Just like on a cooking show, I have one ready in the oven."*
+
+---
+
+## Before the meeting
+
+- [ ] A new, empty session on the repository, on a fresh branch
+- [ ] QR code 1, the plain main address (no key): for step 1
+- [ ] QR code 2, made with `tools/make-qr.html` on your own computer, with the key: for step 4
+- [ ] Shared presentation ready; View → Outline, Ctrl+A, Ctrl+C tested
+- [ ] This sheet on a second screen or printed
+
+---
+
+## Step 1: Build (5–20 min)
+
+**Paste, with the eight slides' text after it:**
+
+> Build the committee booking log described in CLAUDE.md. Here is the input from our eight
+> roles. Include every personal touch so each of us can spot theirs, and tell me at the end
+> which choices you made where the input was thin or contradictory.
+>
+> [paste the text from the Outline view here]
+
+**If someone brings a sketch or mock-up of the report** (never a real screenshot from work),
+attach it and add:
+
+> Use this picture as a guide for how the overview should look. Use only the Utopia data.
+
+**Let someone from the team type the next one themselves.** Suggestions:
+
+> Make the "too late" bookings stand out more.
+
+> Add a filter so I can see only what goes to the Board.
+
+**When it is published:**
+
+> Give me the address to open.
+
+*Show QR code 1: "Take out your phone and scan." Give it time. This is the aha moment.*
+
+**Lines for the wait (1–3 minutes):**
+
+- "This is what takes an Excel expert an afternoon."
+- "While it builds: what should the next feature be?"
+- "Notice that nobody here has written a line of code."
+
+---
+
+## Step 2: Now we do it for real (20–30 min)
+
+*"That was fun. But you are managers, and you are thinking: can anyone change it? What happens
+if something goes wrong?"*
+
+**Test version:**
+
+> Add a test version, so nothing goes straight out.
+
+*A minute later there are two addresses: the test version with a yellow banner, and the main
+version unchanged.*
+
+**Two roles:**
+
+> Add two roles to the test version: a case handler sees only their own bookings and what they
+> need to do; a manager sees everything, with all warnings.
+
+*Say: "At work, our own access rights would decide this. Here it is a demo switch."*
+
+**Tests (roles 6 and 7 come back):**
+
+> Turn the rules we wrote into tests: is the input reasonable, and is the output reasonable
+> given the input? Run them and show me the result in plain words.
+
+**A test that raises the alarm:**
+
+> Make a deliberate mistake in the test version: let a booking's pre-read deadline fall after
+> its meeting. Run the tests, show me what they catch, then fix it.
+
+*Say: "The tests caught it before anyone saw it. That is a control."*
+
+**Version history:**
+
+> Show the version history: who changed what, and when, in plain words.
+
+*Compare with `Budget_v3_FINAL_new2.xlsx`.*
+
+**Release (the four-eyes moment):**
+
+> [Name] has reviewed the test version. Release it to the main version.
+
+---
+
+## Step 3: The documents
+
+One at a time. Open each one on screen as it arrives.
+
+> Write a user manual for the app and show it as a PDF.
+
+> Write a system description for internal audit: purpose, owner, data, calculations,
+> controls, tests, change management, access and known limits. Show it as a PDF.
+
+> Write a system description for the risk function: what can go wrong, the impact, the
+> controls and the residual risk. Show it as a PDF.
+
+> Add a welcome guide that takes a new user around the app.
+
+*The internal audit description is the strongest card. Scroll through it slowly.*
+
+---
+
+## Step 4: Help inside the app
+
+> Add a help chat to the app, where users can ask questions about it and attach a screenshot.
+
+*Show QR code 2 (with the key). Ask them to scan it again and try:*
+
+- "What does 'tight' mean?"
+- *A screenshot of the overview:* "Why is this booking red?"
+
+*Say out loud: "Utopia sandbox: made-up data only. Never paste anything from work."*
+
+**When the chat is in the test version:**
+
+> Release it to the main version, so everyone can use the chat over Christmas.
+
+---
+
+## If the input is thin or contradictory
+
+> Some roles gave very little. Fill the gaps with sensible defaults and tell me which.
+
+> Roles [x] and [y] disagree. Pick what works best and tell me why in one line.
+
+*Say: "Notice how it resolves the contradiction and tells us. That is a point in itself."*
+
+---
+
+## Restoring a prepared step ("one in the oven")
+
+> Restore the prepared step step-1-base, then re-apply our name, colours and personal touches.
+
+| If stuck in | Say |
+|---|---|
+| Step 1 (build) | Restore the prepared step **step-1-base** … |
+| Step 2 (test version, roles, tests) | Restore the prepared step **step-2-test-demo** … |
+| Step 3 (documents) | Restore the prepared step **step-3-docs** … |
+| Step 4 (chat) | Restore the prepared step **step-4-chat** … |
+
+*If even that is slow, open the prepared step's own address directly (see the addresses at
+the top).*

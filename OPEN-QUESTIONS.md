@@ -11,6 +11,8 @@ Questions waiting for an answer. When one is answered, move it to "Answered" wit
 2. **Start state on `main`.** The meeting session starts from the default branch. Before the
    meeting, `main` must hold the start state (`step-0-start` plus the latest meeting material).
    May it be pushed to `main`?
+3. **Time to revise between levels.** The app assumes a paper needs 3 days after a meeting
+   before it can go to the next level (`reviseDays`). Is 3 right, or should it be different?
 
 ## To check on a real iPhone (rehearsal)
 
@@ -24,3 +26,10 @@ Questions waiting for an answer. When one is answered, move it to "Answered" wit
 
 - Where the live build starts: from an empty start (`step-0-start`); `step-1-base` is the fallback.
 - Publishing: push to any branch publishes, after the tests pass.
+- Default cadence: department committee weekly on Wednesday, the next level on Tuesday, the
+  next on Monday, the Board monthly on the Wednesday of the third week; pre-reads 3 days before
+  (7 for the Board). Used when the workshop gives no cadence.
+- A picture of the report as reference: fine as a sketch or made-up mock-up, never a real
+  screenshot from work; Claude uses its judgment on the layout, with Utopia data only.
+- Prepared steps: kept as folders in `oven/` (pushing git tags is not possible from the
+  preparation session).
