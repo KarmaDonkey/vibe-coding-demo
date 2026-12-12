@@ -117,6 +117,11 @@ The audience writes one slide per role and the text is pasted in. Map it like th
 | 8 | Delight | `CONFIG.delight`, a small animation or easter egg |
 
 - Include **every role's personal touch** so each person can spot theirs in the app.
+- **A picture as reference** (a sketch, a mock-up or a screenshot of a report): use it as a guide
+  for the layout, columns and grouping, with your own judgment on how. Use only the Utopia
+  data, never names, numbers or text from the picture, and never its logo or branding. If the
+  picture shows anything that looks real (a real organisation, real people, real figures), do not
+  copy it and say so in one line.
 - **Thin input:** fill the gap with a sensible default from the reference data and say so.
 - **Contradictions:** pick the option that works best, and list each choice in one line at the
   end of the reply ("Role 2 asked for dark, role 8 for neon: dark with neon highlights").
