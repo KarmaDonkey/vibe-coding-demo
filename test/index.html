@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12151c" media="(prefers-color-scheme: dark)">
 <script src="../kit/core.js"></script>
+<script src="../kit/pdf.js"></script>
 
 <!--
   ============================================================================
@@ -87,6 +88,14 @@ var CONFIG = {
     { id: 'dev', name: 'Dev Raman', team: 'Head of the Finance Department', role: 'manager' }
   ],
 
+  // Documents, shown as PDF. Each is a Markdown file in docs/.
+  documents: [
+    { file: 'user-manual.md', title: 'User manual', icon: '📘', for: 'Everyone who uses the app' },
+    { file: 'welcome-guide.md', title: 'Welcome guide', icon: '👋', for: 'New users: the first five minutes' },
+    { file: 'internal-audit.md', title: 'System description for internal audit', icon: '🔍', for: 'Internal audit' },
+    { file: 'risk-function.md', title: 'System description for the risk function', icon: '🛡️', for: 'The risk function' }
+  ],
+
   delight: {
     celebrateOnTrack: true,
     message: 'On track. Nice work!'
@@ -111,6 +120,7 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.1-test.2', date: '2026-12-12', notes: ['Documents: user manual, welcome guide and system descriptions for internal audit and the risk function, as PDF.'] },
   { version: '1.1-test.1', date: '2026-12-12', notes: ['Test version: changes are tried here before they reach everyone.', 'Two roles: a case handler sees their own bookings, a manager sees everything and what needs attention.', 'Tests of the input and the output, and a self-check of every plan.'] },
   { version: '1.0', date: '2026-12-12', notes: ['First version: log committee bookings and see everything on its way to the Executive Committee and the Board.'] }
 ];
@@ -568,7 +578,8 @@ var Core = (function () {
     ['radar', '📡', 'Radar'],
     ['bookings', '📋', 'Bookings'],
     ['new', '＋', 'New booking'],
-    ['calendar', '🗓️', 'Calendar']
+    ['calendar', '🗓️', 'Calendar'],
+    ['docs', '📄', 'Documents']
   ];
   function go(v, p) { view = v; param = p || null; render(); window.scrollTo(0, 0); }
 
@@ -801,6 +812,23 @@ var Core = (function () {
       }).join('') + '</div>';
   }
 
+  // ---------- Documents (PDF) ----------
+  function renderDocs() {
+    return '<h1 class="page-title">Documents</h1><p class="lead">Written from the app itself, and shown as PDF. Share, download or print them from the viewer.</p>' +
+      '<div class="list">' + (C.documents || []).map(function (d) {
+        return '<button class="item" data-doc="' + esc(d.file) + '"><div class="date" style="font-size:28px">' + esc(d.icon) + '</div><div class="what"><b>' + esc(d.title) + '</b><span class="muted small">' + esc(d.for) + '</span></div><span class="pill">PDF</span></button>';
+      }).join('') + '</div>';
+  }
+  function openDoc(file) {
+    var d = (C.documents || []).filter(function (x) { return x.file === file; })[0]; if (!d) return;
+    Kit.toast('Making the PDF…');
+    KitPdf.open('docs/' + d.file, {
+      title: d.title, subtitle: C.app.name + ' · ' + C.app.bank + ' · version ' + SHOWN_VERSIONS[0].version,
+      footer: C.app.name + ' · ' + C.app.bank + ' (made up) · ' + fmt(today()), accent: C.theme.accent,
+      fileName: C.app.name + ' - ' + d.title + '.pdf'
+    }).catch(function (err) { Kit.toast(err.message); });
+  }
+
   // ---------- About / More ----------
   function renderAbout() {
     return '<h1 class="page-title">About ' + esc(C.app.name) + '</h1>' +
@@ -809,6 +837,7 @@ var Core = (function () {
       '<div class="card"><h2>On your devices</h2><div class="row">' +
       (Kit.isIOS() && !Kit.isStandalone() ? '<button class="btn quiet" data-action="install">📲 Add to the home screen</button>' : '') +
       '<button class="btn quiet" data-action="computer">💻 Use it on your computer</button></div></div>' +
+      '<div class="card only-phone"><h2>Documents</h2><button class="btn quiet" data-go="docs">📄 Manual, guides and system descriptions</button></div>' +
       '<div class="card"><h2>You and your role</h2><div class="row">' + whoButton() + '</div><p class="muted small">' + esc((C.roles[me().role] || {}).about || '') + '</p></div>' +
       selfCheckCard() +
       '<div class="card"><h2>Versions</h2>' + SHOWN_VERSIONS.map(function (v) { return '<p style="margin:0 0 8px"><b>' + esc(v.version) + '</b> <span class="muted small">' + esc(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</div>' +
@@ -830,16 +859,18 @@ var Core = (function () {
     m.innerHTML = view === 'bookings' ? renderBookings()
       : view === 'new' || view === 'edit' ? renderForm()
       : view === 'calendar' ? renderCalendar()
+      : view === 'docs' ? renderDocs()
       : view === 'about' ? renderAbout()
       : renderRadar();
   }
 
   // ---------- Events ----------
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-go],[data-open],[data-filter],[data-action]');
+    var t = e.target.closest('[data-go],[data-open],[data-filter],[data-action],[data-doc]');
     if (!t || t.closest('.kit-sheet-back') && !t.dataset.open) return;
     if (t.dataset.go) { if (t.dataset.go === 'new') { draft = null; } go(t.dataset.go); }
     else if (t.dataset.open) openDetail(t.dataset.open);
+    else if (t.dataset.doc) openDoc(t.dataset.doc);
     else if (t.dataset.filter) { filter.status = t.dataset.filter; go('bookings'); }
     else if (t.dataset.action === 'computer') Kit.showComputerLink();
     else if (t.dataset.action === 'switch-user') switchUser();
