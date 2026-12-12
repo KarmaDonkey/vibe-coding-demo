@@ -203,15 +203,24 @@
     // back into the address now, so the icon you save carries it; the app takes it out
     // again the first time it opens from the home screen.
     if (settingsHash() && !standalone) history.replaceState(null, '', location.pathname + location.search + settingsHash());
+    // Each browser on iPhone has its own way to the same "Add to Home Screen".
+    var browser = /EdgiOS/.test(ua) ? 'Edge' : /CriOS/.test(ua) ? 'Chrome' : /FxiOS/.test(ua) ? 'Firefox' : 'Safari';
+    var first = browser === 'Safari'
+      ? 'Tap the Share button ' + SHARE_ICON + ' at the bottom of Safari (on some iPhones it is at the top, or under <b>⋯</b>).'
+      : browser === 'Firefox'
+        ? 'Tap the menu <b>☰</b> at the bottom of Firefox, then <b>Share</b>.'
+        : 'Tap the Share button ' + SHARE_ICON + ' in ' + browser + ' (at the top or bottom, or under <b>⋯</b>).';
     var el = sheet(
       '<h2>' + esc(opts.icon) + ' Put ' + esc(opts.name) + ' on your home screen</h2>' +
       '<p>It then opens like an app, full screen, with one tap.</p>' +
       '<ol>' +
-      '<li>Tap the Share button ' + SHARE_ICON + ' at the bottom of Safari (on some iPhones it is at the top, or under <b>⋯</b>).</li>' +
-      '<li>Scroll down and tap <b>Add to Home Screen</b>.</li>' +
+      '<li>' + first + '</li>' +
+      '<li>Scroll down and tap <b>Add to Home Screen</b>' + (browser === 'Safari' ? '' : ' (you may need <b>More</b> or <b>Edit actions</b> to see it)') + '.</li>' +
       '<li>Tap <b>Add</b>. Then open ' + esc(opts.name) + ' from the new icon.</li>' +
       '</ol>' +
-      '<p class="kit-note">Opened from another app, like the camera or Mail? Tap the compass icon or <b>Open in Safari</b> first.</p>' +
+      (browser === 'Safari'
+        ? '<p class="kit-note">Opened from another app, like the camera or Mail? Tap the compass icon or <b>Open in Safari</b> first.</p>'
+        : '<p class="kit-note">Not there? Open this page in Safari instead: copy the address and paste it into Safari. (QR codes open in your default browser: Settings → Apps → Default Apps.)</p>') +
       '<div class="kit-row"><button data-kit="close" id="kitInstallDone">Got it</button></div>'
     );
     el.querySelector('#kitInstallDone').addEventListener('click', function () {
