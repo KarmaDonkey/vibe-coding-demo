@@ -95,7 +95,8 @@ is on its way to the Executive Committee and the Board. Credit the original: "Sa
   out. No meetings in `CONFIG.breaks` (Christmas, summer). A committee can list its own dates
   instead (`meetings: [...]`).
 - **Rules:** the pre-read deadline is `leadDays` before the meeting. After a meeting, the paper
-  needs `reviseDays` (3) before it can go to the next level. A booking is **too late** if any step
+  needs `reviseDays` (3) before it can go to the next level; the Board asks for 7 (its own
+  `reviseDays`). A booking is **too late** if any step
   cannot be reached in time to make the date it is needed by, and the app says at which step it
   breaks. **Tight** = fewer than `tightDays` (7) to spare.
 - **Booking fields:** title, owner, route (how far it goes), paper ready from, decision needed by,

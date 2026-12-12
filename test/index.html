@@ -42,6 +42,7 @@ var CONFIG = {
 
   rules: {
     reviseDays: 3,        // calendar days after a meeting before the paper can go to the next committee
+                          // (a committee can ask for more with its own reviseDays: the Board wants 7)
     tightDays: 7,         // fewer days than this between the final meeting and the date needed = "tight"
     titleMin: 4,
     titleMax: 120,
@@ -59,7 +60,7 @@ var CONFIG = {
     { id: 'fdc', short: 'FDC', name: 'Finance Department Committee', leadDays: 3, cadence: { every: 'week', weekday: 'Wednesday' } },
     { id: 'gfc', short: 'GFC', name: 'Group Finance Committee', leadDays: 3, cadence: { every: 'week', weekday: 'Tuesday' } },
     { id: 'exco', short: 'ExCo', name: 'Executive Committee', leadDays: 3, cadence: { every: 'week', weekday: 'Monday' } },
-    { id: 'board', short: 'Board', name: 'Board of Directors', leadDays: 7, cadence: { every: 'month', weekday: 'Wednesday', week: 3 } }
+    { id: 'board', short: 'Board', name: 'Board of Directors', leadDays: 7, reviseDays: 7, cadence: { every: 'month', weekday: 'Wednesday', week: 3 } }
   ],
 
   // No meetings in these periods.
@@ -121,6 +122,8 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.2', date: '2026-12-12', notes: ['A paper gets 7 days to be revised after the Executive Committee before it goes to the Board.'] },
+  { version: '1.2-test.1', date: '2026-12-12', notes: ['The Board asks for 7 days of revision after the Executive Committee, not 3.'] },
   { version: '1.1', date: '2026-12-12', notes: ['Test version, two roles (case handler and manager), tests and a self-check.', 'Documents as PDF: user manual, welcome guide, internal audit and risk function descriptions.', 'Ask: a help chat inside the app, with screenshots.'] },
   { version: '1.1-test.3', date: '2026-12-12', notes: ['Ask: a help chat inside the app. Ask in plain English, or attach a screenshot.'] },
   { version: '1.1-test.2', date: '2026-12-12', notes: ['Documents: user manual, welcome guide and system descriptions for internal audit and the risk function, as PDF.'] },
@@ -175,17 +178,20 @@ var Core = (function () {
   function committee(cfg, id) { return cfg.committees.filter(function (c) { return c.id === id; })[0] || null; }
   function route(cfg, id) { return cfg.routes.filter(function (r) { return r.id === id; })[0] || null; }
   function deadlineFor(c, meeting) { return addDays(meeting, -c.leadDays); }
+  // Days to revise after the previous meeting before the paper can go to committee c.
+  function reviseFor(c, cfg) { return c && c.reviseDays != null ? c.reviseDays : cfg.rules.reviseDays; }
 
   // Earliest possible meeting at each step, starting from the day the paper is ready.
   function forward(cfg, steps, start) {
-    var ready = start, out = [], stuck = false;
+    var ready = start, out = [], stuck = false, prevMeeting = null;
     steps.forEach(function (id) {
       var c = committee(cfg, id);
+      if (prevMeeting) ready = addDays(prevMeeting, reviseFor(c, cfg));
       if (stuck) { out.push({ committee: id, meeting: null, deadline: null }); return; }
       var m = meetingsBetween(c, addDays(ready, c.leadDays), addDays(ready, SEARCH_DAYS), cfg)[0] || null;
       if (!m) { stuck = true; out.push({ committee: id, meeting: null, deadline: null }); return; }
       out.push({ committee: id, meeting: m, deadline: deadlineFor(c, m) });
-      ready = addDays(m, cfg.rules.reviseDays);
+      prevMeeting = m;
     });
     return out;
   }
@@ -200,7 +206,7 @@ var Core = (function () {
       var m = ok.length ? ok[ok.length - 1] : null;
       if (!m) { stuck = true; out[i] = { latestMeeting: null, latestDeadline: null }; continue; }
       out[i] = { latestMeeting: m, latestDeadline: deadlineFor(c, m) };
-      latest = addDays(deadlineFor(c, m), -cfg.rules.reviseDays);
+      latest = addDays(deadlineFor(c, m), -reviseFor(c, cfg));
     }
     return out;
   }
@@ -281,7 +287,7 @@ var Core = (function () {
       if (meetingsBetween(c, s.meeting, s.meeting, cfg).length !== 1) problems.push(s.short + ': ' + s.meeting + ' is not a meeting day.');
       if (s.deadline !== addDays(s.meeting, -c.leadDays)) problems.push(s.short + ': the deadline is not ' + c.leadDays + ' days before the meeting.');
       if (i === 0 && s.deadline < p.start) problems.push(s.short + ': the deadline is before the paper is ready.');
-      if (prev && s.deadline < addDays(prev.meeting, cfg.rules.reviseDays)) problems.push(s.short + ': too little time after ' + prev.short + '.');
+      if (prev && s.deadline < addDays(prev.meeting, reviseFor(c, cfg))) problems.push(s.short + ': too little time after ' + prev.short + '.');
       if (prev && s.meeting <= prev.meeting) problems.push(s.short + ': meets before ' + prev.short + '.');
       prev = s;
     });
@@ -335,7 +341,7 @@ var Core = (function () {
   }
 
   return {
-    visibleTo: visibleTo, attention: attention, selfCheck: selfCheck,
+    visibleTo: visibleTo, attention: attention, reviseFor: reviseFor, selfCheck: selfCheck,
     isDate: isDate, addDays: addDays, daysBetween: daysBetween,
     meetingsBetween: meetingsBetween, committee: committee, route: route, forward: forward, backward: backward,
     plan: plan, validate: validate, checkPlan: checkPlan, summary: summary
@@ -909,7 +915,7 @@ var Core = (function () {
       }).join('; ') + '.',
       'Paths: ' + C.routes.map(function (r) { return r.label + ' (' + r.steps.map(function (s) { return Core.committee(C, s).short; }).join(' > ') + ')'; }).join('; ') + '.',
       (C.breaks || []).length ? 'No meetings during: ' + C.breaks.map(function (b) { return b.name + ' ' + b.from + ' to ' + b.to; }).join('; ') + '.' : '',
-      'Rules: after a meeting the paper gets ' + C.rules.reviseDays + ' days before it goes to the next level. Status: on track = reaches its last committee at least ' + C.rules.tightDays + ' days before it is needed; tight = fewer days to spare; too late = cannot make it, and the app names the step where it breaks.',
+      'Rules: after a meeting the paper gets ' + C.rules.reviseDays + ' days before it goes to the next level (7 days before the Board). Status: on track = reaches its last committee at least ' + C.rules.tightDays + ' days before it is needed; tight = fewer days to spare; too late = cannot make it, and the app names the step where it breaks.',
       'Roles: ' + Object.keys(C.roles).map(function (k) { return C.roles[k].label + ': ' + C.roles[k].about; }).join(' ') + ' Switch user by tapping your name (demo only).',
       'Phone: in Safari tap Share, then Add to Home Screen. To use it on a computer: More > Use it on your computer, then send the link to yourself.',
       'Governance: changes are made in a test version first, reviewed, then released; automatic tests run before anything is published; a self-check of every plan is under About.'

@@ -51,7 +51,8 @@
         "every": "month",
         "weekday": "Wednesday",
         "week": 3
-      }
+      },
+      "reviseDays": 7
     }
   ],
   "breaks": [

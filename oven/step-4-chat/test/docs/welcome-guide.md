@@ -22,7 +22,8 @@ it goes to**, at every step. And it warns you early if something will be late.
 ## Three things worth knowing
 
 - The pre-read is due **3 days** before the weekly committees and **7 days** before the Board.
-- After each meeting you get **3 days** to update the paper before it moves up.
+- After each meeting you get **3 days** to update the paper before it moves up, and **7 days**
+  before it goes to the Board.
 - No meetings over Christmas and New Year, or in the summer.
 
 ## Need help?

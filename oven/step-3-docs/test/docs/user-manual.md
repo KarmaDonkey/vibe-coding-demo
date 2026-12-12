@@ -47,7 +47,7 @@ On a phone the screens are in the tab bar at the bottom. On a computer they are 
 | 4 | Board of Directors | Monthly, Wednesday of the third week | 7 days before |
 
 There are no meetings over Christmas and New Year, or during the summer break. After each meeting,
-the paper gets 3 days to be updated before it goes to the next level.
+the paper gets 3 days to be updated before it goes to the next level (7 days before the Board).
 
 ## Change or delete a booking
 

@@ -37,7 +37,8 @@ No personal data beyond names of paper owners. No customer data.
 1. The plan starts on the later of the ready date and today.
 2. At each step, the app takes the first meeting whose pre-read deadline (3 days before; 7 days
    for the Board) is on or after the date the paper is ready.
-3. After a meeting the paper is ready for the next level 3 days later.
+3. After a meeting the paper is ready for the next level 3 days later (7 days before it can go to the
+   Board).
 4. Working backwards from the needed-by date, the app finds the latest meeting that still works at
    each step.
 5. Status: **too late** if the last meeting is after the needed-by date; **tight** if fewer than 7

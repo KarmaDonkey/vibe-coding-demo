@@ -48,7 +48,7 @@ test('each paper deadline is lead days before its meeting, and steps come in ord
     assert.equal(Core.meetingsBetween(c, s.meeting, s.meeting, CONFIG).length, 1, `${s.short} meets on ${s.meeting}`);
     if (prev) {
       assert.ok(s.meeting > prev.meeting);
-      assert.ok(Core.daysBetween(prev.meeting, s.deadline) >= CONFIG.rules.reviseDays);
+      assert.ok(Core.daysBetween(prev.meeting, s.deadline) >= Core.reviseFor(c, CONFIG));
     }
     prev = s;
   }
@@ -123,4 +123,15 @@ test('the overview counts add up to the number of bookings', () => {
 
 test('the self-check finds no problems in the sample data', () => {
   assert.deepEqual([...Core.selfCheck(CONFIG.sampleBookings, CONFIG, TODAY).problems], []);
+});
+
+test('the Board needs 7 days of revision after the Executive Committee, the other levels 3', () => {
+  const board = Core.committee(CONFIG, 'board'), gfc = Core.committee(CONFIG, 'gfc');
+  assert.equal(Core.reviseFor(board, CONFIG), 7);
+  assert.equal(Core.reviseFor(gfc, CONFIG), CONFIG.rules.reviseDays);
+  // ExCo on Monday 8 Feb 2027: + 7 days = 15 Feb, after the Board's pre-read deadline of 10 Feb
+  // (meeting 17 Feb), so the paper goes to the Board in March.
+  const f = Core.forward(CONFIG, ['exco', 'board'], '2027-02-02');
+  assert.equal(f[0].meeting, '2027-02-08');
+  assert.equal(f[1].meeting, '2027-03-17');
 });
