@@ -67,6 +67,14 @@ demo.
 - **Computer:** on your phone, open **More**, tap **Use it on your computer** and send the link
   to yourself.
 
+## Ask the app
+
+Tap **Ask** and write your question in plain English, for example "Why is my paper too late?".
+You can attach a screenshot with 📎. The answers come from AI and can be wrong; the manual is the
+reference. The chat only answers questions about the app.
+
+> Utopia sandbox: made-up data only. Never paste anything from work.
+
 ## If something looks wrong
 
 Look at **About, Self-check**. It checks every plan. If it shows a problem, tell the app's owner.

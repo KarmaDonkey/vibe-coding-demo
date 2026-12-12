@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#12151c" media="(prefers-color-scheme: dark)">
 <script src="../kit/core.js"></script>
 <script src="../kit/pdf.js"></script>
+<script src="../kit/chat.js"></script>
 
 <!--
   ============================================================================
@@ -120,6 +121,8 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.1', date: '2026-12-12', notes: ['Test version, two roles (case handler and manager), tests and a self-check.', 'Documents as PDF: user manual, welcome guide, internal audit and risk function descriptions.', 'Ask: a help chat inside the app, with screenshots.'] },
+  { version: '1.1-test.3', date: '2026-12-12', notes: ['Ask: a help chat inside the app. Ask in plain English, or attach a screenshot.'] },
   { version: '1.1-test.2', date: '2026-12-12', notes: ['Documents: user manual, welcome guide and system descriptions for internal audit and the risk function, as PDF.'] },
   { version: '1.1-test.1', date: '2026-12-12', notes: ['Test version: changes are tried here before they reach everyone.', 'Two roles: a case handler sees their own bookings, a manager sees everything and what needs attention.', 'Tests of the input and the output, and a self-check of every plan.'] },
   { version: '1.0', date: '2026-12-12', notes: ['First version: log committee bookings and see everything on its way to the Executive Committee and the Board.'] }
@@ -893,6 +896,44 @@ var Core = (function () {
   });
   document.addEventListener('submit', function (e) { if (e.target.id === 'bookingForm') { e.preventDefault(); submitForm(); } });
   window.addEventListener('resize', (function () { var last = Kit.device(); return function () { if (Kit.device() !== last) { last = Kit.device(); render(); } }; })());
+
+  // ---------- The help chat ----------
+  function chatKnowledge() {
+    var lines = [
+      C.app.name + ' (' + C.app.tagline + ') is the committee booking log of the ' + C.app.department + ' in the ' + C.app.bank + '. All data is made up.',
+      'Screens: Radar (counts of on track, tight and too late; a timeline of every step; what is next at the Executive Committee and the Board; managers also see Needs attention, case handlers see their next pre-read deadlines), Bookings (list with search and filters), New booking (form with a live plan), Calendar (each committee\'s meetings and pre-read deadlines), Documents (user manual, welcome guide, system descriptions for internal audit and the risk function, as PDF), About (role, self-check, versions, reset demo data). On a phone the tab bar at the bottom; on a computer the sidebar.',
+      'Booking fields: title (' + C.rules.titleMin + '-' + C.rules.titleMax + ' characters), owner, how far it goes, paper ready from (at most ' + C.rules.maxDaysInPast + ' days ago), decision needed by, note (optional, at most ' + C.rules.noteMax + ' characters).',
+      'Committees: ' + C.committees.map(function (c) {
+        var how = c.cadence ? (c.cadence.every === 'month' ? 'monthly on the ' + c.cadence.weekday + ' of week ' + c.cadence.week : 'every ' + c.cadence.weekday) : 'on set dates';
+        return c.name + ' (' + c.short + ') meets ' + how + ', pre-read due ' + c.leadDays + ' days before';
+      }).join('; ') + '.',
+      'Paths: ' + C.routes.map(function (r) { return r.label + ' (' + r.steps.map(function (s) { return Core.committee(C, s).short; }).join(' > ') + ')'; }).join('; ') + '.',
+      (C.breaks || []).length ? 'No meetings during: ' + C.breaks.map(function (b) { return b.name + ' ' + b.from + ' to ' + b.to; }).join('; ') + '.' : '',
+      'Rules: after a meeting the paper gets ' + C.rules.reviseDays + ' days before it goes to the next level. Status: on track = reaches its last committee at least ' + C.rules.tightDays + ' days before it is needed; tight = fewer days to spare; too late = cannot make it, and the app names the step where it breaks.',
+      'Roles: ' + Object.keys(C.roles).map(function (k) { return C.roles[k].label + ': ' + C.roles[k].about; }).join(' ') + ' Switch user by tapping your name (demo only).',
+      'Phone: in Safari tap Share, then Add to Home Screen. To use it on a computer: More > Use it on your computer, then send the link to yourself.',
+      'Governance: changes are made in a test version first, reviewed, then released; automatic tests run before anything is published; a self-check of every plan is under About.'
+    ];
+    return lines.filter(Boolean).join('\n');
+  }
+  function chatContext() {
+    var u = me(), names = { radar: 'Radar', bookings: 'Bookings', 'new': 'New booking', edit: 'Edit booking', calendar: 'Calendar', docs: 'Documents', about: 'About' };
+    var s = Core.summary(visible(), C, today());
+    var ctx = ['Screen: ' + (names[view] || view) + '.', 'Role: ' + (C.roles[u.role] || {}).label + ' (' + u.name + ').', 'Today: ' + today() + '.',
+      'Visible bookings: ' + s.total + ' (' + s.counts['on-track'] + ' on track, ' + s.counts.tight + ' tight, ' + s.counts.late + ' too late).',
+      'Version: ' + SHOWN_VERSIONS[0].version + (IS_TEST ? ' (test version)' : '') + '.'];
+    if ((view === 'new' || view === 'edit') && draft) {
+      var p = Core.validate(draft, C, bookings, today());
+      ctx.push('Form: ' + (p.errors.concat(p.warnings).map(function (m) { return m.message; }).join(' ') || 'no messages') + '.');
+    }
+    return ctx.join(' ');
+  }
+  KitChat.mount({
+    appName: C.app.name,
+    knowledge: chatKnowledge(),
+    context: chatContext,
+    suggestions: ['What does "tight" mean?', 'When is the pre-read due for the Board?', 'How do I put the app on my phone?']
+  });
 
   render();
 })();

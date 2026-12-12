@@ -27,6 +27,7 @@ it goes to**, at every step. And it warns you early if something will be late.
 
 ## Need help?
 
+- Tap **Ask** in the app and ask in plain English. You can attach a screenshot.
 - Read the **user manual** under Documents.
 - Ask your manager. They see the whole picture.
 

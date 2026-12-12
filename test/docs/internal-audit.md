@@ -32,6 +32,10 @@ spreadsheet log with a separate report on top: same data, new view.
 
 No personal data beyond names of paper owners. No customer data.
 
+Questions to the help chat (Ask) are sent to an AI service together with a short description of
+the screen, never the bookings themselves. A screenshot is sent only with the question it is
+attached to and is not stored. The chat has a daily limit per device and a spending limit.
+
 ## 4. Calculations
 
 1. The plan starts on the later of the ready date and today.

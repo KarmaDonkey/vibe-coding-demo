@@ -8,6 +8,8 @@
 <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12151c" media="(prefers-color-scheme: dark)">
 <script src="kit/core.js"></script>
+<script src="kit/pdf.js"></script>
+<script src="kit/chat.js"></script>
 
 <!--
   ============================================================================
@@ -74,11 +76,25 @@ var CONFIG = {
     { id: 'board', label: 'All the way to the Board', steps: ['fdc', 'gfc', 'exco', 'board'] }
   ],
 
+  // Who uses the app, and what each role sees. In the demo you switch user in the app;
+  // at work, access would come from the organisation's permissions.
+  roles: {
+    'case-handler': { label: 'Case handler', sees: 'own', about: 'Sees their own bookings and deadlines.' },
+    manager: { label: 'Manager', sees: 'all', about: 'Sees every booking, all warnings and the full overview.' }
+  },
   users: [
-    { id: 'ada', name: 'Ada Lind', team: 'Treasury' },
-    { id: 'ben', name: 'Ben Okafor', team: 'Financial Control' },
-    { id: 'chloe', name: 'Chloé Martin', team: 'Risk Analytics' },
-    { id: 'dev', name: 'Dev Raman', team: 'Head of the Finance Department' }
+    { id: 'ada', name: 'Ada Lind', team: 'Treasury', role: 'case-handler' },
+    { id: 'ben', name: 'Ben Okafor', team: 'Financial Control', role: 'case-handler' },
+    { id: 'chloe', name: 'Chloé Martin', team: 'Risk Analytics', role: 'case-handler' },
+    { id: 'dev', name: 'Dev Raman', team: 'Head of the Finance Department', role: 'manager' }
+  ],
+
+  // Documents, shown as PDF. Each is a Markdown file in docs/.
+  documents: [
+    { file: 'user-manual.md', title: 'User manual', icon: '📘', for: 'Everyone who uses the app' },
+    { file: 'welcome-guide.md', title: 'Welcome guide', icon: '👋', for: 'New users: the first five minutes' },
+    { file: 'internal-audit.md', title: 'System description for internal audit', icon: '🔍', for: 'Internal audit' },
+    { file: 'risk-function.md', title: 'System description for the risk function', icon: '🛡️', for: 'The risk function' }
   ],
 
   delight: {
@@ -105,6 +121,10 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.1', date: '2026-12-12', notes: ['Test version, two roles (case handler and manager), tests and a self-check.', 'Documents as PDF: user manual, welcome guide, internal audit and risk function descriptions.', 'Ask: a help chat inside the app, with screenshots.'] },
+  { version: '1.1-test.3', date: '2026-12-12', notes: ['Ask: a help chat inside the app. Ask in plain English, or attach a screenshot.'] },
+  { version: '1.1-test.2', date: '2026-12-12', notes: ['Documents: user manual, welcome guide and system descriptions for internal audit and the risk function, as PDF.'] },
+  { version: '1.1-test.1', date: '2026-12-12', notes: ['Test version: changes are tried here before they reach everyone.', 'Two roles: a case handler sees their own bookings, a manager sees everything and what needs attention.', 'Tests of the input and the output, and a self-check of every plan.'] },
   { version: '1.0', date: '2026-12-12', notes: ['First version: log committee bookings and see everything on its way to the Executive Committee and the Board.'] }
 ];
 </script>
@@ -284,7 +304,38 @@ var Core = (function () {
     return { counts: counts, upcoming: upcoming, total: bookings.length };
   }
 
+  // What a user may see: a case handler sees their own bookings, a manager sees all.
+  function visibleTo(bookings, user, cfg) {
+    if (!user) return [];
+    var role = cfg.roles[user.role];
+    if (role && role.sees === 'all') return bookings.slice();
+    return bookings.filter(function (b) { return String(b.owner).trim().toLowerCase() === String(user.name).trim().toLowerCase(); });
+  }
+
+  // Bookings that need a manager's attention: too late first, then tight.
+  function attention(bookings, cfg, today) {
+    var rank = { late: 0, tight: 1 };
+    return bookings.map(function (b) { return { booking: b, plan: plan(b, cfg, today) }; })
+      .filter(function (x) { return x.plan && x.plan.status !== 'on-track'; })
+      .sort(function (a, b) {
+        var byStatus = rank[a.plan.status] - rank[b.plan.status];
+        if (byStatus) return byStatus;
+        var da = a.plan.steps[0].deadline || '9999', db = b.plan.steps[0].deadline || '9999';
+        return da < db ? -1 : da > db ? 1 : 0;
+      });
+  }
+
+  // The output self-check for every booking: how many plans, how many problems.
+  function selfCheck(bookings, cfg, today) {
+    var problems = [];
+    bookings.forEach(function (b) {
+      checkPlan(plan(b, cfg, today), b, cfg).forEach(function (p) { problems.push(b.title + ': ' + p); });
+    });
+    return { plans: bookings.length, problems: problems };
+  }
+
   return {
+    visibleTo: visibleTo, attention: attention, selfCheck: selfCheck,
     isDate: isDate, addDays: addDays, daysBetween: daysBetween,
     meetingsBetween: meetingsBetween, committee: committee, route: route, forward: forward, backward: backward,
     plan: plan, validate: validate, checkPlan: checkPlan, summary: summary
@@ -436,6 +487,17 @@ var Core = (function () {
   .cal li.past { opacity: .45; }
   .pill { font-size: 12px; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 1px 8px; font-weight: 600; }
 
+  .test-banner { background: #ffd84d; color: #3a2d00; text-align: center; font-size: 13px; font-weight: 600; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); }
+  [data-device=phone] .test-banner + .app .topbar { padding-top: 10px; }
+  .who { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 10px 4px 4px; cursor: pointer; font-size: 13px; text-align: left; }
+  .who .av { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
+  .who small { display: block; color: var(--muted); font-size: 11px; }
+  .topbar .who { margin-left: auto; }
+  .side .who { margin: 0 4px 10px; }
+  .users { display: grid; gap: 8px; margin-top: 10px; }
+  .users button { display: flex; gap: 10px; align-items: center; text-align: left; border: 1px solid var(--line); background: transparent; border-radius: 12px; padding: 10px; cursor: pointer; }
+  .users button.on { border-color: var(--accent); background: var(--accent-soft); }
+  .check-ok { color: var(--ok); font-weight: 600; } .check-bad { color: var(--late); font-weight: 600; }
   .sandbox-note { font-size: 12.5px; color: var(--muted); margin-top: 24px; }
   @keyframes pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
   .celebrate { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 64px; z-index: 6000; pointer-events: none; animation: pop .5s ease-out; }
@@ -456,7 +518,11 @@ var Core = (function () {
   'use strict';
   var C = CONFIG, esc = Kit.esc;
   var STORE = 'committee-radar' + (location.pathname.indexOf('/test/') >= 0 ? '-test' : '') + '.bookings';
+  var IS_TEST = location.pathname.indexOf('/test/') >= 0;
+  var USER_STORE = STORE.replace('.bookings', '.user');
   var view = 'radar', param = null, filter = { q: '', status: '', committee: '' };
+  var SHOWN_VERSIONS = IS_TEST ? VERSIONS : VERSIONS.filter(function (v) { return !/-test/.test(v.version); });
+  if (IS_TEST) { var tb = document.createElement('div'); tb.className = 'test-banner'; tb.textContent = 'Test version: changes are tried here first. Not the version everyone uses.'; document.body.insertBefore(tb, document.body.firstChild); }
 
   document.title = C.app.name;
   document.documentElement.style.setProperty('--accent', C.theme.accent);
@@ -474,6 +540,28 @@ var Core = (function () {
   var bookings = load();
   function save() { try { localStorage.setItem(STORE, JSON.stringify(bookings)); } catch (e) { Kit.toast('Could not save on this device.'); } }
   function byId(id) { return bookings.filter(function (b) { return b.id === id; })[0]; }
+  function me() {
+    var id; try { id = localStorage.getItem(USER_STORE); } catch (e) { /* default */ }
+    return C.users.filter(function (u) { return u.id === id; })[0] || C.users.filter(function (u) { return u.role === 'manager'; })[0] || C.users[0];
+  }
+  function isManager() { var r = C.roles[me().role]; return !!(r && r.sees === 'all'); }
+  function visible() { return Core.visibleTo(bookings, me(), C); }
+  function initials(n) { return String(n).split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); }
+  function whoButton() {
+    var u = me(), r = C.roles[u.role];
+    return '<button class="who" data-action="switch-user" aria-label="Switch user"><span class="av">' + esc(initials(u.name)) + '</span><span>' + esc(u.name) + '<small>' + esc(r ? r.label : u.role) + '</small></span></button>';
+  }
+  function switchUser() {
+    var u = me();
+    var el = Kit.sheet('<h2>Who are you?</h2><p class="muted small" style="margin:0">Demo only: at work, your access would come from the organisation\'s permissions.</p><div class="users">' +
+      C.users.map(function (x) { var r = C.roles[x.role]; return '<button class="' + (x.id === u.id ? 'on' : '') + '" data-user="' + esc(x.id) + '"><span class="who" style="border:0;padding:0;background:none"><span class="av">' + esc(initials(x.name)) + '</span></span><span><b>' + esc(x.name) + '</b> · ' + esc(r ? r.label : x.role) + '<br><span class="muted small">' + esc(x.team) + '. ' + esc(r ? r.about : '') + '</span></span></button>'; }).join('') +
+      '</div><div class="kit-row"><button class="kit-quiet" data-kit="close">Close</button></div>');
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-user]'); if (!b) return;
+      try { localStorage.setItem(USER_STORE, b.dataset.user); } catch (err) { /* fine */ }
+      Kit.closeSheet(); draft = null; render(); Kit.toast('You are now ' + me().name + ', ' + C.roles[me().role].label.toLowerCase() + '.');
+    });
+  }
   function planOf(b) { return Core.plan(b, C, today()); }
 
   // ---------- Formatting ----------
@@ -493,7 +581,8 @@ var Core = (function () {
     ['radar', '📡', 'Radar'],
     ['bookings', '📋', 'Bookings'],
     ['new', '＋', 'New booking'],
-    ['calendar', '🗓️', 'Calendar']
+    ['calendar', '🗓️', 'Calendar'],
+    ['docs', '📄', 'Documents']
   ];
   function go(v, p) { view = v; param = p || null; render(); window.scrollTo(0, 0); }
 
@@ -502,9 +591,9 @@ var Core = (function () {
       '<div class="brand"><div class="icon">' + esc(C.app.icon) + '</div><div><b>' + esc(C.app.name) + '</b><span>' + esc(C.app.tagline) + '</span></div></div>' +
       NAV.map(function (n) { return '<button class="nav' + (view === n[0] || (view === 'edit' && n[0] === 'new') ? ' on' : '') + '" data-go="' + n[0] + '"><span>' + n[1] + '</span>' + n[2] + '</button>'; }).join('') +
       '<button class="nav' + (view === 'about' ? ' on' : '') + '" data-go="about"><span>ℹ️</span>About</button>' +
-      '<div class="grow"></div><div class="foot">' + esc(C.app.bank) + ' · made-up data only<br>Version ' + esc(VERSIONS[0].version) + '</div>';
+      '<div class="grow"></div>' + whoButton() + '<div class="foot">' + esc(C.app.bank) + ' · made-up data only<br>Version ' + esc(SHOWN_VERSIONS[0].version) + '</div>';
     document.getElementById('topbar').innerHTML =
-      '<div class="icon">' + esc(C.app.icon) + '</div><div><b>' + esc(C.app.name) + '</b><span>' + esc(C.app.tagline) + '</span></div>';
+      '<div class="icon">' + esc(C.app.icon) + '</div><div><b>' + esc(C.app.name) + '</b><span>' + esc(C.app.tagline) + '</span></div>' + whoButton();
     var tabs = [['radar', '📡', 'Radar'], ['bookings', '📋', 'Bookings'], ['new', '＋', 'New'], ['calendar', '🗓️', 'Calendar'], ['more', '☰', 'More']];
     document.getElementById('tabs').innerHTML = tabs.map(function (t) {
       return '<button class="' + (t[0] === 'new' ? 'add ' : '') + (view === t[0] ? 'on' : '') + '" data-go="' + t[0] + '"><span class="ti">' + t[1] + '</span>' + t[2] + '</button>';
@@ -513,20 +602,37 @@ var Core = (function () {
 
   // ---------- Radar (the overview) ----------
   function renderRadar() {
-    var s = Core.summary(bookings, C, today());
+    var s = Core.summary(visible(), C, today());
     var top = s.upcoming.filter(function (u) { return u.committee === 'board' || u.committee === 'exco'; }).slice(0, 8);
-    return '<h1 class="page-title">What is on its way up</h1>' +
-      '<p class="lead">Every booking, every step, all the way to the Executive Committee and the Board.</p>' +
+    return '<h1 class="page-title">' + (isManager() ? 'What is on its way up' : 'Your papers on their way up') + '</h1>' +
+      '<p class="lead">' + (isManager() ? 'Every booking, every step, all the way to the Executive Committee and the Board.' : 'Your bookings, ' + esc(me().name.split(' ')[0]) + ', and every deadline on the way.') + '</p>' +
       '<div class="kpis">' +
       '<button class="kpi ok" data-filter="on-track"><b>' + s.counts['on-track'] + '</b>On track</button>' +
       '<button class="kpi tight" data-filter="tight"><b>' + s.counts.tight + '</b>Tight</button>' +
       '<button class="kpi late" data-filter="late"><b>' + s.counts.late + '</b>Too late</button></div>' +
+      roleCard() +
       '<div class="card"><h2>Timeline</h2>' + renderTimeline() +
       '<div class="legend small">' + chip('on-track') + chip('tight') + chip('late') + '<span class="muted">Tap a dot to see the booking. Grey ticks are meetings.</span></div></div>' +
       '<div class="card"><h2>Next up at the Executive Committee and the Board</h2>' +
       (top.length ? '<div class="list">' + top.map(upcomingItem).join('') + '</div>' : '<p class="muted">Nothing booked yet.</p>') + '</div>' +
       '<button class="card only-phone" data-action="computer" style="width:100%;text-align:left;cursor:pointer">💻 <b>Use it on your computer too</b><br><span class="muted small">Send yourself a link and open it at home.</span></button>' +
       '<p class="sandbox-note">' + esc(C.app.bank) + ' is made up. All committees, people and bookings are invented.</p>';
+  }
+  function roleCard() {
+    var t = today();
+    if (isManager()) {
+      var a = Core.attention(bookings, C, t).slice(0, 6);
+      return '<div class="card"><h2>Needs attention</h2>' + (a.length ? '<div class="list">' + a.map(function (x) {
+        return '<button class="item" data-open="' + esc(x.booking.id) + '"><div class="what"><b>' + esc(x.booking.title) + '</b><span class="muted small">' + esc(x.booking.owner) + ' · ' + esc(x.plan.message) + '</span></div>' + chip(x.plan.status) + '</button>';
+      }).join('') + '</div>' : '<p class="muted">Nothing is late or tight. 🎉</p>') + '</div>';
+    }
+    var next = [];
+    visible().forEach(function (b) { var p = planOf(b); p.steps.forEach(function (s) { if (s.deadline && s.deadline >= t) next.push({ b: b, s: s, p: p }); }); });
+    next.sort(function (x, y) { return x.s.deadline < y.s.deadline ? -1 : 1; });
+    return '<div class="card"><h2>Your next pre-read deadlines</h2>' + (next.length ? '<div class="list">' + next.slice(0, 5).map(function (x) {
+      var d = x.s.deadline.split('-');
+      return '<button class="item" data-open="' + esc(x.b.id) + '"><div class="date"><b>' + Number(d[2]) + '</b><span>' + MONTHS[Number(d[1]) - 1] + '</span></div><div class="what"><b>' + esc(x.b.title) + '</b><span class="muted small">Pre-read due to ' + esc(x.s.short) + ' (meeting ' + fmtShort(x.s.meeting) + ')</span></div>' + chip(x.p.status) + '</button>';
+    }).join('') + '</div>' : '<p class="muted">No deadlines ahead. Add a booking with ＋.</p>') + '</div>';
   }
   function upcomingItem(u) {
     var p = u.meeting.split('-');
@@ -553,7 +659,7 @@ var Core = (function () {
     });
     svg += '<line class="tl-today" x1="' + x(today()) + '" x2="' + x(today()) + '" y1="' + (T - 6) + '" y2="' + (H - 4) + '"/>';
     var colour = { 'on-track': 'var(--ok)', tight: 'var(--tight)', late: 'var(--late)' };
-    bookings.forEach(function (b) {
+    visible().forEach(function (b) {
       var p = planOf(b); if (!p) return;
       var pts = p.steps.filter(function (s) { return s.meeting && s.meeting <= end; });
       if (pts.length > 1) svg += '<polyline class="tl-path" stroke="' + colour[p.status] + '" points="' + pts.map(function (s) { return x(s.meeting) + ',' + y(s.committee); }).join(' ') + '"/>';
@@ -567,7 +673,7 @@ var Core = (function () {
   // ---------- Bookings ----------
   function renderBookings() {
     var q = filter.q.toLowerCase();
-    var rows = bookings.map(function (b) { return { b: b, p: planOf(b) }; }).filter(function (r) {
+    var rows = visible().map(function (b) { return { b: b, p: planOf(b) }; }).filter(function (r) {
       if (!r.p) return false;
       if (filter.status && r.p.status !== filter.status) return false;
       if (filter.committee && Core.route(C, r.b.route).steps.indexOf(filter.committee) < 0) return false;
@@ -575,7 +681,7 @@ var Core = (function () {
       return true;
     }).sort(function (a, b) { return (a.p.finalMeeting || '9') < (b.p.finalMeeting || '9') ? -1 : 1; });
     var h = '<div class="row"><h1 class="page-title">Bookings</h1><span class="spacer"></span><button class="btn only-desktop" data-go="new">＋ New booking</button></div>' +
-      '<p class="lead">' + bookings.length + ' bookings in the log.</p>' +
+      '<p class="lead">' + (isManager() ? bookings.length + ' bookings in the log.' : 'Your ' + visible().length + ' bookings. Managers see all ' + bookings.length + '.') + '</p>' +
       '<div class="filters"><input id="fq" type="search" placeholder="Search title or owner" value="' + esc(filter.q) + '">' +
       '<select id="fs"><option value="">All statuses</option>' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (filter.status === k ? ' selected' : '') + '>' + STATUS[k] + '</option>'; }).join('') + '</select>' +
       '<select id="fc"><option value="">All committees</option>' + C.committees.map(function (c) { return '<option value="' + c.id + '"' + (filter.committee === c.id ? ' selected' : '') + '>' + esc(c.short) + '</option>'; }).join('') + '</select></div>';
@@ -616,7 +722,7 @@ var Core = (function () {
   // ---------- New / edit ----------
   var draft = null;
   function blankDraft() {
-    return { id: null, title: '', owner: '', route: 'fdc', readyFrom: today(), neededBy: Core.addDays(today(), 56), note: '' };
+    return { id: null, title: '', owner: isManager() ? '' : me().name, route: 'fdc', readyFrom: today(), neededBy: Core.addDays(today(), 56), note: '' };
   }
   function feedback() {
     var v = Core.validate(draft, C, bookings, today());
@@ -695,7 +801,7 @@ var Core = (function () {
 
   // ---------- Calendar ----------
   function renderCalendar() {
-    var t = today(), s = Core.summary(bookings, C, t);
+    var t = today(), s = Core.summary(visible(), C, t);
     return '<h1 class="page-title">Committee calendar</h1><p class="lead">Meetings, pre-read deadlines (' + C.committees.map(function (c) { return esc(c.short) + ' ' + c.leadDays + ' days before'; }).join(', ') + ') and how many papers are planned for each.' +
       ((C.breaks || []).length ? ' No meetings during ' + C.breaks.map(function (b) { return esc(b.name) + ' (' + fmtShort(b.from) + '–' + fmtShort(b.to) + ')'; }).join(' and ') + '.' : '') + '</p>' +
       '<div class="cal">' + C.committees.map(function (c) {
@@ -709,6 +815,23 @@ var Core = (function () {
       }).join('') + '</div>';
   }
 
+  // ---------- Documents (PDF) ----------
+  function renderDocs() {
+    return '<h1 class="page-title">Documents</h1><p class="lead">Written from the app itself, and shown as PDF. Share, download or print them from the viewer.</p>' +
+      '<div class="list">' + (C.documents || []).map(function (d) {
+        return '<button class="item" data-doc="' + esc(d.file) + '"><div class="date" style="font-size:28px">' + esc(d.icon) + '</div><div class="what"><b>' + esc(d.title) + '</b><span class="muted small">' + esc(d.for) + '</span></div><span class="pill">PDF</span></button>';
+      }).join('') + '</div>';
+  }
+  function openDoc(file) {
+    var d = (C.documents || []).filter(function (x) { return x.file === file; })[0]; if (!d) return;
+    Kit.toast('Making the PDF…');
+    KitPdf.open('docs/' + d.file, {
+      title: d.title, subtitle: C.app.name + ' · ' + C.app.bank + ' · version ' + SHOWN_VERSIONS[0].version,
+      footer: C.app.name + ' · ' + C.app.bank + ' (made up) · ' + fmt(today()), accent: C.theme.accent,
+      fileName: C.app.name + ' - ' + d.title + '.pdf'
+    }).catch(function (err) { Kit.toast(err.message); });
+  }
+
   // ---------- About / More ----------
   function renderAbout() {
     return '<h1 class="page-title">About ' + esc(C.app.name) + '</h1>' +
@@ -717,8 +840,18 @@ var Core = (function () {
       '<div class="card"><h2>On your devices</h2><div class="row">' +
       (Kit.isIOS() && !Kit.isStandalone() ? '<button class="btn quiet" data-action="install">📲 Add to the home screen</button>' : '') +
       '<button class="btn quiet" data-action="computer">💻 Use it on your computer</button></div></div>' +
-      '<div class="card"><h2>Versions</h2>' + VERSIONS.map(function (v) { return '<p style="margin:0 0 8px"><b>' + esc(v.version) + '</b> <span class="muted small">' + esc(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</div>' +
+      '<div class="card only-phone"><h2>Documents</h2><button class="btn quiet" data-go="docs">📄 Manual, guides and system descriptions</button></div>' +
+      '<div class="card"><h2>You and your role</h2><div class="row">' + whoButton() + '</div><p class="muted small">' + esc((C.roles[me().role] || {}).about || '') + '</p></div>' +
+      selfCheckCard() +
+      '<div class="card"><h2>Versions</h2>' + SHOWN_VERSIONS.map(function (v) { return '<p style="margin:0 0 8px"><b>' + esc(v.version) + '</b> <span class="muted small">' + esc(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</div>' +
       '<div class="card"><h2>Demo data</h2><p class="muted small" style="margin-top:0">Bookings are saved on this device only.</p><button class="btn danger" data-action="reset">Start again with the sample bookings</button></div>';
+  }
+
+  function selfCheckCard() {
+    var r = Core.selfCheck(bookings, C, today());
+    return '<div class="card"><h2>Self-check</h2>' + (r.problems.length
+      ? '<p class="check-bad">⚠️ ' + r.problems.length + ' problem(s) found in ' + r.plans + ' plans:</p><ul class="small">' + r.problems.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>'
+      : '<p class="check-ok" style="margin:0">✓ All ' + r.plans + ' plans pass the output checks.</p><p class="muted small" style="margin:4px 0 0">Every deadline is the right number of days before a real meeting, the steps come in order with time to revise, and each status matches the days to spare.</p>') + '</div>';
   }
 
   // ---------- Render ----------
@@ -729,18 +862,21 @@ var Core = (function () {
     m.innerHTML = view === 'bookings' ? renderBookings()
       : view === 'new' || view === 'edit' ? renderForm()
       : view === 'calendar' ? renderCalendar()
+      : view === 'docs' ? renderDocs()
       : view === 'about' ? renderAbout()
       : renderRadar();
   }
 
   // ---------- Events ----------
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-go],[data-open],[data-filter],[data-action]');
+    var t = e.target.closest('[data-go],[data-open],[data-filter],[data-action],[data-doc]');
     if (!t || t.closest('.kit-sheet-back') && !t.dataset.open) return;
     if (t.dataset.go) { if (t.dataset.go === 'new') { draft = null; } go(t.dataset.go); }
     else if (t.dataset.open) openDetail(t.dataset.open);
+    else if (t.dataset.doc) openDoc(t.dataset.doc);
     else if (t.dataset.filter) { filter.status = t.dataset.filter; go('bookings'); }
     else if (t.dataset.action === 'computer') Kit.showComputerLink();
+    else if (t.dataset.action === 'switch-user') switchUser();
     else if (t.dataset.action === 'install') Kit.showInstallGuide();
     else if (t.dataset.action === 'reset' && confirm('Remove your changes and start again with the sample bookings?')) {
       try { localStorage.removeItem(STORE); } catch (err) { /* fine */ }
@@ -760,6 +896,44 @@ var Core = (function () {
   });
   document.addEventListener('submit', function (e) { if (e.target.id === 'bookingForm') { e.preventDefault(); submitForm(); } });
   window.addEventListener('resize', (function () { var last = Kit.device(); return function () { if (Kit.device() !== last) { last = Kit.device(); render(); } }; })());
+
+  // ---------- The help chat ----------
+  function chatKnowledge() {
+    var lines = [
+      C.app.name + ' (' + C.app.tagline + ') is the committee booking log of the ' + C.app.department + ' in the ' + C.app.bank + '. All data is made up.',
+      'Screens: Radar (counts of on track, tight and too late; a timeline of every step; what is next at the Executive Committee and the Board; managers also see Needs attention, case handlers see their next pre-read deadlines), Bookings (list with search and filters), New booking (form with a live plan), Calendar (each committee\'s meetings and pre-read deadlines), Documents (user manual, welcome guide, system descriptions for internal audit and the risk function, as PDF), About (role, self-check, versions, reset demo data). On a phone the tab bar at the bottom; on a computer the sidebar.',
+      'Booking fields: title (' + C.rules.titleMin + '-' + C.rules.titleMax + ' characters), owner, how far it goes, paper ready from (at most ' + C.rules.maxDaysInPast + ' days ago), decision needed by, note (optional, at most ' + C.rules.noteMax + ' characters).',
+      'Committees: ' + C.committees.map(function (c) {
+        var how = c.cadence ? (c.cadence.every === 'month' ? 'monthly on the ' + c.cadence.weekday + ' of week ' + c.cadence.week : 'every ' + c.cadence.weekday) : 'on set dates';
+        return c.name + ' (' + c.short + ') meets ' + how + ', pre-read due ' + c.leadDays + ' days before';
+      }).join('; ') + '.',
+      'Paths: ' + C.routes.map(function (r) { return r.label + ' (' + r.steps.map(function (s) { return Core.committee(C, s).short; }).join(' > ') + ')'; }).join('; ') + '.',
+      (C.breaks || []).length ? 'No meetings during: ' + C.breaks.map(function (b) { return b.name + ' ' + b.from + ' to ' + b.to; }).join('; ') + '.' : '',
+      'Rules: after a meeting the paper gets ' + C.rules.reviseDays + ' days before it goes to the next level. Status: on track = reaches its last committee at least ' + C.rules.tightDays + ' days before it is needed; tight = fewer days to spare; too late = cannot make it, and the app names the step where it breaks.',
+      'Roles: ' + Object.keys(C.roles).map(function (k) { return C.roles[k].label + ': ' + C.roles[k].about; }).join(' ') + ' Switch user by tapping your name (demo only).',
+      'Phone: in Safari tap Share, then Add to Home Screen. To use it on a computer: More > Use it on your computer, then send the link to yourself.',
+      'Governance: changes are made in a test version first, reviewed, then released; automatic tests run before anything is published; a self-check of every plan is under About.'
+    ];
+    return lines.filter(Boolean).join('\n');
+  }
+  function chatContext() {
+    var u = me(), names = { radar: 'Radar', bookings: 'Bookings', 'new': 'New booking', edit: 'Edit booking', calendar: 'Calendar', docs: 'Documents', about: 'About' };
+    var s = Core.summary(visible(), C, today());
+    var ctx = ['Screen: ' + (names[view] || view) + '.', 'Role: ' + (C.roles[u.role] || {}).label + ' (' + u.name + ').', 'Today: ' + today() + '.',
+      'Visible bookings: ' + s.total + ' (' + s.counts['on-track'] + ' on track, ' + s.counts.tight + ' tight, ' + s.counts.late + ' too late).',
+      'Version: ' + SHOWN_VERSIONS[0].version + (IS_TEST ? ' (test version)' : '') + '.'];
+    if ((view === 'new' || view === 'edit') && draft) {
+      var p = Core.validate(draft, C, bookings, today());
+      ctx.push('Form: ' + (p.errors.concat(p.warnings).map(function (m) { return m.message; }).join(' ') || 'no messages') + '.');
+    }
+    return ctx.join(' ');
+  }
+  KitChat.mount({
+    appName: C.app.name,
+    knowledge: chatKnowledge(),
+    context: chatContext,
+    suggestions: ['What does "tight" mean?', 'When is the pre-read due for the Board?', 'How do I put the app on my phone?']
+  });
 
   render();
 })();
