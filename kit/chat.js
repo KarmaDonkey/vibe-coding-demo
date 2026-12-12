@@ -173,6 +173,7 @@
         : (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n').trim();
       state.history.push({ role: 'assistant', text: answer || 'I have no answer to that. Try asking another way.' });
     }).catch(function (err) {
+      if (window.console) console.warn('Chat error:', err);
       state.history.push({ role: 'assistant', text: friendlyError(err) });
     }).then(function () { state.busy = false; draw(); });
   }
