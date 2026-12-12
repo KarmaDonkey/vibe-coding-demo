@@ -286,7 +286,9 @@
         ['apple-mobile-web-app-title', opts.name], ['apple-mobile-web-app-status-bar-style', 'default']]
         .forEach(function (m) { var el = document.createElement('meta'); el.name = m[0]; el.content = m[1]; document.head.appendChild(el); });
     }
-    setTimeout(function () { showInstallGuide(false); }, 900);
+    // The home-screen guide no longer pops up by itself: work phones often open links in a
+    // browser that cannot add to the home screen. Apps offer it as a button instead.
+    if (opts.installGuide === true) setTimeout(function () { showInstallGuide(false); }, 900);
   }
 
   readSettingsFromAddress();

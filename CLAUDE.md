@@ -50,8 +50,8 @@ watching the conversation, so **be quick, be brief, and show progress, not code.
     - device detection: `<html data-device="phone|tablet|desktop">`. **Every app must have a phone
       layout and a desktop layout**: on a phone a sticky top bar and a bottom tab bar, big tap
       targets, cards; on a desktop a sidebar and tables. Use `[data-device=...]` in the CSS.
-    - the iPhone guide "Put … on your home screen" (shown automatically in Safari, once), and
-      `Kit.showInstallGuide()` to show it again.
+    - the iPhone guide "Put … on your home screen": `Kit.showInstallGuide()`, behind a button on the
+      More/About page only. It does not pop up by itself (work phones often cannot use it).
     - `Kit.showComputerLink()`: "Use it on your computer". Copies or shares a link the person
       sends to themselves and opens at home. Put a button for it on the phone layout (start page
       and the More/About page).
