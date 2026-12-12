@@ -50,6 +50,11 @@ the limit is reached.</p>
   var last = null;
   document.getElementById('make').onclick = function () {
     var key = document.getElementById('key').value.trim();
+    if (key && !/^sk-ant-/.test(key)) {
+      alert('That does not look like an API key. An API key starts with sk-ant- (for example sk-ant-api03-...) and is about 100 characters long. ' +
+        (/^wrkspc_/.test(key) ? 'This is a workspace ID. ' : '') + 'In the Console: API keys, then Create key, and copy the key it shows.');
+      return;
+    }
     var db = document.getElementById('db').value.trim().toLowerCase();
     var parts = []; if (key) parts.push('key=' + encodeURIComponent(key)); if (db) parts.push('db=' + encodeURIComponent(db));
     var url = document.getElementById('site').value + (parts.length ? '#' + parts.join('&') : '');

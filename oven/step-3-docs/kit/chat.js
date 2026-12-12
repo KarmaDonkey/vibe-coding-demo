@@ -154,6 +154,7 @@
       // Show which key this device has, masked, so it can be compared with the one in the console.
       var k = (window.Kit && Kit.getKey()) || '';
       var hint = k ? ' The key on this device: ' + k.slice(0, 12) + '…' + k.slice(-4) + ' (' + k.length + ' characters).' : '';
+      if (k && !/^sk-ant-/.test(k)) hint += ' That is not an API key: an API key starts with sk-ant-.';
       return 'The chat key is not valid. Scan the QR code with the chat key again.' + hint;
     }
     if (status === 403) return 'The chat is switched off for now.';
