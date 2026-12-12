@@ -54,6 +54,9 @@ jobs:
           for d in oven/step-*/; do
             [ -d "$d" ] && copy_site "$d" "_site/oven/$(basename "$d")"
           done
+          # Browsers keep files for 10 minutes. Give the kit files a new address on every publish,
+          # so a reload always gets the newest version.
+          find _site -name '*.html' -print0 | xargs -0 sed -i -E "s#(src=\"(\.\./)?kit/[a-z]+\.js)\"#\1?v=${GITHUB_SHA::8}\"#g"
           touch _site/.nojekyll
           find _site -maxdepth 3 -type f | sort | head -50
       - uses: actions/configure-pages@v5
