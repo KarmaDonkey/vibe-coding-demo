@@ -209,18 +209,18 @@
       ? 'Tap the Share button ' + SHARE_ICON + ' at the bottom of Safari (on some iPhones it is at the top, or under <b>⋯</b>).'
       : browser === 'Firefox'
         ? 'Tap the menu <b>☰</b> at the bottom of Firefox, then <b>Share</b>.'
-        : 'Tap the Share button ' + SHARE_ICON + ' in ' + browser + ' (at the top or bottom, or under <b>⋯</b>).';
+        : 'Tap the Share button ' + SHARE_ICON + ' in ' + browser + ' (at the top or bottom, or under <b>⋯</b>), then <b>More</b> (⋯) to open the iPhone\'s own share menu.';
     var el = sheet(
       '<h2>' + esc(opts.icon) + ' Put ' + esc(opts.name) + ' on your home screen</h2>' +
       '<p>It then opens like an app, full screen, with one tap.</p>' +
       '<ol>' +
       '<li>' + first + '</li>' +
-      '<li>Scroll down and tap <b>Add to Home Screen</b>' + (browser === 'Safari' ? '' : ' (you may need <b>More</b> or <b>Edit actions</b> to see it)') + '.</li>' +
+      '<li>Scroll down and tap <b>Add to Home Screen</b>.</li>' +
       '<li>Tap <b>Add</b>. Then open ' + esc(opts.name) + ' from the new icon.</li>' +
       '</ol>' +
       (browser === 'Safari'
         ? '<p class="kit-note">Opened from another app, like the camera or Mail? Tap the compass icon or <b>Open in Safari</b> first.</p>'
-        : '<p class="kit-note">Not there? Open this page in Safari instead: copy the address and paste it into Safari. (QR codes open in your default browser: Settings → Apps → Default Apps.)</p>') +
+        : '<p class="kit-note">Not there? A browser set up by your work may not allow it. Copy the address, paste it into Safari and add it from there. (QR codes open in your default browser: Settings → Apps → Default Apps.)</p>') +
       '<div class="kit-row"><button data-kit="close" id="kitInstallDone">Got it</button></div>'
     );
     el.querySelector('#kitInstallDone').addEventListener('click', function () {
