@@ -1,0 +1,9 @@
+{
+  "name": "vibe-coding-demo",
+  "private": true,
+  "description": "Committee Radar: a demo app in the made-up Bank of Utopia",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

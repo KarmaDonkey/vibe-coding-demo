@@ -8,6 +8,6 @@ Never enter anything from work.
 
 - Main version: https://karmadonkey.github.io/vibe-coding-demo/
 - Test version: https://karmadonkey.github.io/vibe-coding-demo/test/
-- Prepared steps: https://karmadonkey.github.io/vibe-coding-demo/oven/step-1-base/ (and the other `step-*` tags)
+- Prepared steps: https://karmadonkey.github.io/vibe-coding-demo/oven/step-1-base/ (and the other steps in `oven/`)
 
 How the repository works is described in [CLAUDE.md](CLAUDE.md).

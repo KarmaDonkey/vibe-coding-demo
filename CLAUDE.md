@@ -33,7 +33,7 @@ watching the conversation, so **be quick, be brief, and show progress, not code.
 - Addresses:
   - Main version: `https://karmadonkey.github.io/vibe-coding-demo/`
   - Test version: `https://karmadonkey.github.io/vibe-coding-demo/test/`
-  - Prepared steps: `https://karmadonkey.github.io/vibe-coding-demo/oven/<tag>/`
+  - Prepared steps: `https://karmadonkey.github.io/vibe-coding-demo/oven/<step>/`
 - After pushing, give the address to open. If asked for a QR code, say the presenter shows it
   (the site address is enough; do not generate images unless asked).
 
@@ -179,9 +179,10 @@ access would come from the organisation's permissions; here it is a demo switch.
 
 ## Prepared steps ("one in the oven")
 
-Git tags with a ready version of each step. They are also published under `/oven/<tag>/`.
+Folders in `oven/` with a ready version of each step. They are also published under
+`/oven/<step>/`. Never change them during the meeting.
 
-| Tag | What it has |
+| Step | What it has |
 |---|---|
 | `step-0-start` | Empty start: this file, the kit, the reference data, a "coming soon" page |
 | `step-1-base` | The base app, one HTML file |
@@ -189,7 +190,7 @@ Git tags with a ready version of each step. They are also published under `/oven
 | `step-3-docs` | User manual, internal audit and risk descriptions, welcome guide, as PDF |
 | `step-4-chat` | The chat, with screenshots |
 
-To restore one: `tools/restore-step.sh <tag>`, then push. It restores only the app's files
+To restore one: `tools/restore-step.sh <step>`, then push. It restores only the app's files
 (`index.html`, `test/`, `docs/`, `tests/`, `package.json`, `kit/`) and leaves everything else.
 After a restore, re-apply the audience's name, colours and personal touches from the conversation
 in one change, if they were lost.
@@ -204,6 +205,7 @@ kit/                   shared platform layer: core.js, pdf.js, chat.js
 data/utopia.json       made-up reference data
 tests/                 npm test
 tools/                 release.mjs, restore-step.sh, make-qr.html
+oven/                  the prepared steps, one folder each
 meeting/               presenter material (cheat sheet, role slide template)
 OPEN-QUESTIONS.md      questions waiting for an answer
 ```

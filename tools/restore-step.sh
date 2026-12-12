@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # "One in the oven": put the app back to a prepared step, then publish.
 #   tools/restore-step.sh step-2-test-demo
-# Restores only the app's files (index.html, test/, docs/, tests/, package.json, kit/).
-# CLAUDE.md, the meeting material and the tools are left alone.
+# The prepared steps are the folders in oven/. This restores only the app's files
+# (index.html, test/, docs/, tests/, package.json, kit/). CLAUDE.md, the meeting material,
+# the tools and oven/ itself are left alone.
 set -euo pipefail
-tag="${1:?Give a tag, for example step-2-test-demo}"
-git fetch --tags --quiet origin || true
-git rev-parse -q --verify "refs/tags/$tag" >/dev/null || { echo "No tag $tag. Tags: $(git tag -l 'step-*' | tr '\n' ' ')"; exit 1; }
+cd "$(dirname "$0")/.."
+step="${1:?Give a step, for example step-2-test-demo}"
+[ -d "oven/$step" ] || { echo "No prepared step $step. Steps: $(ls oven | tr '\n' ' ')"; exit 1; }
 for p in index.html test docs tests package.json kit; do
-  git rm -r -q --ignore-unmatch -- "$p" >/dev/null
-  if git cat-file -e "$tag:$p" 2>/dev/null; then git checkout "$tag" -- "$p"; fi
+  rm -rf "$p"
+  if [ -e "oven/$step/$p" ]; then cp -R "oven/$step/$p" "$p"; fi
 done
-git add -A -- index.html test docs tests package.json kit 2>/dev/null || true
-git commit -q -m "Restore the prepared step $tag" && echo "Restored $tag. Now push to publish."
+git add -A -- index.html test docs tests package.json kit
+git commit -q -m "Restore the prepared step $step" && echo "Restored $step. Now push to publish."

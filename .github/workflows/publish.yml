@@ -3,7 +3,7 @@
 #
 # The site:   /            main version (index.html)
 #             /test/       test version
-#             /oven/<tag>/ each prepared step (git tags step-*), ready as a fallback
+#             /oven/<step>/ each prepared step (the folders in oven/), ready as a fallback
 name: Test and publish
 
 on:
@@ -40,8 +40,6 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: Build the site
         run: |
           set -e
@@ -52,11 +50,8 @@ jobs:
             done
           }
           copy_site . _site
-          git fetch --tags --force
-          for tag in $(git tag -l 'step-*'); do
-            tmp=$(mktemp -d)
-            git archive "$tag" | tar -x -C "$tmp"
-            copy_site "$tmp" "_site/oven/$tag"
+          for d in oven/step-*/; do
+            [ -d "$d" ] && copy_site "$d" "_site/oven/$(basename "$d")"
           done
           touch _site/.nojekyll
           find _site -maxdepth 3 -type f | sort | head -50
