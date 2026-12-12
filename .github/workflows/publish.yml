@@ -50,6 +50,7 @@ jobs:
             done
           }
           copy_site . _site
+          mkdir -p _site/tools && cp tools/make-qr.html tools/qrcode.js _site/tools/   # the QR maker (works offline too)
           for d in oven/step-*/; do
             [ -d "$d" ] && copy_site "$d" "_site/oven/$(basename "$d")"
           done
