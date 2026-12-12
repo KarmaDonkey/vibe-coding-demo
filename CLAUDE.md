@@ -78,14 +78,26 @@ A new version of a committee booking log that today is an Excel table with a rep
 Easy to log in Excel, hard to see the whole picture. The app logs the bookings **and** shows what
 is on its way to the Executive Committee and the Board. Credit the original: "Same data, new view."
 
-- **Reference data:** `data/utopia.json` has the made-up committees with meeting dates, the
+- **Reference data:** `data/utopia.json` has the made-up committees, their cadence, breaks, the
   committee paths ("routes"), users, rules and twelve sample bookings. Copy it into `CONFIG`.
-- **Committee path:** the department's own committee (FDC) first, then one to three committees
-  above, up to the Board. Some papers stop at FDC, others go further.
-- **Rules:** each committee's paper deadline is `leadDays` before its meeting (7 or 10 days).
-  After a meeting, the paper needs `reviseDays` (3) before it can go to the next committee.
-  A booking is **too late** if any step cannot be reached in time to make the date it is needed
-  by, and the app says at which step it breaks. **Tight** = fewer than `tightDays` (7) to spare.
+- **Committee path:** four levels. The department's own committee first, then up to three levels
+  above, up to the Board. Some papers stop at the first level, others go all the way.
+- **Default cadence** (use it when the workshop gives none; if they give one, use theirs):
+
+  | Level | Committee | Meets | Pre-read deadline |
+  |---|---|---|---|
+  | 1 | Finance Department Committee (FDC) | every week, Wednesday | 3 days before |
+  | 2 | Group Finance Committee (GFC) | every week, Tuesday | 3 days before |
+  | 3 | Executive Committee (ExCo) | every week, Monday | 3 days before |
+  | 4 | Board of Directors (Board) | every month, Wednesday of the third week (15th–21st) | 7 days before |
+
+  Meetings are generated from the cadence (`Core.meetingsBetween`), so the calendar never runs
+  out. No meetings in `CONFIG.breaks` (Christmas, summer). A committee can list its own dates
+  instead (`meetings: [...]`).
+- **Rules:** the pre-read deadline is `leadDays` before the meeting. After a meeting, the paper
+  needs `reviseDays` (3) before it can go to the next level. A booking is **too late** if any step
+  cannot be reached in time to make the date it is needed by, and the app says at which step it
+  breaks. **Tight** = fewer than `tightDays` (7) to spare.
 - **Booking fields:** title, owner, route (how far it goes), paper ready from, decision needed by,
   note.
 
@@ -115,7 +127,8 @@ The audience writes one slide per role and the text is pasted in. Map it like th
 - **All changes are made in `test/index.html`, and only there.** It loads `../kit/…`.
 - The main version `index.html` changes only on a **release**, when the user asks for it (the
   four-eyes moment: someone has reviewed the test version). Release with `node tools/release.mjs`,
-  which runs the tests and copies `test/index.html` to `index.html` and `test/docs/` to `docs/`.
+  which runs the tests and copies `test/index.html` to `index.html` (changing `../kit/` to `kit/`)
+  and `test/docs/` to `docs/`.
 - Every change in the test version gets a new entry at the top of `VERSIONS`, like `1.1-test.1`,
   `1.1-test.2`, with the date and a one-line note in plain English. Before a release, add the
   released version (`1.1`) at the top, summarising the test versions. The main version shows only

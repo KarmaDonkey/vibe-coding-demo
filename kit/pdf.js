@@ -76,7 +76,13 @@
       if ((m = t.match(/^([-*+]|\d+[.)])\s+(.*)$/))) {
         flush();
         var ordered = /\d/.test(m[1]), items = [];
-        while (i < lines.length && (m = lines[i].trim().match(/^([-*+]|\d+[.)])\s+(.*)$/))) { items.push(plain(m[2])); i++; }
+        while (i < lines.length) {
+          if ((m = lines[i].trim().match(/^([-*+]|\d+[.)])\s+(.*)$/))) { items.push(m[2]); i++; continue; }
+          // An indented line right after an item continues that item.
+          if (items.length && /^\s{2,}\S/.test(lines[i])) { items[items.length - 1] += ' ' + lines[i].trim(); i++; continue; }
+          break;
+        }
+        items = items.map(plain);
         blocks.push({ type: ordered ? 'ol' : 'ul', items: items });
         continue;
       }

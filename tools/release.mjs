@@ -16,6 +16,7 @@ if (/-test/.test(VERSIONS[0].version)) {
   process.exit(1);
 }
 if (existsSync('package.json')) execSync('npm test', { stdio: 'inherit' });
-writeFileSync('index.html', html);
+// The test version loads the kit from ../kit/; the main version from kit/.
+writeFileSync('index.html', html.replace(/(["'])\.\.\/kit\//g, '$1kit/'));
 if (existsSync('test/docs')) { rmSync('docs', { recursive: true, force: true }); cpSync('test/docs', 'docs', { recursive: true }); }
 console.log(`Released ${VERSIONS[0].version}: test/ copied to the main version. Commit and push to publish.`);

@@ -44,32 +44,34 @@ var CONFIG = {
     titleMin: 4,
     titleMax: 120,
     maxDaysInPast: 30,    // "ready from" may be at most this many days ago
+    maxDaysAhead: 550,    // "needed by" may be at most this many days ahead (about 18 months)
     noteMax: 500
   },
 
-  // The committee path: our committee first, then the committees above, up to the Board.
-  // leadDays: the paper deadline is this many days before the meeting.
+  // The committee path: our committee first, then the levels above, up to the Board.
+  // Default cadence (used when the workshop gives none):
+  //   the first three levels meet every week (Wednesday, Tuesday, Monday), pre-read 3 days before;
+  //   the Board meets every month on the Wednesday of the third week, pre-read 7 days before.
+  // A committee can instead list its own dates: meetings: ['2027-01-13', ...].
   committees: [
-    { id: 'fdc', short: 'FDC', name: 'Finance Department Committee', leadDays: 7,
-      meetings: ['2026-12-01', '2026-12-15', '2027-01-12', '2027-01-26', '2027-02-09', '2027-02-23', '2027-03-09', '2027-03-23', '2027-04-06', '2027-04-20', '2027-05-04', '2027-05-18', '2027-06-01', '2027-06-15', '2027-06-29', '2027-07-13', '2027-07-27'] },
-    { id: 'grc', short: 'GRC', name: 'Group Risk Committee', leadDays: 7,
-      meetings: ['2026-12-09', '2027-01-13', '2027-02-10', '2027-03-10', '2027-04-14', '2027-05-12', '2027-06-09', '2027-07-14'] },
-    { id: 'exco', short: 'ExCo', name: 'Executive Committee', leadDays: 7,
-      meetings: ['2026-12-10', '2027-01-07', '2027-01-21', '2027-02-04', '2027-02-18', '2027-03-04', '2027-03-18', '2027-04-01', '2027-04-15', '2027-04-29', '2027-05-13', '2027-05-27', '2027-06-10', '2027-06-24', '2027-07-08', '2027-07-22'] },
-    { id: 'brc', short: 'BRC', name: 'Board Risk Committee', leadDays: 10,
-      meetings: ['2026-12-03', '2027-01-28', '2027-03-11', '2027-04-22', '2027-06-03', '2027-07-15'] },
-    { id: 'board', short: 'Board', name: 'Board of Directors', leadDays: 10,
-      meetings: ['2026-12-18', '2027-02-12', '2027-03-26', '2027-05-07', '2027-06-18', '2027-07-30'] }
+    { id: 'fdc', short: 'FDC', name: 'Finance Department Committee', leadDays: 3, cadence: { every: 'week', weekday: 'Wednesday' } },
+    { id: 'gfc', short: 'GFC', name: 'Group Finance Committee', leadDays: 3, cadence: { every: 'week', weekday: 'Tuesday' } },
+    { id: 'exco', short: 'ExCo', name: 'Executive Committee', leadDays: 3, cadence: { every: 'week', weekday: 'Monday' } },
+    { id: 'board', short: 'Board', name: 'Board of Directors', leadDays: 7, cadence: { every: 'month', weekday: 'Wednesday', week: 3 } }
   ],
 
-  // Where a delivery can go. Some stop at our committee, others go further.
+  // No meetings in these periods.
+  breaks: [
+    { from: '2026-12-21', to: '2027-01-03', name: 'Christmas and New Year' },
+    { from: '2027-07-05', to: '2027-08-08', name: 'Summer break' }
+  ],
+
+  // How far a paper goes. Some stop at our committee, others go all the way to the Board.
   routes: [
     { id: 'fdc', label: 'Finance Department Committee only', steps: ['fdc'] },
-    { id: 'grc', label: 'Up to the Group Risk Committee', steps: ['fdc', 'grc'] },
-    { id: 'exco', label: 'Up to the Executive Committee', steps: ['fdc', 'exco'] },
-    { id: 'exco-grc', label: 'Up to the Executive Committee, via Group Risk', steps: ['fdc', 'grc', 'exco'] },
-    { id: 'board', label: 'Up to the Board, via the Executive Committee', steps: ['fdc', 'exco', 'board'] },
-    { id: 'board-brc', label: 'Up to the Board, via Group Risk and Board Risk', steps: ['fdc', 'grc', 'brc', 'board'] }
+    { id: 'gfc', label: 'Up to the Group Finance Committee', steps: ['fdc', 'gfc'] },
+    { id: 'exco', label: 'Up to the Executive Committee', steps: ['fdc', 'gfc', 'exco'] },
+    { id: 'board', label: 'All the way to the Board', steps: ['fdc', 'gfc', 'exco', 'board'] }
   ],
 
   users: [
@@ -85,18 +87,18 @@ var CONFIG = {
   },
 
   sampleBookings: [
-    { id: 's1', title: 'Liquidity stress test: Q4 results', owner: 'Ada Lind', route: 'board-brc', readyFrom: '2027-01-04', neededBy: '2027-03-26', note: 'Includes the new outflow scenario for digital deposits.' },
-    { id: 's2', title: 'Updated FX hedging policy', owner: 'Ada Lind', route: 'exco-grc', readyFrom: '2027-01-15', neededBy: '2027-03-12', note: '' },
-    { id: 's3', title: 'Capital plan 2027-2029', owner: 'Dev Raman', route: 'board', readyFrom: '2027-01-18', neededBy: '2027-03-31', note: 'Board approval needed before the Utopian regulator deadline.' },
-    { id: 's4', title: 'Interest rate risk limits: annual review', owner: 'Chloé Martin', route: 'board-brc', readyFrom: '2027-02-15', neededBy: '2027-05-12', note: '' },
-    { id: 's5', title: 'Cost allocation model change', owner: 'Ben Okafor', route: 'exco', readyFrom: '2027-01-11', neededBy: '2027-02-28', note: '' },
+    { id: 's1', title: 'Liquidity stress test: Q4 results', owner: 'Ada Lind', route: 'board', readyFrom: '2027-01-11', neededBy: '2027-02-28', note: 'Includes the new outflow scenario for digital deposits.' },
+    { id: 's2', title: 'Updated FX hedging policy', owner: 'Ada Lind', route: 'exco', readyFrom: '2027-01-15', neededBy: '2027-02-05', note: '' },
+    { id: 's3', title: 'Capital plan 2027-2029', owner: 'Dev Raman', route: 'board', readyFrom: '2027-01-18', neededBy: '2027-03-19', note: 'Board approval needed before the Utopian regulator deadline.' },
+    { id: 's4', title: 'Interest rate risk limits: annual review', owner: 'Chloé Martin', route: 'board', readyFrom: '2027-02-15', neededBy: '2027-04-30', note: '' },
+    { id: 's5', title: 'Cost allocation model change', owner: 'Ben Okafor', route: 'gfc', readyFrom: '2027-01-11', neededBy: '2027-01-26', note: '' },
     { id: 's6', title: 'Register of end-user tools: annual review', owner: 'Ben Okafor', route: 'fdc', readyFrom: '2027-01-04', neededBy: '2027-01-31', note: 'Every spreadsheet tool and app in the department, with an owner.' },
-    { id: 's7', title: 'Recovery plan update', owner: 'Chloé Martin', route: 'board', readyFrom: '2027-03-01', neededBy: '2027-04-15', note: 'The Board must see it before the April deadline.' },
-    { id: 's8', title: 'Funding plan H1 2027', owner: 'Ada Lind', route: 'exco', readyFrom: '2027-01-04', neededBy: '2027-01-25', note: '' },
-    { id: 's9', title: 'Model validation: deposit pricing', owner: 'Chloé Martin', route: 'grc', readyFrom: '2027-01-20', neededBy: '2027-03-15', note: '' },
-    { id: 's10', title: 'Climate risk scenario pilot', owner: 'Chloé Martin', route: 'exco-grc', readyFrom: '2027-03-15', neededBy: '2027-05-31', note: 'Pilot with three made-up scenarios.' },
-    { id: 's11', title: 'Dividend forecast: new method', owner: 'Ben Okafor', route: 'board', readyFrom: '2027-02-01', neededBy: '2027-05-10', note: '' },
-    { id: 's12', title: 'Audit finding 2026-07: action status', owner: 'Ben Okafor', route: 'grc', readyFrom: '2027-01-25', neededBy: '2027-02-12', note: 'Internal audit asked for a status before mid-February.' }
+    { id: 's7', title: 'Recovery plan update', owner: 'Chloé Martin', route: 'board', readyFrom: '2027-03-01', neededBy: '2027-03-19', note: 'The Board must see it in March.' },
+    { id: 's8', title: 'Funding plan H1 2027', owner: 'Ada Lind', route: 'exco', readyFrom: '2027-01-04', neededBy: '2027-01-20', note: '' },
+    { id: 's9', title: 'Model validation: deposit pricing', owner: 'Chloé Martin', route: 'gfc', readyFrom: '2027-01-20', neededBy: '2027-02-12', note: '' },
+    { id: 's10', title: 'Climate risk scenario pilot', owner: 'Chloé Martin', route: 'exco', readyFrom: '2027-03-15', neededBy: '2027-05-31', note: 'Pilot with three made-up scenarios.' },
+    { id: 's11', title: 'Dividend forecast: new method', owner: 'Ben Okafor', route: 'board', readyFrom: '2027-02-01', neededBy: '2027-04-23', note: '' },
+    { id: 's12', title: 'Audit finding 2026-07: action status', owner: 'Ben Okafor', route: 'gfc', readyFrom: '2027-01-25', neededBy: '2027-02-02', note: 'Internal audit asked for a status before February.' }
   ]
 };
 </script>
@@ -128,6 +130,28 @@ var Core = (function () {
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function nice(s) { var p = s.split('-'); return Number(p[2]) + ' ' + MON[Number(p[1]) - 1] + ' ' + p[0]; }
 
+  var WEEKDAYS = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
+  function inBreak(d, cfg) { return (cfg.breaks || []).some(function (b) { return d >= b.from && d <= b.to; }); }
+
+  // The meeting days of a committee between two dates (both included), from its cadence
+  // (every week on a weekday, or every month on the weekday of a given week) or its own list.
+  function meetingsBetween(c, from, to, cfg) {
+    if (from > to) return [];
+    if (Array.isArray(c.meetings)) return c.meetings.filter(function (d) { return d >= from && d <= to && !inBreak(d, cfg); });
+    var cad = c.cadence || {}, wd = WEEKDAYS[cad.weekday], out = [];
+    var d = from, first = parse(from).getUTCDay();
+    d = addDays(from, (wd - first + 7) % 7);           // the first matching weekday
+    for (; d <= to; d = addDays(d, 7)) {
+      if (cad.every === 'month') {
+        var dom = parse(d).getUTCDate(), w = cad.week || 1;
+        if (dom < (w - 1) * 7 + 1 || dom > w * 7) continue;
+      }
+      if (!inBreak(d, cfg)) out.push(d);
+    }
+    return out;
+  }
+  var SEARCH_DAYS = 400;
+
   function committee(cfg, id) { return cfg.committees.filter(function (c) { return c.id === id; })[0] || null; }
   function route(cfg, id) { return cfg.routes.filter(function (r) { return r.id === id; })[0] || null; }
   function deadlineFor(c, meeting) { return addDays(meeting, -c.leadDays); }
@@ -138,7 +162,7 @@ var Core = (function () {
     steps.forEach(function (id) {
       var c = committee(cfg, id);
       if (stuck) { out.push({ committee: id, meeting: null, deadline: null }); return; }
-      var m = c.meetings.filter(function (d) { return deadlineFor(c, d) >= ready; })[0] || null;
+      var m = meetingsBetween(c, addDays(ready, c.leadDays), addDays(ready, SEARCH_DAYS), cfg)[0] || null;
       if (!m) { stuck = true; out.push({ committee: id, meeting: null, deadline: null }); return; }
       out.push({ committee: id, meeting: m, deadline: deadlineFor(c, m) });
       ready = addDays(m, cfg.rules.reviseDays);
@@ -152,7 +176,7 @@ var Core = (function () {
     for (var i = steps.length - 1; i >= 0; i--) {
       var c = committee(cfg, steps[i]);
       if (stuck) { out[i] = { latestMeeting: null, latestDeadline: null }; continue; }
-      var ok = c.meetings.filter(function (d) { return d <= latest; });
+      var ok = meetingsBetween(c, addDays(latest, -SEARCH_DAYS), latest, cfg);
       var m = ok.length ? ok[ok.length - 1] : null;
       if (!m) { stuck = true; out[i] = { latestMeeting: null, latestDeadline: null }; continue; }
       out[i] = { latestMeeting: m, latestDeadline: deadlineFor(c, m) };
@@ -214,9 +238,8 @@ var Core = (function () {
       errors.push({ field: 'neededBy', message: 'The decision cannot be needed before the paper is ready.' });
     if (isDate(b.readyFrom) && daysBetween(b.readyFrom, today) > R.maxDaysInPast)
       errors.push({ field: 'readyFrom', message: 'The ready date is more than ' + R.maxDaysInPast + ' days ago. Use today or a later date.' });
-    var horizon = cfg.committees.reduce(function (m, c) { return maxDate(m, c.meetings[c.meetings.length - 1]); }, '0000-00-00');
-    if (isDate(b.neededBy) && b.neededBy > addDays(horizon, 60))
-      errors.push({ field: 'neededBy', message: 'That is beyond the committee calendar (last meeting ' + nice(horizon) + ').' });
+    if (isDate(b.neededBy) && daysBetween(today, b.neededBy) > R.maxDaysAhead)
+      errors.push({ field: 'neededBy', message: 'That is too far ahead (at most ' + Math.round(R.maxDaysAhead / 30) + ' months).' });
     if (title && (others || []).some(function (o) { return o.id !== b.id && String(o.title).trim().toLowerCase() === title.toLowerCase(); }))
       warnings.push({ field: 'title', message: 'Another booking already has this title.' });
     if (!errors.length) {
@@ -235,7 +258,7 @@ var Core = (function () {
     p.steps.forEach(function (s, i) {
       var c = committee(cfg, s.committee);
       if (!s.meeting) return;
-      if (c.meetings.indexOf(s.meeting) < 0) problems.push(s.short + ': ' + s.meeting + ' is not a meeting day.');
+      if (meetingsBetween(c, s.meeting, s.meeting, cfg).length !== 1) problems.push(s.short + ': ' + s.meeting + ' is not a meeting day.');
       if (s.deadline !== addDays(s.meeting, -c.leadDays)) problems.push(s.short + ': the deadline is not ' + c.leadDays + ' days before the meeting.');
       if (i === 0 && s.deadline < p.start) problems.push(s.short + ': the deadline is before the paper is ready.');
       if (prev && s.deadline < addDays(prev.meeting, cfg.rules.reviseDays)) problems.push(s.short + ': too little time after ' + prev.short + '.');
@@ -263,7 +286,7 @@ var Core = (function () {
 
   return {
     isDate: isDate, addDays: addDays, daysBetween: daysBetween,
-    committee: committee, route: route, forward: forward, backward: backward,
+    meetingsBetween: meetingsBetween, committee: committee, route: route, forward: forward, backward: backward,
     plan: plan, validate: validate, checkPlan: checkPlan, summary: summary
   };
 })();
@@ -456,6 +479,7 @@ var Core = (function () {
   // ---------- Formatting ----------
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function fmt(s) { if (!s) return '–'; var p = s.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1] + ' ' + p[0]; }
+  var WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   function fmtShort(s) { if (!s) return '–'; var p = s.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1]; }
   var STATUS = { 'on-track': 'On track', tight: 'Tight', late: 'Too late' };
   function chip(st) { return '<span class="chip ' + st + '">' + STATUS[st] + '</span>'; }
@@ -490,7 +514,7 @@ var Core = (function () {
   // ---------- Radar (the overview) ----------
   function renderRadar() {
     var s = Core.summary(bookings, C, today());
-    var top = s.upcoming.filter(function (u) { return u.committee === 'board' || u.committee === 'exco' || u.committee === 'brc'; }).slice(0, 8);
+    var top = s.upcoming.filter(function (u) { return u.committee === 'board' || u.committee === 'exco'; }).slice(0, 8);
     return '<h1 class="page-title">What is on its way up</h1>' +
       '<p class="lead">Every booking, every step, all the way to the Executive Committee and the Board.</p>' +
       '<div class="kpis">' +
@@ -499,7 +523,7 @@ var Core = (function () {
       '<button class="kpi late" data-filter="late"><b>' + s.counts.late + '</b>Too late</button></div>' +
       '<div class="card"><h2>Timeline</h2>' + renderTimeline() +
       '<div class="legend small">' + chip('on-track') + chip('tight') + chip('late') + '<span class="muted">Tap a dot to see the booking. Grey ticks are meetings.</span></div></div>' +
-      '<div class="card"><h2>Next up at ExCo, Board Risk and the Board</h2>' +
+      '<div class="card"><h2>Next up at the Executive Committee and the Board</h2>' +
       (top.length ? '<div class="list">' + top.map(upcomingItem).join('') + '</div>' : '<p class="muted">Nothing booked yet.</p>') + '</div>' +
       '<button class="card only-phone" data-action="computer" style="width:100%;text-align:left;cursor:pointer">💻 <b>Use it on your computer too</b><br><span class="muted small">Send yourself a link and open it at home.</span></button>' +
       '<p class="sandbox-note">' + esc(C.app.bank) + ' is made up. All committees, people and bookings are invented.</p>';
@@ -525,7 +549,7 @@ var Core = (function () {
       var yc = T + i * RH + RH / 2;
       svg += '<line class="tl-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + yc + '" y2="' + yc + '" opacity=".6"/>';
       svg += '<text class="tl-row-label" x="6" y="' + (yc + 4) + '">' + esc(c.short) + '</text>';
-      c.meetings.forEach(function (m) { if (m >= t0 && m <= end) svg += '<line class="tl-meet" x1="' + x(m) + '" x2="' + x(m) + '" y1="' + (yc - 9) + '" y2="' + (yc + 9) + '"/>'; });
+      Core.meetingsBetween(c, t0, end, C).forEach(function (m) { if (true) svg += '<line class="tl-meet" x1="' + x(m) + '" x2="' + x(m) + '" y1="' + (yc - 9) + '" y2="' + (yc + 9) + '"/>'; });
     });
     svg += '<line class="tl-today" x1="' + x(today()) + '" x2="' + x(today()) + '" y1="' + (T - 6) + '" y2="' + (H - 4) + '"/>';
     var colour = { 'on-track': 'var(--ok)', tight: 'var(--tight)', late: 'var(--late)' };
@@ -575,7 +599,7 @@ var Core = (function () {
     var el = Kit.sheet(
       '<h2>' + esc(b.title) + '</h2><p class="muted small" style="margin:0 0 8px">' + esc(b.owner) + ' · ' + esc(Core.route(C, b.route).label) + '</p>' +
       '<p>' + chip(p.status) + ' ' + esc(p.message) + '</p>' +
-      '<table class="steps"><thead><tr><th>Committee</th><th>Paper due</th><th>Meeting</th><th>Latest that works</th></tr></thead><tbody>' +
+      '<table class="steps"><thead><tr><th>Committee</th><th>Pre-read due</th><th>Meeting</th><th>Latest that works</th></tr></thead><tbody>' +
       p.steps.map(function (s, i) {
         return '<tr' + (p.breakAt === i ? ' class="bad"' : '') + '><td>' + esc(s.short) + '</td><td>' + fmtShort(s.deadline) + '</td><td>' + fmtShort(s.meeting) + '</td><td>' + fmtShort(s.latestMeeting) + '</td></tr>';
       }).join('') + '</tbody></table>' +
@@ -606,7 +630,7 @@ var Core = (function () {
   }
   function previewHtml(p) {
     return p ? '<div class="card preview"><b>Plan</b> ' + chip(p.status) + '<p style="margin:6px 0">' + esc(p.message) + '</p><div class="small muted">' +
-      p.steps.map(function (s) { return esc(s.short) + ': paper due ' + fmtShort(s.deadline) + ', meeting ' + fmtShort(s.meeting); }).join('<br>') + '</div></div>' : '';
+      p.steps.map(function (s) { return esc(s.short) + ': pre-read due ' + fmtShort(s.deadline) + ', meeting ' + fmtShort(s.meeting); }).join('<br>') + '</div></div>' : '';
   }
   var FIELDS = ['title', 'owner', 'route', 'readyFrom', 'neededBy', 'note'];
   // Update the messages and the plan while the user types, without redrawing the form.
@@ -672,13 +696,15 @@ var Core = (function () {
   // ---------- Calendar ----------
   function renderCalendar() {
     var t = today(), s = Core.summary(bookings, C, t);
-    return '<h1 class="page-title">Committee calendar</h1><p class="lead">Meetings, paper deadlines (' + C.committees.map(function (c) { return esc(c.short) + ' ' + c.leadDays + ' days before'; }).join(', ') + ') and how many papers are planned for each.</p>' +
+    return '<h1 class="page-title">Committee calendar</h1><p class="lead">Meetings, pre-read deadlines (' + C.committees.map(function (c) { return esc(c.short) + ' ' + c.leadDays + ' days before'; }).join(', ') + ') and how many papers are planned for each.' +
+      ((C.breaks || []).length ? ' No meetings during ' + C.breaks.map(function (b) { return esc(b.name) + ' (' + fmtShort(b.from) + '–' + fmtShort(b.to) + ')'; }).join(' and ') + '.' : '') + '</p>' +
       '<div class="cal">' + C.committees.map(function (c) {
-        var next = c.meetings.filter(function (m) { return m >= Core.addDays(t, -14); }).slice(0, 7);
-        return '<div class="card"><h2>' + esc(c.name) + ' <span class="muted small">' + esc(c.short) + '</span></h2><ul>' +
+        var next = Core.meetingsBetween(c, Core.addDays(t, -7), Core.addDays(t, 120), C).slice(0, 7);
+        var how = c.cadence ? (c.cadence.every === 'month' ? 'Monthly, ' + c.cadence.weekday + ' of week ' + c.cadence.week : 'Every ' + c.cadence.weekday) : 'Set dates';
+        return '<div class="card"><h2>' + esc(c.name) + ' <span class="muted small">' + esc(c.short) + ' · ' + esc(how) + '</span></h2><ul>' +
           next.map(function (m) {
             var n = s.upcoming.filter(function (u) { return u.committee === c.id && u.meeting === m; }).length;
-            return '<li class="' + (m < t ? 'past' : '') + '"><span><b>' + fmtShort(m) + '</b> <span class="muted small">paper due ' + fmtShort(Core.addDays(m, -c.leadDays)) + '</span></span>' + (n ? '<span class="pill">' + n + (n === 1 ? ' paper' : ' papers') + '</span>' : '') + '</li>';
+            return '<li class="' + (m < t ? 'past' : '') + '"><span><b>' + WEEKDAY[new Date(m + 'T00:00:00Z').getUTCDay()] + ' ' + fmtShort(m) + '</b> <span class="muted small">pre-read due ' + fmtShort(Core.addDays(m, -c.leadDays)) + '</span></span>' + (n ? '<span class="pill">' + n + (n === 1 ? ' paper' : ' papers') + '</span>' : '') + '</li>';
           }).join('') + '</ul></div>';
       }).join('') + '</div>';
   }

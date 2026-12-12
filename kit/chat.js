@@ -55,6 +55,7 @@
     '.kc{position:fixed;z-index:3100;display:flex;flex-direction:column;background:var(--kit-surface,#fff);color:var(--kit-ink,#1b1f27);font:15px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.3)}' +
     '[data-device=desktop] .kc,[data-device=tablet] .kc{right:20px;bottom:20px;width:380px;height:min(600px,calc(100vh - 40px));border-radius:16px;overflow:hidden}' +
     '[data-device=phone] .kc{inset:0;padding-top:env(safe-area-inset-top)}' +
+    '.kc[hidden],.kc-btn[hidden]{display:none!important}' +
     '.kc-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(127,127,127,.2)}' +
     '.kc-head strong{flex:1}.kc-head button{border:0;background:rgba(127,127,127,.15);color:inherit;border-radius:999px;width:32px;height:32px;font-size:18px;cursor:pointer}' +
     '.kc-sandbox{margin:0;padding:8px 14px;font-size:13px;font-weight:600;background:#fff4d6;color:#6b4a00}' +
