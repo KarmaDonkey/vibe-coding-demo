@@ -161,3 +161,24 @@ test('"coming up" lists only papers not released, at the chosen committees, soon
   for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].step.meeting <= list[i].step.meeting);
   assert.equal(Core.stageOf({}, CONFIG), CONFIG.stages[0].id);
 });
+
+test('exporting notes: chosen meetings and papers, each paper once, with notes and links', async () => {
+  const { loadApp, TODAY } = await import('./load-app.mjs');
+  const { CONFIG, Core } = loadApp();
+  const groups = Core.meetingsWithPapers(CONFIG.sampleBookings, CONFIG, TODAY);
+  for (let i = 1; i < groups.length; i++) assert.ok(groups[i - 1].meeting <= groups[i].meeting);
+  const fdc = groups.find((g) => g.committee === 'fdc' && g.items.some((x) => x.booking.id === 's2'));
+  const gfc = groups.find((g) => g.committee === 'gfc' && g.items.some((x) => x.booking.id === 's2'));
+  const notes = { s2: [{ at: '2027-01-10T09:00', text: 'Ask about the hedge ratio', doc: 'FX hedging policy v1' }] };
+  const d = Core.notesDocument({ meetings: [fdc.key, gfc.key], papers: ['s2', 's9'] }, CONFIG.sampleBookings, notes, CONFIG, TODAY, 'Dev Raman', TODAY);
+  const text = JSON.stringify(d.blocks);
+  assert.equal(d.blocks.filter((b) => b.h1 && /\(FDC\)|\(GFC\)/.test(b.h1)).length, 2);
+  assert.equal((text.match(/Ask about the hedge ratio/g) || []).length, 1, 'the note appears once, even with two meetings');
+  assert.ok(text.includes('My notes on this paper are under FDC'));
+  assert.ok(d.blocks.some((b) => b.h1 === 'Other papers'));
+  assert.ok(text.includes('fx-policy-v2.docx'));
+  const only = Core.notesDocument({ meetings: [fdc.key], onlyWithNotes: true }, CONFIG.sampleBookings, notes, CONFIG, TODAY, 'Dev Raman', TODAY);
+  assert.equal(only.papers, 1);
+  const none = Core.notesDocument({ papers: ['s3'], onlyWithNotes: true }, CONFIG.sampleBookings, notes, CONFIG, TODAY, 'Dev Raman', TODAY);
+  assert.equal(none.papers, 0);
+});

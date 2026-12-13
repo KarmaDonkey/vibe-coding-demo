@@ -66,6 +66,9 @@ watching the conversation, so **be quick, be brief, and show progress, not code.
     seconds; otherwise the list stays on the device. Use `put(record)`, `remove(id)`, `reset()`,
     `items()` and `status()`, and show the "Live" marker when it is shared. Never write the project
     id into the repository.
+  - `kit/docx.js`: `KitDocx.build({ title, blocks })` makes a real Word document in the browser
+    (headings, links, notes, pictures); `KitDocx.save(blob, name)` shares it on a phone (Word,
+    OneNote, Files) or downloads it. Used for "Export my notes".
   - `kit/chat.js`: `KitChat.mount({ appName, knowledge, context, suggestions })` adds the "Ask"
     chat (see "The chat").
 - **Inside the HTML file, keep four blocks apart**, in this order:
@@ -226,7 +229,7 @@ write it into a file. Back to the full app afterwards: restore `step-4-chat` and
 index.html             the app (main version)
 test/index.html        the test version (from step 2)
 test/docs/, docs/      documents as Markdown (from step 3)
-kit/                   shared platform layer: core.js, store.js, pdf.js, chat.js
+kit/                   shared platform layer: core.js, store.js, pdf.js, chat.js, docx.js
 data/utopia.json       made-up reference data
 tests/                 npm test
 tools/                 release.mjs, restore-step.sh, make-qr.html, firestore.rules

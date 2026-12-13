@@ -38,6 +38,7 @@ spreadsheet log it replaces.
 | A paper is late in the team's sign-off | The pre-read misses its deadline | Stage marker; warning when the pre-read is close and the paper is not released; managers see what is coming | Low |
 | Confidential papers are sent to an AI service | Information leaves approved systems | Only documents the person may open; only an AI service the organisation has approved; approval by IT, security and risk before use | Medium until approved |
 | Personal notes are seen by others | Private remarks exposed | Notes kept per person, only shown to their author | Low (demo: on the device; at work: own OneDrive) |
+| Exported notes are stored or shared in the wrong place | Private remarks exposed | The document is made on the device and saved where the person chooses; the organisation's rules for documents apply | Low |
 | Help chat gives a wrong answer | Confusion | Short answers about the app only; labelled as AI; manual available | Low |
 | Work data typed into the demo | Information leaves the bank | Clear notice in the app and chat: made-up data only; names of real organisations are refused | Low |
 
