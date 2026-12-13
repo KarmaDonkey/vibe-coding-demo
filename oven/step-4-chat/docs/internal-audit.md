@@ -35,7 +35,8 @@ No personal data beyond names of paper owners. No customer data.
 Documents are not stored in the app. A document link is the address of a file in SharePoint or
 OneDrive; opening it is checked by Microsoft 365 against the file's own permissions.
 
-Personal notes (text and small pictures) are kept per person and seen only by that person. In the
+Personal notes (text and small pictures) are kept per person and seen only by that person. Each
+note belongs to one booking and one meeting on its path; the meeting is checked when it is saved. In the
 demo they stay in the browser on the device; at work they would be kept in each person's own
 OneDrive. The help chat receives the asking person's own notes and the contents of the documents
 that person may open (in the demo, made-up texts in the configuration). At work the app would
