@@ -60,8 +60,8 @@
     '.kc-sandbox{margin:0;padding:8px 14px;font-size:13px;font-weight:600;background:#fff4d6;color:#6b4a00}' +
     '.kc-msgs{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}' +
     '.kc-m{max-width:88%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}' +
-    '.kc-m.you{align-self:flex-end;background:var(--kit-accent,#2f6df6);color:#fff;border-bottom-right-radius:4px}' +
-    '.kc-m.app{align-self:flex-start;background:rgba(127,127,127,.13);border-bottom-left-radius:4px}' +
+    '.kc-m.kc-you{align-self:flex-end;background:var(--kit-accent,#2f6df6);color:#fff;border-bottom-right-radius:4px}' +
+    '.kc-m.kc-bot{align-self:flex-start;background:rgba(127,127,127,.13);border-bottom-left-radius:4px}' +
     '.kc-m .kc-img{font-size:12px;opacity:.8}' +
     '.kc-sugg{display:flex;flex-direction:column;gap:6px}.kc-sugg button{text-align:left;border:1px solid rgba(127,127,127,.3);background:transparent;color:inherit;border-radius:12px;padding:8px 10px;font:inherit;font-size:14px;cursor:pointer}' +
     '.kc-attach{display:flex;align-items:center;gap:8px;padding:6px 14px;font-size:13px}.kc-attach img{height:44px;border-radius:6px}' +
@@ -84,13 +84,13 @@
     var h = '<div class="kc-head"><strong>💬 Ask ' + esc(o.appName) + '</strong><button data-kc="close" aria-label="Close">×</button></div>' +
       '<p class="kc-sandbox">' + esc(SANDBOX) + '</p><div class="kc-msgs" id="kcMsgs">';
     if (!state.history.length) {
-      h += '<div class="kc-m app">Ask me anything about ' + esc(o.appName) + '. You can attach a screenshot of the app with 📎.</div>';
+      h += '<div class="kc-m kc-bot">Ask me anything about ' + esc(o.appName) + '. You can attach a screenshot of the app with 📎.</div>';
       if (o.suggestions && o.suggestions.length) h += '<div class="kc-sugg">' + o.suggestions.map(function (s) { return '<button data-kc="sugg">' + esc(s) + '</button>'; }).join('') + '</div>';
     }
     state.history.forEach(function (m) {
-      h += '<div class="kc-m ' + (m.role === 'user' ? 'you' : 'app') + '">' + (m.hadImage ? '<div class="kc-img">📎 Screenshot attached</div>' : '') + esc(m.text) + '</div>';
+      h += '<div class="kc-m ' + (m.role === 'user' ? 'kc-you' : 'kc-bot') + '">' + (m.hadImage ? '<div class="kc-img">📎 Screenshot attached</div>' : '') + esc(m.text) + '</div>';
     });
-    if (state.busy) h += '<div class="kc-m app"><span class="kc-dots">Thinking</span></div>';
+    if (state.busy) h += '<div class="kc-m kc-bot"><span class="kc-dots">Thinking</span></div>';
     h += '</div>';
     if (!key) {
       h += '<p class="kc-foot" style="opacity:1;padding:12px 14px">The chat needs a key. Scan the QR code from the meeting, or open the link you sent yourself from your phone (<b>Use it on your computer</b>).</p>';
