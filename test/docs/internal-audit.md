@@ -67,6 +67,11 @@ attached to and is not stored. The chat has a daily limit per device and a spend
 The calculations are kept apart from the screens, in one block of the app, so they can be tested
 on their own.
 
+History: once a paper is **released**, its plan runs from its ready date and meetings before today
+count as held (status **Done** when all are held). A paper that is not released is planned from
+today, because it cannot make a meeting that has passed. A released paper may be logged with an
+older ready date, so that history can be recorded.
+
 ## 5. Controls
 
 ### Input controls

@@ -117,7 +117,7 @@ test('the latest submit date is never after the earliest deadline when on track'
 
 test('the overview counts add up to the number of bookings', () => {
   const s = Core.summary(CONFIG.sampleBookings, CONFIG, TODAY);
-  assert.equal(s.counts['on-track'] + s.counts.tight + s.counts.late, CONFIG.sampleBookings.length);
+  assert.equal(s.counts['on-track'] + s.counts.tight + s.counts.late + s.counts.done, CONFIG.sampleBookings.length);
   s.upcoming.forEach((u, i) => { if (i) assert.ok(u.meeting >= s.upcoming[i - 1].meeting); });
 });
 
@@ -181,4 +181,36 @@ test('exporting notes: chosen meetings and papers, each paper once, with notes a
   assert.equal(only.papers, 1);
   const none = Core.notesDocument({ papers: ['s3'], onlyWithNotes: true }, CONFIG.sampleBookings, notes, CONFIG, TODAY, 'Dev Raman', TODAY);
   assert.equal(none.papers, 0);
+});
+
+test('history: a released paper keeps its past meetings; one not released is planned from today', () => {
+  const b = { id: 'x', title: 'Budget check', owner: 'Ben Okafor', route: 'board', readyFrom: '2026-10-12', neededBy: '2026-11-30' };
+  const done = Core.plan({ ...b, stage: 'released' }, CONFIG, TODAY);
+  assert.equal(done.status, 'done');
+  assert.ok(done.steps.every((s) => s.held && s.meeting < TODAY));
+  assert.equal(done.steps[3].meeting, '2026-11-18');
+  assert.deepEqual([...Core.checkPlan(done, b, CONFIG)], []);
+  const draft = Core.plan({ ...b, stage: 'draft' }, CONFIG, TODAY);
+  assert.ok(draft.steps.every((s) => !s.held && (!s.meeting || s.meeting >= TODAY)));
+  assert.equal(draft.status, 'late');
+});
+
+test('history: a paper part of the way up has its past steps held and the rest ahead', () => {
+  const p = Core.plan({ id: 'y', title: 'Mandate', owner: 'Ada Lind', route: 'exco', readyFrom: '2026-11-30', neededBy: '2027-01-15', stage: 'released' }, CONFIG, TODAY);
+  assert.deepEqual([...p.steps.map((s) => s.held)], [true, false, false]);
+  assert.notEqual(p.status, 'done');
+  assert.equal(p.steps[2].meeting, '2027-01-04', 'ExCo after the Christmas break');
+});
+
+test('history: a released paper may be logged with an old ready date, a draft may not', () => {
+  const old = { readyFrom: '2026-10-12', neededBy: '2026-11-30', route: 'board' };
+  assert.ok(Core.validate({ ...good(old), stage: 'released' }, CONFIG, [], TODAY).ok);
+  assert.ok(Core.validate({ ...good(old), stage: 'draft' }, CONFIG, [], TODAY).errors.some((e) => e.field === 'readyFrom'));
+});
+
+test('history: the sample data has papers done, and notes from past meetings', () => {
+  const s = Core.summary(CONFIG.sampleBookings, CONFIG, TODAY);
+  assert.ok(s.counts.done >= 3);
+  const past = Object.values(CONFIG.sampleNotes).flatMap((byB) => Object.values(byB).flat()).filter((n) => n.at && n.at < TODAY);
+  assert.ok(past.length >= 4);
 });
