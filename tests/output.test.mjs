@@ -229,3 +229,18 @@ test('history: the sample data has papers done, and notes from past meetings', (
   const past = Object.values(CONFIG.sampleNotes).flatMap((byB) => Object.values(byB).flat()).filter((n) => n.at && n.at < TODAY);
   assert.ok(past.length >= 4);
 });
+
+test('Copy for OneNote: the same notes as formatted HTML and as plain text', async () => {
+  const { loadApp, TODAY } = await import('./load-app.mjs');
+  const { CONFIG, Core } = loadApp();
+  const notes = { s2: [{ meeting: 'gfc|2027-01-26', at: '2027-01-20T09:00', text: 'Bring <the> table & chart' }, { meeting: 'gfc|2027-01-26', at: '2027-01-20T09:05', pic: 'data:image/jpeg;base64,AAAA' }] };
+  const d = Core.notesDocument({ papers: ['s2'] }, CONFIG.sampleBookings, notes, CONFIG, TODAY, 'Dev Raman', TODAY);
+  const html = Core.notesHtml(d, '#123456');
+  assert.ok(html.includes('Bring &lt;the&gt; table &amp; chart'), 'note text is escaped');
+  assert.ok(!/class=/.test(html), 'inline styles only: OneNote drops classes');
+  assert.ok(html.includes('<img src="data:image/jpeg;base64,AAAA"'), 'the picture is in the page');
+  for (const doc of CONFIG.sampleBookings.find((b) => b.id === 's2').docs) assert.ok(html.includes('href="' + doc.url + '"'), 'every version is a link');
+  assert.equal((html.match(/<ul>/g) || []).length, (html.match(/<\/ul>/g) || []).length);
+  const text = Core.notesText(d);
+  assert.ok(text.startsWith(d.title) && text.includes('Bring <the> table & chart') && text.includes('[picture]'));
+});
