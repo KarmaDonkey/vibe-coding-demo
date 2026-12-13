@@ -135,3 +135,29 @@ test('the Board needs 7 days of revision after the Executive Committee, the othe
   assert.equal(f[0].meeting, '2027-02-08');
   assert.equal(f[1].meeting, '2027-03-17');
 });
+
+test('a paper that is not released gets a warning when its first pre-read is close', async () => {
+  const { loadApp, TODAY, good } = await import('./load-app.mjs');
+  const { CONFIG, Core } = loadApp();
+  // "Today" is chosen so the first FDC pre-read is due in 2 days.
+  const b = good({ readyFrom: '2027-01-11', neededBy: '2027-04-30', route: 'fdc' });
+  const deadline = Core.plan(b, CONFIG, '2027-01-11').steps[0].deadline;
+  const today = Core.addDays(deadline, -2);
+  const warns = (stage, t) => Core.validate({ ...b, readyFrom: today, stage }, CONFIG, [], t).warnings.filter((w) => w.field === 'stage');
+  assert.equal(warns('draft', today).length, 1);
+  assert.equal(warns('signoff', today).length, 1);
+  assert.equal(warns('released', today).length, 0);
+});
+
+test('"coming up" lists only papers not released, at the chosen committees, soonest first', async () => {
+  const { loadApp, TODAY } = await import('./load-app.mjs');
+  const { CONFIG, Core } = loadApp();
+  const list = Core.incoming(CONFIG.sampleBookings, CONFIG, TODAY, ['exco', 'board']);
+  assert.ok(list.length > 0);
+  for (const x of list) {
+    assert.notEqual(x.stage, 'released');
+    assert.ok(['exco', 'board'].includes(x.step.committee));
+  }
+  for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].step.meeting <= list[i].step.meeting);
+  assert.equal(Core.stageOf({}, CONFIG), CONFIG.stages[0].id);
+});
