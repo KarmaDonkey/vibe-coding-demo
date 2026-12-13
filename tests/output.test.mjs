@@ -1,0 +1,137 @@
+// Is the output reasonable, given the input?
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadApp, TODAY, good } from './load-app.mjs';
+
+const { CONFIG, Core } = loadApp();
+const plan = (b) => Core.plan(b, CONFIG, TODAY);
+
+test('every sample plan passes the output checks', () => {
+  for (const b of CONFIG.sampleBookings) {
+    assert.deepEqual([...Core.checkPlan(plan(b), b, CONFIG)], [], b.title);
+  }
+});
+
+test('the default cadence: weekly on Wednesday, Tuesday and Monday, the Board monthly in week 3', () => {
+  const day = (d) => new Date(d + 'T00:00:00Z').getUTCDay();
+  const [fdc, gfc, exco, board] = ['fdc', 'gfc', 'exco', 'board'].map((id) => Core.committee(CONFIG, id));
+  const span = (c) => Core.meetingsBetween(c, '2027-01-04', '2027-06-30', CONFIG);
+  for (const [c, wd] of [[fdc, 3], [gfc, 2], [exco, 1]]) {
+    const ms = span(c);
+    assert.ok(ms.every((m) => day(m) === wd), c.short);
+    ms.forEach((m, i) => { if (i) assert.equal(Core.daysBetween(ms[i - 1], m), 7, `${c.short} weekly`); });
+    assert.equal(c.leadDays, 3);
+  }
+  const bm = span(board);
+  assert.equal(bm.length, 6, 'one Board meeting a month');
+  assert.ok(bm.every((m) => day(m) === 3 && +m.slice(8) >= 15 && +m.slice(8) <= 21), bm.join(' '));
+  assert.equal(board.leadDays, 7);
+});
+
+test('no meetings during the breaks', () => {
+  for (const c of CONFIG.committees) {
+    for (const b of CONFIG.breaks) assert.deepEqual([...Core.meetingsBetween(c, b.from, b.to, CONFIG)], [], `${c.short} in ${b.name}`);
+  }
+});
+
+test('a committee can have its own list of dates instead of a cadence', () => {
+  const c = { id: 'x', short: 'X', leadDays: 3, meetings: ['2027-02-01', '2027-03-01', '2026-12-28'] };
+  assert.deepEqual([...Core.meetingsBetween(c, '2026-12-01', '2027-12-31', CONFIG)], ['2027-02-01', '2027-03-01']);
+});
+
+test('each paper deadline is lead days before its meeting, and steps come in order', () => {
+  const p = plan(good({ route: 'board' }));
+  let prev = null;
+  for (const s of p.steps) {
+    const c = Core.committee(CONFIG, s.committee);
+    assert.equal(Core.daysBetween(s.deadline, s.meeting), c.leadDays);
+    assert.equal(Core.meetingsBetween(c, s.meeting, s.meeting, CONFIG).length, 1, `${s.short} meets on ${s.meeting}`);
+    if (prev) {
+      assert.ok(s.meeting > prev.meeting);
+      assert.ok(Core.daysBetween(prev.meeting, s.deadline) >= Core.reviseFor(c, CONFIG));
+    }
+    prev = s;
+  }
+});
+
+test('the plan takes the earliest meeting the paper can make', () => {
+  // Ready Monday 11 Jan: the FDC meeting on Wednesday 13 Jan needs the pre-read by 10 Jan, so 20 Jan.
+  const p = plan(good({ route: 'fdc', readyFrom: '2027-01-11', neededBy: '2027-02-28' }));
+  assert.equal(p.steps[0].meeting, '2027-01-20');
+  // Ready Sunday 10 Jan: just in time for 13 Jan.
+  assert.equal(plan(good({ route: 'fdc', readyFrom: '2027-01-10', neededBy: '2027-02-28' })).steps[0].meeting, '2027-01-13');
+});
+
+test('all the way to the Board: one week per level, then the next Board meeting', () => {
+  const p = plan(good({ route: 'board', readyFrom: '2027-01-10', neededBy: '2027-03-31' }));
+  assert.deepEqual(Array.from(p.steps, (s) => s.meeting), ['2027-01-13', '2027-01-19', '2027-01-25', '2027-02-17']);
+});
+
+test('a paper ready in the past is planned from today, not from the past', () => {
+  const p = plan(good({ readyFrom: '2026-11-20' }));
+  assert.ok(p.start === TODAY && p.steps[0].deadline >= TODAY);
+});
+
+test('status follows the days to spare: on track, tight, too late', () => {
+  const base = { route: 'fdc', readyFrom: '2027-01-10' };  // reaches FDC on 13 Jan
+  assert.equal(plan(good({ ...base, neededBy: '2027-01-31' })).status, 'on-track');
+  assert.equal(plan(good({ ...base, neededBy: '2027-01-15' })).status, 'tight');
+  assert.equal(plan(good({ ...base, neededBy: '2027-01-13' })).status, 'tight');
+  assert.equal(plan(good({ ...base, neededBy: '2027-01-12' })).status, 'late');
+});
+
+test('a late booking says at which step it breaks', () => {
+  for (const b of [...CONFIG.sampleBookings, good({ route: 'board', readyFrom: '2027-01-10', neededBy: '2027-02-10' })]) {
+    const p = plan(b);
+    if (p.status !== 'late') continue;
+    const k = p.breakAt;
+    assert.ok(k !== null, b.title);
+    p.steps.slice(0, k).forEach((s) => assert.ok(s.ok, `${b.title}: ${s.short} before the break is fine`));
+    assert.equal(p.steps[k].ok, false);
+    assert.ok(p.message.includes(p.steps[k].short), p.message);
+  }
+});
+
+test('the Board misses its meeting when the paper comes too late in the month', () => {
+  // Ready 1 Feb: too late for FDC on 3 Feb (pre-read 31 Jan), so FDC 10 Feb, GFC 16 Feb, ExCo 22 Feb.
+  // That misses the Board pre-read deadline (10 Feb for 17 Feb), so the Board takes it on 17 March.
+  const p = plan(good({ route: 'board', readyFrom: '2027-02-01', neededBy: '2027-03-31' }));
+  assert.equal(p.steps[2].meeting, '2027-02-22');
+  assert.equal(p.steps[3].meeting, '2027-03-17');
+});
+
+test('a booking on track has no broken step and every step is in time', () => {
+  const p = plan(good());
+  assert.notEqual(p.status, 'late');
+  assert.equal(p.breakAt, null);
+  assert.ok(p.steps.every((s) => s.ok));
+  assert.ok(p.finalMeeting <= good().neededBy);
+});
+
+test('the latest submit date is never after the earliest deadline when on track', () => {
+  for (const b of CONFIG.sampleBookings) {
+    const p = plan(b);
+    if (p.status !== 'late') assert.ok(p.steps[0].deadline <= p.latestSubmit, b.title);
+  }
+});
+
+test('the overview counts add up to the number of bookings', () => {
+  const s = Core.summary(CONFIG.sampleBookings, CONFIG, TODAY);
+  assert.equal(s.counts['on-track'] + s.counts.tight + s.counts.late, CONFIG.sampleBookings.length);
+  s.upcoming.forEach((u, i) => { if (i) assert.ok(u.meeting >= s.upcoming[i - 1].meeting); });
+});
+
+test('the self-check finds no problems in the sample data', () => {
+  assert.deepEqual([...Core.selfCheck(CONFIG.sampleBookings, CONFIG, TODAY).problems], []);
+});
+
+test('the Board needs 7 days of revision after the Executive Committee, the other levels 3', () => {
+  const board = Core.committee(CONFIG, 'board'), gfc = Core.committee(CONFIG, 'gfc');
+  assert.equal(Core.reviseFor(board, CONFIG), 7);
+  assert.equal(Core.reviseFor(gfc, CONFIG), CONFIG.rules.reviseDays);
+  // ExCo on Monday 8 Feb 2027: + 7 days = 15 Feb, after the Board's pre-read deadline of 10 Feb
+  // (meeting 17 Feb), so the paper goes to the Board in March.
+  const f = Core.forward(CONFIG, ['exco', 'board'], '2027-02-02');
+  assert.equal(f[0].meeting, '2027-02-08');
+  assert.equal(f[1].meeting, '2027-03-17');
+});
