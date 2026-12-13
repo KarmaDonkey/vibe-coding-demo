@@ -188,6 +188,7 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.10-test.1', date: '2026-12-13', notes: ['Export my notes: "Only meetings and papers I have notes on" now hides the others straight away, and sits at the top.'] },
   { version: '1.9', date: '2026-12-13', notes: ['History: papers that went to committees in October to December, with every version, documents and notes from the meetings. Done papers are marked Done, and past meetings can be exported.'] },
   { version: '1.9-test.1', date: '2026-12-13', notes: ['History: papers that went to committees in October to December, with every version, the documents and notes from the meetings. Done papers are marked Done.', 'A released paper keeps its real past meetings; only papers not yet released are planned from today.'] },
   { version: '1.8', date: '2026-12-13', notes: ['Export my notes: tick several meetings or papers and get a Word document with your notes, pictures and document links, to keep or put in OneNote.'] },
@@ -643,6 +644,7 @@ var Core = (function () {
   .pick { max-height: 34vh; overflow: auto; border: 1px solid rgba(127,127,127,.25); border-radius: 10px; padding: 4px 10px; margin: 4px 0 10px; }
   .pick label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid rgba(127,127,127,.12); font-size: 14.5px; }
   .pick label:last-child { border-bottom: 0; }
+  .pick label[hidden] { display: none; }
   .pick input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
   .docrow { display: grid; grid-template-columns: 1fr 110px; gap: 6px; padding: 8px; margin-bottom: 8px; border: 1px solid rgba(127,127,127,.25); border-radius: 10px; }
   .docrow input[name=url] { grid-column: 1 / -1; }
@@ -1067,16 +1069,25 @@ var Core = (function () {
     var papers = visible().slice().sort(function (a, b) { return a.title < b.title ? -1 : 1; });
     var countNotes = function (ids) { return ids.reduce(function (n, id) { return n + ((mine[id] || []).length); }, 0); };
     var el = Kit.sheet('<h2>📝 Export my notes</h2><p class="small muted" style="margin:0 0 8px">Tick meetings, papers or both. You get a Word document with your notes, pictures and document links, to keep or put in OneNote.</p>' +
+      '<label class="small" style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" name="only"> Only meetings and papers I have notes on</label>' +
       '<b class="small">Meetings</b><div class="pick">' + (groups.length ? groups.map(function (g) {
         var n = countNotes(g.items.map(function (i) { return i.booking.id; }));
-        return '<label><input type="checkbox" name="m" value="' + esc(g.key) + '"' + (g.meeting < t ? '' : '') + '><span><b>' + esc(g.short) + ' ' + WEEKDAY[new Date(g.meeting + 'T00:00:00Z').getUTCDay()] + ' ' + fmtShort(g.meeting) + '</b><br><span class="muted small">' + g.items.length + (g.items.length === 1 ? ' paper' : ' papers') + (n ? ' · ' + n + (n === 1 ? ' note' : ' notes') : '') + (g.meeting < t ? ' · past' : '') + '</span></span></label>';
+        return '<label data-notes="' + n + '"><input type="checkbox" name="m" value="' + esc(g.key) + '"' + (g.meeting < t ? '' : '') + '><span><b>' + esc(g.short) + ' ' + WEEKDAY[new Date(g.meeting + 'T00:00:00Z').getUTCDay()] + ' ' + fmtShort(g.meeting) + '</b><br><span class="muted small">' + g.items.length + (g.items.length === 1 ? ' paper' : ' papers') + (n ? ' · ' + n + (n === 1 ? ' note' : ' notes') : '') + (g.meeting < t ? ' · past' : '') + '</span></span></label>';
       }).join('') : '<p class="muted small">No meetings with papers.</p>') + '</div>' +
       '<b class="small">Papers</b><div class="pick">' + papers.map(function (b) {
         var n = (mine[b.id] || []).length;
-        return '<label><input type="checkbox" name="b" value="' + esc(b.id) + '"' + (preselect === b.id ? ' checked' : '') + '><span>' + esc(b.title) + '<br><span class="muted small">' + esc(b.owner) + (n ? ' · ' + n + (n === 1 ? ' note' : ' notes') : '') + '</span></span></label>';
+        return '<label data-notes="' + n + '"><input type="checkbox" name="b" value="' + esc(b.id) + '"' + (preselect === b.id ? ' checked' : '') + '><span>' + esc(b.title) + '<br><span class="muted small">' + esc(b.owner) + (n ? ' · ' + n + (n === 1 ? ' note' : ' notes') : '') + '</span></span></label>';
       }).join('') + '</div>' +
-      '<label class="small" style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" name="only"> Only papers I have notes on</label>' +
-      '<div class="kit-row"><button data-x="word">Word document</button><button class="kit-quiet" data-x="text">Copy as text</button><button class="kit-quiet" data-kit="close">Close</button></div>');
+            '<div class="kit-row"><button data-x="word">Word document</button><button class="kit-quiet" data-x="text">Copy as text</button><button class="kit-quiet" data-kit="close">Close</button></div>');
+    el.querySelector('input[name=only]').addEventListener('change', function (e) {
+      var on = e.target.checked;
+      Array.prototype.forEach.call(el.querySelectorAll('.pick label[data-notes]'), function (l) { l.hidden = on && l.dataset.notes === '0'; });
+      Array.prototype.forEach.call(el.querySelectorAll('.pick'), function (box) {
+        var empty = box.querySelector('.pick-empty'), any = box.querySelector('label[data-notes]:not([hidden])');
+        if (!any && !empty) box.insertAdjacentHTML('beforeend', '<p class="pick-empty muted small">No notes here yet.</p>');
+        if (any && empty) empty.remove();
+      });
+    });
     el.addEventListener('click', function (e) {
       var bt = e.target.closest('[data-x]'); if (!bt) return;
       var sel = {
