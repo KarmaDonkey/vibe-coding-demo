@@ -22,6 +22,7 @@
   var MAX_TOKENS = 8000;   // generous: room to think plus a full answer
   var EFFORT = 'medium';    // thinks properly, still answers in a few seconds
   var DAILY_CAP = 30;
+  var PAST_MAX = 1500;      // each earlier question or answer sent along is cut to this many characters
   var CAP_SLOT = 'vibe-coding-demo.chat-count';
   var SANDBOX = 'Utopia sandbox: made-up data only. Never paste anything from work.';
 
@@ -152,8 +153,13 @@
     });
   }
 
+  function tooLarge(err) {
+    return !!err && (err.status === 413 || (err.status === 400 && /too long|too large|exceed|maximum|size/i.test(String(err.message))));
+  }
+
   function friendlyError(err) {
     var status = err && err.status;
+    if (tooLarge(err)) return 'That was too much for the chat at once. Try a smaller screenshot, or close the chat and start again.';
     if (status === 401) {
       // Show which key this device has, masked, so it can be compared with the one in the console.
       var k = (window.Kit && Kit.getKey()) || '';
@@ -179,7 +185,7 @@
 
     // Short memory: the last few turns as text. The screenshot goes with this question only.
     // Only real answers count as memory (not error notes), starting with a question.
-    var past = state.history.slice(-13, -1).filter(function (m) { return !m.error; }).map(function (m) { return { role: m.role, content: m.text }; });
+    var past = state.history.slice(-13, -1).filter(function (m) { return !m.error; }).map(function (m) { return { role: m.role, content: m.text.length > PAST_MAX ? m.text.slice(0, PAST_MAX) + ' …' : m.text }; });
     while (past.length && past[0].role !== 'user') past.shift();
     past = past.filter(function (m, i) { return i === 0 || m.role !== past[i - 1].role; });
     if (past.length && past[past.length - 1].role === 'user') past.pop();
@@ -188,17 +194,24 @@
       ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image.base64 } }, { type: 'text', text: now }]
       : now;
 
-    callClaude(key, {
-      model: MODEL,
-      max_tokens: MAX_TOKENS,
-      output_config: { effort: EFFORT },
-      system: systemPrompt(),
-      messages: past.concat([{ role: 'user', content: content }])
+    function ask(history) {
+      return callClaude(key, {
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        output_config: { effort: EFFORT },
+        system: systemPrompt(),
+        messages: history.concat([{ role: 'user', content: content }])
+      });
+    }
+    // Too much at once (a long conversation plus a large screenshot): try once more without the earlier turns.
+    ask(past).catch(function (err) {
+      if (past.length && tooLarge(err)) return ask([]);
+      throw err;
     }).then(function (res) {
       countOne();
       var answer = res.stop_reason === 'refusal' ? 'I can only help with questions about ' + o.appName + '.'
         : (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n').trim();
-      if (answer && res.stop_reason === 'max_tokens') answer += ' …';
+      if (answer && res.stop_reason === 'max_tokens') answer += ' …\n\n(The answer was cut short. Ask me to continue.)';
       if (!answer) { state.history.push({ role: 'assistant', text: 'Sorry, that answer did not come through. Please send the question again.', error: true }); return; }
       state.history.push({ role: 'assistant', text: answer });
     }).catch(function (err) {
