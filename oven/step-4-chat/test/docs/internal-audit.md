@@ -35,6 +35,13 @@ No personal data beyond names of paper owners. No customer data.
 Documents are not stored in the app. A document link is the address of a file in SharePoint or
 OneDrive; opening it is checked by Microsoft 365 against the file's own permissions.
 
+Personal notes (text and small pictures) are kept per person and seen only by that person. In the
+demo they stay in the browser on the device; at work they would be kept in each person's own
+OneDrive. The help chat receives the asking person's own notes and the contents of the documents
+that person may open (in the demo, made-up texts in the configuration). At work the app would
+fetch the documents through Microsoft 365, signed in as the person asking, so the chat never sees a
+document that person cannot open. Sending confidential papers to an AI service needs approval.
+
 Questions to the help chat (Ask) are sent to an AI service together with a short description of
 the screen and the bookings the user can see (a case handler only their own), so it can answer
 questions about them. All bookings are made up. A screenshot is sent only with the question it is

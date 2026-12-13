@@ -54,6 +54,9 @@ var CONFIG = {
     docLabelMax: 60,
     docUrlMax: 400,
     recordMax: 2800,      // characters for one whole booking (the shared list keeps each under 3000)
+    noteTextMax: 2000,    // one personal note
+    notesMax: 30,         // personal notes per person and booking
+    notePicsMax: 3,       // pictures (screenshots) per person and booking, kept small on the device
     stageWarnDays: 3      // warn when a paper is not released and the first pre-read is due within this many days
   },
 
@@ -65,6 +68,24 @@ var CONFIG = {
     { id: 'released', label: 'Released', hint: 'Sent to the committee' }
   ],
   demoLinkHost: 'utopia.sharepoint.example',   // made-up links in the sample data open a short explanation instead
+
+  // Made-up contents of the sample documents, so the chat can "read" them in the demo.
+  // At work the app would fetch the file through Microsoft 365, signed in as the person asking.
+  demoDocTexts: {
+    'https://utopia.sharepoint.example/sites/finance/stress-test-v1.docx': 'Memo v1. Liquidity stress test, Q4 results. Three scenarios: market-wide, bank-specific and combined. Survival period in the combined scenario: 94 days (limit 90). New: an outflow scenario for digital deposits, 18% outflow in 30 days. Proposal: keep the liquidity buffer at 4.2 billion crowns. Open question for FDC: should the digital deposit scenario become a standing scenario?',
+    'https://utopia.sharepoint.example/sites/finance/stress-test-v1.pptx': 'Slides v1. 1: Summary, survival 94 days, all limits met. 2: Scenario assumptions. 3: Digital deposit outflow, 18% in 30 days, the largest single driver. 4: Buffer 4.2 billion crowns, unchanged. 5: Next steps: present to GFC and ExCo, Board in February.',
+    'https://utopia.sharepoint.example/sites/finance/fx-policy-v1.docx': 'Policy v1. Purpose: limit currency risk in the Bank of Utopia. Hedge ratio for foreign currency income: at least 60%. Counterparty limit per bank: 500 million crowns. Instruments: forwards and swaps. Review every year.',
+    'https://utopia.sharepoint.example/sites/finance/fx-policy-v2.docx': 'Policy v2, after FDC comments. Changes from v1: hedge ratio raised from 60% to 75% (FDC asked for less earnings volatility). Counterparty limit lowered from 500 to 350 million crowns per bank. Options added as an allowed instrument, only for hedging. New: a monthly report to GFC on the hedge ratio. Unchanged: yearly review, forwards and swaps.',
+    'https://utopia.sharepoint.example/sites/finance/capital-plan-draft.docx': 'Draft. Capital plan 2027-2029. Target capital ratio 15.5%, with a management buffer of 1.5 points above the requirement. Dividend payout 50% of profit, subject to the capital ratio staying above target. Risks: higher credit losses in the base scenario of the Utopian central bank. To do before sign-off: stress the plan with the adverse scenario.',
+    'https://utopia.sharepoint.example/sites/finance/cost-allocation-v1.docx': 'Memo v1. Cost allocation model change. Group IT costs are allocated by number of users instead of by revenue. Effect: retail banking pays 12 million crowns more a year, markets pays 12 million less. Start: 1 April 2027. GFC is asked to approve.',
+    'https://utopia.sharepoint.example/sites/finance/deposit-pricing-v1.pdf': 'Validation report v1. Model: deposit pricing. Overall rating: acceptable with findings. Finding 1 (medium): the model underestimates rate sensitivity for large savings accounts. Finding 2 (low): documentation of the data sources is incomplete. Recommendation: recalibrate before June 2027.'
+  },
+
+  // Sample personal notes, so switching person in the demo shows a different view.
+  sampleNotes: {
+    dev: { s2: [{ text: 'Ask GFC why the counterparty limit drops to 350. Does it squeeze the swap programme?', doc: 'FX hedging policy v2 (after FDC)' }] },
+    ada: { s1: [{ text: 'Check the 18% outflow assumption against last year\'s digital deposit data before FDC.', doc: 'Stress test memo v1' }] }
+  },
 
   // The committee path: our committee first, then the levels above, up to the Board.
   // Default cadence (used when the workshop gives none):
@@ -137,6 +158,7 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.7-test.2', date: '2026-12-13', notes: ['My notes: write private notes and save pictures on a booking, optionally about one document. Only you see them.', 'Ask reads the linked documents (made-up texts in the demo) and your own notes, so you can ask what changed between versions.'] },
   { version: '1.7-test.1', date: '2026-12-13', notes: ['Document links: add the sharing link to each version of the memo or slides, marked with the committee it went to, and open it with one tap.', 'Stage marker: Draft, Team sign-off or Released, with a warning when the pre-read is close and the paper is not released.', 'Managers see what is coming to ExCo and the Board while it is still being prepared.'] },
   { version: '1.6', date: '2026-12-13', notes: ['The Ask chat uses a stronger AI model: better at reading screenshots and at questions about the bookings.', 'It copes with large input: long conversations and big screenshots no longer stop it.'] },
   { version: '1.6-test.2', date: '2026-12-13', notes: ['The Ask chat copes with large input: long conversations and big screenshots no longer stop it.'] },
@@ -289,6 +311,16 @@ var Core = (function () {
     }).filter(Boolean).sort(function (a, b) { return a.step.meeting < b.step.meeting ? -1 : 1; });
   }
 
+  // A personal note: some text or a picture, within the limits.
+  function validateNote(n, existing, cfg) {
+    var R = cfg.rules, errors = [], text = String(n.text || '').trim();
+    if (!text && !n.pic) errors.push('Write a note or add a picture.');
+    if (text.length > R.noteTextMax) errors.push('The note is too long (at most ' + R.noteTextMax + ' characters).');
+    if ((existing || []).length >= R.notesMax) errors.push('You have ' + R.notesMax + ' notes on this booking. Delete an old one first.');
+    if (n.pic && (existing || []).filter(function (x) { return x.pic; }).length >= R.notePicsMax) errors.push('At most ' + R.notePicsMax + ' pictures per booking.');
+    return { ok: errors.length === 0, errors: errors };
+  }
+
   // Is the input reasonable? Errors stop saving; warnings are shown but allowed.
   function validate(b, cfg, others, today) {
     var R = cfg.rules, errors = [], warnings = [];
@@ -406,7 +438,7 @@ var Core = (function () {
     visibleTo: visibleTo, attention: attention, reviseFor: reviseFor, selfCheck: selfCheck,
     isDate: isDate, addDays: addDays, daysBetween: daysBetween,
     meetingsBetween: meetingsBetween, committee: committee, route: route, forward: forward, backward: backward,
-    plan: plan, validate: validate, checkPlan: checkPlan, summary: summary, stageOf: stageOf, incoming: incoming
+    plan: plan, validate: validate, checkPlan: checkPlan, summary: summary, stageOf: stageOf, incoming: incoming, validateNote: validateNote
   };
 })();
 </script>
@@ -498,6 +530,12 @@ var Core = (function () {
   .doclinks { list-style: none; padding: 0; margin: 6px 0 12px; }
   .doclinks li { padding: 6px 0; border-top: 1px solid rgba(127,127,127,.18); }
   .doclinks a { font-weight: 600; word-break: break-word; }
+  .notes textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(127,127,127,.35); background: transparent; color: inherit; }
+  .note { padding: 8px 10px; margin: 8px 0; border-radius: 10px; background: rgba(250,204,21,.13); border-left: 3px solid #e3b008; white-space: pre-wrap; }
+  .note img { display: block; max-width: 100%; border-radius: 8px; margin-top: 6px; }
+  .note .meta { font-size: 12px; opacity: .7; display: flex; gap: 8px; align-items: center; }
+  .note .meta button { margin-left: auto; background: none; border: 0; color: inherit; text-decoration: underline; cursor: pointer; font-size: 12px; }
+  .memo { white-space: pre-wrap; background: rgba(127,127,127,.08); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
   .docrow { display: grid; grid-template-columns: 1fr 110px; gap: 6px; padding: 8px; margin-bottom: 8px; border: 1px solid rgba(127,127,127,.25); border-radius: 10px; }
   .docrow input[name=url] { grid-column: 1 / -1; }
   .docrow button { grid-column: 1 / -1; justify-self: start; }
@@ -608,6 +646,18 @@ var Core = (function () {
   var STORE = 'committee-radar' + (location.pathname.indexOf('/test/') >= 0 ? '-test' : '') + '.bookings';
   var IS_TEST = location.pathname.indexOf('/test/') >= 0;
   var USER_STORE = STORE.replace('.bookings', '.user');
+  // Personal notes: kept per person, on this device only (at work: in each person's own OneDrive).
+  var NOTES_STORE = STORE.replace('.bookings', '.notes.');
+  function notesOf(userId) {
+    try { var raw = localStorage.getItem(NOTES_STORE + userId); if (raw) return JSON.parse(raw) || {}; } catch (e) { /* fall through */ }
+    var seed = (C.sampleNotes || {})[userId] || {}, out = {};
+    Object.keys(seed).forEach(function (bid) { out[bid] = seed[bid].map(function (n, i) { return { id: 'n0' + i, at: today() + 'T09:00', text: n.text, doc: n.doc || '' }; }); });
+    return out;
+  }
+  function saveNotes(userId, all) {
+    try { localStorage.setItem(NOTES_STORE + userId, JSON.stringify(all)); return true; }
+    catch (e) { Kit.toast('Not enough room on this device. Delete an old picture first.'); return false; }
+  }
   var view = 'radar', param = null, filter = { q: '', status: '', committee: '' };
   var SHOWN_VERSIONS = IS_TEST ? VERSIONS : VERSIONS.filter(function (v) { return !/-test/.test(v.version); });
   if (IS_TEST) { var tb = document.createElement('div'); tb.className = 'test-banner'; tb.textContent = 'Test version: changes are tried here first. Not the version everyone uses.'; document.body.insertBefore(tb, document.body.firstChild); }
@@ -842,20 +892,73 @@ var Core = (function () {
       '<p class="small muted">Ready from ' + fmt(b.readyFrom) + ' · needed by ' + fmt(b.neededBy) + (p.latestSubmit ? ' · last day to send it to ' + esc(p.steps[0].short) + ': ' + fmt(p.latestSubmit) : '') + '</p>' +
       (b.note ? '<p>' + esc(b.note) + '</p>' : '') +
       '<h3 style="margin:12px 0 0;font-size:15px">Documents, version by version</h3>' + docsHtml(b) +
+      '<div class="notes" id="notesBox">' + notesHtml(b) + '</div>' +
       '<div class="kit-row"><button data-edit="' + esc(b.id) + '">Edit</button><button class="kit-quiet" data-delete="' + esc(b.id) + '">Delete</button><button class="kit-quiet" data-kit="close">Close</button></div>');
     el.addEventListener('click', function (e) {
       var a = e.target.closest('[data-doclink]');
-      if (a && a.hostname === C.demoLinkHost) { e.preventDefault(); demoLink(a.textContent.replace('📄 ', '')); return; }
+      if (a && a.hostname === C.demoLinkHost) { e.preventDefault(); demoLink(a.textContent.replace('📄 ', ''), a.href, b.id); return; }
+      var nb = e.target.closest('[data-note]');
+      if (nb) { noteAction(b, nb.dataset.note, nb.dataset.id); return; }
       var t = e.target.closest('[data-edit],[data-delete]'); if (!t) return;
       if (t.dataset.edit) { Kit.closeSheet(); go('edit', t.dataset.edit); }
       else if (confirm('Delete "' + b.title + '"?')) { store.remove(b.id); bookings = store.items(); Kit.closeSheet(); render(); }
     });
   }
 
-  function demoLink(label) {
-    Kit.sheet('<h2>📄 ' + esc(label) + '</h2><p>This is a made-up link in the demo. In the real app, this is the sharing link from SharePoint or OneDrive.</p>' +
-      '<p>Tapping it opens the memo or slides in Word or PowerPoint, on the phone or the computer. Microsoft 365 checks who you are and whether you may see the file. The app only keeps the link.</p>' +
-      '<div class="kit-row"><button data-kit="close">OK</button></div>');
+  function demoLink(label, url, bookingId) {
+    var text = (C.demoDocTexts || {})[url];
+    var el = Kit.sheet('<h2>📄 ' + esc(label) + '</h2>' +
+      (text ? '<p class="small muted">A made-up document in the demo. In the real app, this opens in Word or PowerPoint.</p><div class="memo">' + esc(text) + '</div>' : '<p>This is a made-up link in the demo.</p>') +
+      '<p class="small muted">At work: the sharing link from SharePoint or OneDrive. Microsoft 365 checks who you are and whether you may see the file. The app only keeps the link. Ask can read the documents you may open.</p>' +
+      '<div class="kit-row">' + (bookingId ? '<button data-back>Back to the booking</button>' : '') + '<button class="kit-quiet" data-kit="close">Close</button></div>');
+    el.addEventListener('click', function (e) { if (e.target.closest('[data-back]')) { Kit.closeSheet(); openDetail(bookingId); } });
+  }
+
+  // ---------- My notes (only the person who writes them sees them) ----------
+  var notePic = null;
+  function notesHtml(b) {
+    var mine = notesOf(me().id)[b.id] || [];
+    var docs = (b.docs || []).map(function (d) { return d.label; });
+    return '<h3 style="margin:14px 0 4px;font-size:15px">My notes <span class="muted small" style="font-weight:400">· only ' + esc(me().name.split(' ')[0]) + ' sees these</span></h3>' +
+      mine.slice().reverse().map(function (n) {
+        return '<div class="note"><div class="meta"><span>' + esc(n.at.replace('T', ' ')) + (n.doc ? ' · 📄 ' + esc(n.doc) : '') + '</span><button type="button" data-note="delete" data-id="' + esc(n.id) + '">Delete</button></div>' +
+          (n.text ? esc(n.text) : '') + (n.pic ? '<img alt="Picture saved with the note" src="' + esc(n.pic) + '">' : '') + '</div>';
+      }).join('') +
+      '<textarea id="noteText" rows="3" maxlength="' + C.rules.noteTextMax + '" aria-label="New note" placeholder="Write a note for yourself, for example a question for the meeting"></textarea>' +
+      (docs.length ? '<label class="small" style="display:block;margin:6px 0">About <select id="noteDoc"><option value="">the booking</option>' + docs.map(function (d) { return '<option>' + esc(d) + '</option>'; }).join('') + '</select></label>' : '') +
+      '<div id="notePicInfo" class="small muted"></div>' +
+      '<div class="kit-row"><button type="button" data-note="save">Save note</button><button type="button" class="kit-quiet" data-note="pic">📷 Add a picture</button></div>';
+  }
+  function noteAction(b, what, id) {
+    var all = notesOf(me().id), mine = all[b.id] || [];
+    if (what === 'delete') { all[b.id] = mine.filter(function (n) { return n.id !== id; }); saveNotes(me().id, all); }
+    else if (what === 'pic') {
+      var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+      inp.onchange = function () { shrinkPicture(inp.files[0], function (url) { notePic = url; var i = document.getElementById('notePicInfo'); if (i) i.textContent = '📷 Picture ready. It is saved with the note.'; }); };
+      inp.click(); return;
+    } else if (what === 'save') {
+      var txt = document.getElementById('noteText'), docSel = document.getElementById('noteDoc');
+      var n = { id: 'n' + Date.now().toString(36), at: (function (d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); })(new Date()), text: txt ? txt.value.trim() : '', doc: docSel ? docSel.value : '', pic: notePic || undefined };
+      if (Kit.isBlocked && Kit.isBlocked(n.text)) { Kit.toast('Real names are not allowed here. Utopia uses made-up data only.'); return; }
+      var v = Core.validateNote(n, mine, C);
+      if (!v.ok) { Kit.toast(v.errors[0]); return; }
+      all[b.id] = mine.concat([n]);
+      if (!saveNotes(me().id, all)) return;
+      notePic = null; Kit.toast('Note saved. Only you see it.');
+    }
+    var box = document.getElementById('notesBox'); if (box) box.innerHTML = notesHtml(b);
+  }
+  function shrinkPicture(file, done) {
+    if (!file || !/^image\//.test(file.type || '')) { Kit.toast('Choose a picture, for example a screenshot.'); return; }
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var s = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      done(c.toDataURL('image/jpeg', 0.7));
+    };
+    img.onerror = function () { Kit.toast('That picture could not be read.'); };
+    img.src = url;
   }
 
   // ---------- New / edit ----------
@@ -1076,7 +1179,7 @@ var Core = (function () {
       'The chat sees the bookings the user can see right now (a case handler only their own), with status, steps and deadlines, and can answer questions about them. ' +
       'Shared list: opened with the QR code from the meeting, everyone sees the same bookings (the overview shows "Live: everyone sees the same bookings"); otherwise bookings stay on this device. Names of real organisations are refused in every field.',
       'Booking fields: title (' + C.rules.titleMin + '-' + C.rules.titleMax + ' characters), owner, how far it goes, paper ready from (at most ' + C.rules.maxDaysInPast + ' days ago), decision needed by, stage in the team (' + C.stages.map(function (x) { return x.label + ' = ' + x.hint.toLowerCase(); }).join('; ') + '), document links (up to ' + C.rules.docsMax + ', one per version, each with a name and the committee it is for), note (optional, at most ' + C.rules.noteMax + ' characters).',
-      'Document links are sharing links from SharePoint or OneDrive. Tapping one opens the memo or slides in Word or PowerPoint; Microsoft 365 decides who may open it, the app only keeps the link. In the demo the links are made up and show an explanation. Managers see "Coming up, still being prepared" on the Radar: papers for ExCo and the Board that are not released yet. A warning shows when a paper is not released and its first pre-read is due within ' + C.rules.stageWarnDays + ' days.',
+      'Document links are sharing links from SharePoint or OneDrive. Tapping one opens the memo or slides in Word or PowerPoint; Microsoft 365 decides who may open it, the app only keeps the link. In the demo the links are made up; tapping one shows the made-up document. The chat can read the documents the user may open (in the demo, the made-up texts sent with each question) and compare versions. My notes: each person can save private notes and pictures on a booking, optionally about one document; only they see them (at work: in their own OneDrive). Managers see "Coming up, still being prepared" on the Radar: papers for ExCo and the Board that are not released yet. A warning shows when a paper is not released and its first pre-read is due within ' + C.rules.stageWarnDays + ' days.',
       'Committees: ' + C.committees.map(function (c) {
         var how = c.cadence ? (c.cadence.every === 'month' ? 'monthly on the ' + c.cadence.weekday + ' of week ' + c.cadence.week : 'every ' + c.cadence.weekday) : 'on set dates';
         return c.name + ' (' + c.short + ') meets ' + how + ', pre-read due ' + c.leadDays + ' days before';
@@ -1103,6 +1206,12 @@ var Core = (function () {
         ' | stage ' + stageInfo(Core.stageOf(b, C)).label + ((b.docs || []).length ? ' | documents: ' + b.docs.map(function (d) { return d.label + (d.committee ? ' (for ' + Core.committee(C, d.committee).short + ')' : ''); }).join(', ') : '') + ' | ' + (p ? p.status + ': ' + p.message : 'no plan') + (steps ? ' | steps: ' + steps : '') + (b.note ? ' | note: ' + b.note : '');
     });
     var all = visible().length;
+    var texts = [];
+    visible().forEach(function (b) { (b.docs || []).forEach(function (d) { var t = (C.demoDocTexts || {})[d.url]; if (t) texts.push('- "' + d.label + '" (booking "' + b.title + '"' + (d.committee ? ', for ' + Core.committee(C, d.committee).short : '') + '): ' + t); }); });
+    var myNotes = notesOf(me().id), noteLines = [];
+    Object.keys(myNotes).forEach(function (bid) { var bk = byId(bid); if (!bk) return; myNotes[bid].forEach(function (n) { if (n.text) noteLines.push('- On "' + bk.title + '"' + (n.doc ? ' about ' + n.doc : '') + ' (' + n.at.slice(0, 10) + '): ' + n.text.slice(0, 600)); }); });
+    ctx.push('\nThe documents this user may open (contents):\n' + (texts.join('\n') || '(none)'));
+    ctx.push('\nThis user\'s own private notes:\n' + (noteLines.slice(-20).join('\n') || '(none)'));
     ctx.push('\nThe bookings this user can see (' + (all > list.length ? 'the first ' + list.length + ' of ' + all : list.length) + '):\n' + (list.join('\n') || '(none)'));
     if ((view === 'new' || view === 'edit') && draft) {
       var p = Core.validate(draft, C, bookings, today());
@@ -1114,7 +1223,7 @@ var Core = (function () {
     appName: C.app.name,
     knowledge: chatKnowledge(),
     context: chatContext,
-    suggestions: ['Which bookings are too late, and why?', 'What is coming to the Board that is not released yet?', 'What does "tight" mean?', 'When is the next pre-read due?', 'How do I put the app on my phone?']
+    suggestions: ['What changed between v1 and v2 of the FX policy?', 'Which bookings are too late, and why?', 'What is coming to the Board that is not released yet?', 'What have I noted?']
   });
 
   render();
