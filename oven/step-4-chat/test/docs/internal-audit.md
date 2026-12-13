@@ -26,11 +26,14 @@ spreadsheet log with a separate report on top: same data, new view.
 
 | Data | Source | Kept where |
 |---|---|---|
-| Bookings: title, owner, how far it goes, ready date, needed-by date, note | Entered by users | A shared cloud store for everyone with the app's QR code (demo); otherwise in the browser on each device |
+| Bookings: title, owner, how far it goes, ready date, needed-by date, stage in the team, document links (name, committee, address), note | Entered by users | A shared cloud store for everyone with the app's QR code (demo); otherwise in the browser on each device |
 | Committees, cadence, pre-read deadlines, breaks | Configuration in the app | In the app file, under version control |
 | Users and roles | Configuration in the app | In the app file (demo); at work from the organisation's permissions |
 
 No personal data beyond names of paper owners. No customer data.
+
+Documents are not stored in the app. A document link is the address of a file in SharePoint or
+OneDrive; opening it is checked by Microsoft 365 against the file's own permissions.
 
 Questions to the help chat (Ask) are sent to an AI service together with a short description of
 the screen and the bookings the user can see (a case handler only their own), so it can answer
@@ -64,6 +67,10 @@ on their own.
 | Route must be one of the defined committee paths | Stops saving |
 | Dates must be real dates; needed-by not before ready | Stops saving |
 | Ready date at most 30 days in the past; needed-by at most about 18 months ahead | Stops saving |
+| Stage must be one of Draft, Team sign-off, Released | Stops saving |
+| Document links: at most 6, each with a name (up to 60 characters) and an https:// address (up to 400 characters), for a committee on the paper's path | Stops saving |
+| One booking at most 2,800 characters in total | Stops saving |
+| Not released, and the first pre-read is due within 3 days | Warning |
 | Duplicate title | Warning |
 | The plan is tight or too late | Warning, with the reason |
 | Names of real organisations | Refused in every field and in the chat |
@@ -110,3 +117,5 @@ after.
 - Meeting days come from the cadence. Extra or cancelled meetings must be added to the
   configuration.
 - The app plans in calendar days, not working days.
+- The app does not check that a document link points to the right file or version, or that the
+  readers have access to it. The owner of the booking is responsible for the link.

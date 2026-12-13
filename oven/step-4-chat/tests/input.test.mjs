@@ -67,3 +67,47 @@ test('the sample bookings are all valid input', () => {
     assert.equal(r.ok, true, `${b.title}: ${JSON.stringify(r.errors)}`);
   }
 });
+
+const link = (over = {}) => ({ label: 'Memo v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/memo-v1.docx', ...over });
+
+test('a booking with a stage and document links is accepted', () => {
+  const r = check(good({ stage: 'signoff', docs: [link(), link({ label: 'Memo v2', committee: '' })] }));
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+});
+
+test('the stage must be one of the stages', () => {
+  assert.deepEqual(fields(check(good({ stage: 'sent-to-the-moon' }))), ['stage']);
+});
+
+test('a document link must be a web link that starts with https://', () => {
+  for (const url of ['', 'http://utopia.sharepoint.example/memo.docx', 'javascript:alert(1)', 'memo.docx', 'https://no-dot/memo']) {
+    assert.ok(fields(check(good({ docs: [link({ url })] }))).includes('docs'), url);
+  }
+});
+
+test('a document link needs a name of sensible length', () => {
+  assert.ok(fields(check(good({ docs: [link({ label: ' ' })] }))).includes('docs'));
+  assert.ok(fields(check(good({ docs: [link({ label: 'x'.repeat(CONFIG.rules.docLabelMax + 1) })] }))).includes('docs'));
+});
+
+test('a document link can only name a committee on the paper\'s path', () => {
+  assert.ok(fields(check(good({ route: 'fdc', docs: [link({ committee: 'board' })] }))).includes('docs'));
+});
+
+test('too many links, or too much text in one booking, are refused', () => {
+  const many = Array.from({ length: CONFIG.rules.docsMax + 1 }, (_, i) => link({ label: 'Memo v' + i }));
+  assert.ok(fields(check(good({ docs: many }))).includes('docs'));
+  const url = 'https://utopia.sharepoint.example/' + 'x'.repeat(CONFIG.rules.docUrlMax - 34);
+  assert.equal(url.length, CONFIG.rules.docUrlMax);
+  const long = Array.from({ length: CONFIG.rules.docsMax }, (_, i) => link({ label: 'Memo v' + i, url }));
+  const big = good({ note: 'x'.repeat(CONFIG.rules.noteMax), docs: long });
+  assert.ok(JSON.stringify(big).length > CONFIG.rules.recordMax);
+  assert.ok(fields(check(big)).includes('docs'));
+});
+
+test('every sample booking is valid, with its stage and links', () => {
+  for (const b of CONFIG.sampleBookings) {
+    assert.ok(CONFIG.stages.some((s) => s.id === Core.stageOf(b, CONFIG)), b.id);
+    assert.equal(Core.validate(b, CONFIG, [], TODAY).errors.filter((e) => e.field === 'docs' || e.field === 'stage').length, 0, b.id);
+  }
+});

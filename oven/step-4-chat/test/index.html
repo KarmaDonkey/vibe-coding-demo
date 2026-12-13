@@ -49,8 +49,22 @@ var CONFIG = {
     titleMax: 120,
     maxDaysInPast: 30,    // "ready from" may be at most this many days ago
     maxDaysAhead: 550,    // "needed by" may be at most this many days ahead (about 18 months)
-    noteMax: 500
+    noteMax: 500,
+    docsMax: 6,           // document links per booking (one per version is the idea)
+    docLabelMax: 60,
+    docUrlMax: 400,
+    recordMax: 2800,      // characters for one whole booking (the shared list keeps each under 3000)
+    stageWarnDays: 3      // warn when a paper is not released and the first pre-read is due within this many days
   },
+
+  // Where the paper is before it goes to the committee (the team's own sign-off).
+  // Missing stage = the first one. Links: SharePoint or OneDrive sharing links; Microsoft 365 decides who may open them.
+  stages: [
+    { id: 'draft', label: 'Draft', hint: 'Being written' },
+    { id: 'signoff', label: 'Team sign-off', hint: 'Reviewed and signed off in the team' },
+    { id: 'released', label: 'Released', hint: 'Sent to the committee' }
+  ],
+  demoLinkHost: 'utopia.sharepoint.example',   // made-up links in the sample data open a short explanation instead
 
   // The committee path: our committee first, then the levels above, up to the Board.
   // Default cadence (used when the workshop gives none):
@@ -105,24 +119,25 @@ var CONFIG = {
   },
 
   sampleBookings: [
-    { id: 's1', title: 'Liquidity stress test: Q4 results', owner: 'Ada Lind', route: 'board', readyFrom: '2027-01-11', neededBy: '2027-02-28', note: 'Includes the new outflow scenario for digital deposits.' },
-    { id: 's2', title: 'Updated FX hedging policy', owner: 'Ada Lind', route: 'exco', readyFrom: '2027-01-15', neededBy: '2027-02-05', note: '' },
-    { id: 's3', title: 'Capital plan 2027-2029', owner: 'Dev Raman', route: 'board', readyFrom: '2027-01-18', neededBy: '2027-03-19', note: 'Board approval needed before the Utopian regulator deadline.' },
-    { id: 's4', title: 'Interest rate risk limits: annual review', owner: 'Chloé Martin', route: 'board', readyFrom: '2027-02-15', neededBy: '2027-04-30', note: '' },
-    { id: 's5', title: 'Cost allocation model change', owner: 'Ben Okafor', route: 'gfc', readyFrom: '2027-01-11', neededBy: '2027-01-26', note: '' },
-    { id: 's6', title: 'Register of end-user tools: annual review', owner: 'Ben Okafor', route: 'fdc', readyFrom: '2027-01-04', neededBy: '2027-01-31', note: 'Every spreadsheet tool and app in the department, with an owner.' },
-    { id: 's7', title: 'Recovery plan update', owner: 'Chloé Martin', route: 'board', readyFrom: '2027-03-01', neededBy: '2027-03-19', note: 'The Board must see it in March.' },
-    { id: 's8', title: 'Funding plan H1 2027', owner: 'Ada Lind', route: 'exco', readyFrom: '2027-01-04', neededBy: '2027-01-20', note: '' },
-    { id: 's9', title: 'Model validation: deposit pricing', owner: 'Chloé Martin', route: 'gfc', readyFrom: '2027-01-20', neededBy: '2027-02-12', note: '' },
-    { id: 's10', title: 'Climate risk scenario pilot', owner: 'Chloé Martin', route: 'exco', readyFrom: '2027-03-15', neededBy: '2027-05-31', note: 'Pilot with three made-up scenarios.' },
-    { id: 's11', title: 'Dividend forecast: new method', owner: 'Ben Okafor', route: 'board', readyFrom: '2027-02-01', neededBy: '2027-04-23', note: '' },
-    { id: 's12', title: 'Audit finding 2026-07: action status', owner: 'Ben Okafor', route: 'gfc', readyFrom: '2027-01-25', neededBy: '2027-02-02', note: 'Internal audit asked for a status before February.' }
+    { id: 's1', title: 'Liquidity stress test: Q4 results', owner: 'Ada Lind', route: 'board', readyFrom: '2027-01-11', neededBy: '2027-02-28', note: 'Includes the new outflow scenario for digital deposits.', stage: 'signoff', docs: [{ label: 'Stress test memo v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/stress-test-v1.docx' }, { label: 'Stress test slides v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/stress-test-v1.pptx' }] },
+    { id: 's2', title: 'Updated FX hedging policy', owner: 'Ada Lind', route: 'exco', readyFrom: '2027-01-15', neededBy: '2027-02-05', note: '', stage: 'released', docs: [{ label: 'FX hedging policy v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/fx-policy-v1.docx' }, { label: 'FX hedging policy v2 (after FDC)', committee: 'gfc', url: 'https://utopia.sharepoint.example/sites/finance/fx-policy-v2.docx' }] },
+    { id: 's3', title: 'Capital plan 2027-2029', owner: 'Dev Raman', route: 'board', readyFrom: '2027-01-18', neededBy: '2027-03-19', note: 'Board approval needed before the Utopian regulator deadline.', stage: 'draft', docs: [{ label: 'Capital plan draft', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/capital-plan-draft.docx' }] },
+    { id: 's4', title: 'Interest rate risk limits: annual review', owner: 'Chloé Martin', route: 'board', readyFrom: '2027-02-15', neededBy: '2027-04-30', note: '', stage: 'draft' },
+    { id: 's5', title: 'Cost allocation model change', owner: 'Ben Okafor', route: 'gfc', readyFrom: '2027-01-11', neededBy: '2027-01-26', note: '', stage: 'released', docs: [{ label: 'Cost allocation memo v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/cost-allocation-v1.docx' }] },
+    { id: 's6', title: 'Register of end-user tools: annual review', owner: 'Ben Okafor', route: 'fdc', readyFrom: '2027-01-04', neededBy: '2027-01-31', note: 'Every spreadsheet tool and app in the department, with an owner.', stage: 'released' },
+    { id: 's7', title: 'Recovery plan update', owner: 'Chloé Martin', route: 'board', readyFrom: '2027-03-01', neededBy: '2027-03-19', note: 'The Board must see it in March.', stage: 'draft' },
+    { id: 's8', title: 'Funding plan H1 2027', owner: 'Ada Lind', route: 'exco', readyFrom: '2027-01-04', neededBy: '2027-01-20', note: '', stage: 'signoff' },
+    { id: 's9', title: 'Model validation: deposit pricing', owner: 'Chloé Martin', route: 'gfc', readyFrom: '2027-01-20', neededBy: '2027-02-12', note: '', stage: 'signoff', docs: [{ label: 'Validation report v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/deposit-pricing-v1.pdf' }] },
+    { id: 's10', title: 'Climate risk scenario pilot', owner: 'Chloé Martin', route: 'exco', readyFrom: '2027-03-15', neededBy: '2027-05-31', note: 'Pilot with three made-up scenarios.', stage: 'draft' },
+    { id: 's11', title: 'Dividend forecast: new method', owner: 'Ben Okafor', route: 'board', readyFrom: '2027-02-01', neededBy: '2027-04-23', note: '', stage: 'draft' },
+    { id: 's12', title: 'Audit finding 2026-07: action status', owner: 'Ben Okafor', route: 'gfc', readyFrom: '2027-01-25', neededBy: '2027-02-02', note: 'Internal audit asked for a status before February.', stage: 'released' }
   ]
 };
 </script>
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.7-test.1', date: '2026-12-13', notes: ['Document links: add the sharing link to each version of the memo or slides, marked with the committee it went to, and open it with one tap.', 'Stage marker: Draft, Team sign-off or Released, with a warning when the pre-read is close and the paper is not released.', 'Managers see what is coming to ExCo and the Board while it is still being prepared.'] },
   { version: '1.6', date: '2026-12-13', notes: ['The Ask chat uses a stronger AI model: better at reading screenshots and at questions about the bookings.', 'It copes with large input: long conversations and big screenshots no longer stop it.'] },
   { version: '1.6-test.2', date: '2026-12-13', notes: ['The Ask chat copes with large input: long conversations and big screenshots no longer stop it.'] },
   { version: '1.6-test.1', date: '2026-12-13', notes: ['The Ask chat uses a stronger AI model: better at reading screenshots and at questions about the bookings.'] },
@@ -258,6 +273,22 @@ var Core = (function () {
     };
   }
 
+  // The stage before the committee (draft, team sign-off, released). Missing = the first stage.
+  function stageOf(b, cfg) {
+    var ids = (cfg.stages || []).map(function (x) { return x.id; });
+    return ids.indexOf(b.stage) >= 0 ? b.stage : ids[0];
+  }
+
+  // Papers on their way to the given committees that are not released yet: what is coming.
+  function incoming(bookings, cfg, today, committees) {
+    var last = (cfg.stages || []).length ? cfg.stages[cfg.stages.length - 1].id : null;
+    return bookings.filter(function (b) { return stageOf(b, cfg) !== last; }).map(function (b) {
+      var p = plan(b, cfg, today);
+      var step = p && p.steps.filter(function (s) { return committees.indexOf(s.committee) >= 0 && s.meeting; })[0];
+      return step ? { booking: b, plan: p, step: step, stage: stageOf(b, cfg) } : null;
+    }).filter(Boolean).sort(function (a, b) { return a.step.meeting < b.step.meeting ? -1 : 1; });
+  }
+
   // Is the input reasonable? Errors stop saving; warnings are shown but allowed.
   function validate(b, cfg, others, today) {
     var R = cfg.rules, errors = [], warnings = [];
@@ -276,12 +307,33 @@ var Core = (function () {
       errors.push({ field: 'readyFrom', message: 'The ready date is more than ' + R.maxDaysInPast + ' days ago. Use today or a later date.' });
     if (isDate(b.neededBy) && daysBetween(today, b.neededBy) > R.maxDaysAhead)
       errors.push({ field: 'neededBy', message: 'That is too far ahead (at most ' + Math.round(R.maxDaysAhead / 30) + ' months).' });
+    if (b.stage != null && b.stage !== '' && !(cfg.stages || []).some(function (x) { return x.id === b.stage; }))
+      errors.push({ field: 'stage', message: 'Choose one of the stages.' });
+    var docs = b.docs || [], r0 = route(cfg, b.route);
+    if (!Array.isArray(docs)) errors.push({ field: 'docs', message: 'The document links could not be read.' });
+    else {
+      if (docs.length > R.docsMax) errors.push({ field: 'docs', message: 'At most ' + R.docsMax + ' document links.' });
+      docs.forEach(function (d, i) {
+        var n = 'Link ' + (i + 1) + ': ', label = String(d.label || '').trim(), url = String(d.url || '').trim();
+        if (!label) errors.push({ field: 'docs', message: n + 'give it a name, for example "Memo v2 for GFC".' });
+        else if (label.length > R.docLabelMax) errors.push({ field: 'docs', message: n + 'the name is too long (at most ' + R.docLabelMax + ' characters).' });
+        if (!/^https:\/\/[^\s\/]+\.[^\s\/]+\/\S*$/.test(url)) errors.push({ field: 'docs', message: n + 'paste a sharing link that starts with https://' });
+        else if (url.length > R.docUrlMax) errors.push({ field: 'docs', message: n + 'the link is too long (at most ' + R.docUrlMax + ' characters).' });
+        if (d.committee && r0 && r0.steps.indexOf(d.committee) < 0) errors.push({ field: 'docs', message: n + 'that committee is not on this paper\'s path.' });
+      });
+    }
+    if (JSON.stringify(b).length > R.recordMax) errors.push({ field: 'docs', message: 'This booking holds too much text. Shorten the note or remove a link.' });
     if (title && (others || []).some(function (o) { return o.id !== b.id && String(o.title).trim().toLowerCase() === title.toLowerCase(); }))
       warnings.push({ field: 'title', message: 'Another booking already has this title.' });
     if (!errors.length) {
       var p = plan(b, cfg, today);
       if (p && p.status === 'late') warnings.push({ field: 'neededBy', message: p.message });
       if (p && p.status === 'tight') warnings.push({ field: 'neededBy', message: 'Tight: only ' + p.slackDays + ' days to spare at the final committee.' });
+      var st = stageOf(b, cfg), lastStage = (cfg.stages || []).length ? cfg.stages[cfg.stages.length - 1] : null;
+      if (p && lastStage && st !== lastStage.id && p.steps[0].deadline) {
+        var left = daysBetween(today, p.steps[0].deadline);
+        if (left >= 0 && left <= R.stageWarnDays) warnings.push({ field: 'stage', message: 'Not released yet, and the pre-read to ' + p.steps[0].short + ' is due in ' + left + (left === 1 ? ' day.' : ' days.') });
+      }
     }
     return { errors: errors, warnings: warnings, ok: errors.length === 0 };
   }
@@ -354,7 +406,7 @@ var Core = (function () {
     visibleTo: visibleTo, attention: attention, reviseFor: reviseFor, selfCheck: selfCheck,
     isDate: isDate, addDays: addDays, daysBetween: daysBetween,
     meetingsBetween: meetingsBetween, committee: committee, route: route, forward: forward, backward: backward,
-    plan: plan, validate: validate, checkPlan: checkPlan, summary: summary
+    plan: plan, validate: validate, checkPlan: checkPlan, summary: summary, stageOf: stageOf, incoming: incoming
   };
 })();
 </script>
@@ -434,6 +486,21 @@ var Core = (function () {
   .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   .chip.on-track { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, transparent); }
   .chip.tight { color: var(--tight); background: color-mix(in srgb, var(--tight) 14%, transparent); }
+  .chip.stage { color: var(--muted, #667); background: rgba(127,127,127,.14); }
+  .chip.stage::before { border-radius: 2px; }
+  .chip.stage.signoff { color: #6b4fd8; background: rgba(107,79,216,.13); }
+  .chip.stage.released { color: #1f7a8c; background: rgba(31,122,140,.13); }
+  .stages { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .stages span { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(127,127,127,.3); color: var(--muted, #667); }
+  .stages span.on { border-color: currentColor; color: #6b4fd8; font-weight: 700; }
+  .stages span.done { color: #1f7a8c; }
+  .stages span.on.last { color: #1f7a8c; }
+  .doclinks { list-style: none; padding: 0; margin: 6px 0 12px; }
+  .doclinks li { padding: 6px 0; border-top: 1px solid rgba(127,127,127,.18); }
+  .doclinks a { font-weight: 600; word-break: break-word; }
+  .docrow { display: grid; grid-template-columns: 1fr 110px; gap: 6px; padding: 8px; margin-bottom: 8px; border: 1px solid rgba(127,127,127,.25); border-radius: 10px; }
+  .docrow input[name=url] { grid-column: 1 / -1; }
+  .docrow button { grid-column: 1 / -1; justify-self: start; }
   .chip.late { color: var(--late); background: color-mix(in srgb, var(--late) 13%, transparent); }
   .btn { border: 0; border-radius: 999px; padding: 9px 16px; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
   .btn.quiet { background: var(--accent-soft); color: var(--accent); }
@@ -609,6 +676,20 @@ var Core = (function () {
   function fmtShort(s) { if (!s) return '–'; var p = s.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1]; }
   var STATUS = { 'on-track': 'On track', tight: 'Tight', late: 'Too late' };
   function chip(st) { return '<span class="chip ' + st + '">' + STATUS[st] + '</span>'; }
+  function stageInfo(id) { return (C.stages || []).filter(function (x) { return x.id === id; })[0] || { id: id, label: id }; }
+  function stageChip(b) { var st = Core.stageOf(b, C); return '<span class="chip stage ' + esc(st) + '" title="' + esc(stageInfo(st).hint || '') + '">' + esc(stageInfo(st).label) + '</span>'; }
+  function stagesHtml(b) {
+    var st = Core.stageOf(b, C), at = (C.stages || []).map(function (x) { return x.id; }).indexOf(st);
+    return '<div class="stages" aria-label="Stage">' + (C.stages || []).map(function (x, i) { return '<span class="' + (i < at ? 'done' : i === at ? 'on' + (i === C.stages.length - 1 ? ' last' : '') : '') + '">' + (i < at ? '✓ ' : '') + esc(x.label) + '</span>'; }).join('<span aria-hidden="true" style="border:0;padding:3px 0">→</span>') + '</div>';
+  }
+  function docsHtml(b) {
+    var d = b.docs || [];
+    if (!d.length) return '<p class="small muted">No document links yet. Add the sharing link to each version with Edit.</p>';
+    return '<ul class="doclinks">' + d.map(function (x) {
+      var c = x.committee ? Core.committee(C, x.committee) : null;
+      return '<li><a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer" data-doclink>📄 ' + esc(x.label) + '</a>' + (c ? ' <span class="muted small">for ' + esc(c.short) + '</span>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
   function routeHtml(id) {
     var r = Core.route(C, id); if (!r) return '';
     return '<span class="route">' + r.steps.map(function (s) { return '<span>' + esc(Core.committee(C, s).short) + '</span>'; }).join('→') + '</span>';
@@ -649,13 +730,23 @@ var Core = (function () {
       '<button class="kpi ok" data-filter="on-track"><b>' + s.counts['on-track'] + '</b>On track</button>' +
       '<button class="kpi tight" data-filter="tight"><b>' + s.counts.tight + '</b>Tight</button>' +
       '<button class="kpi late" data-filter="late"><b>' + s.counts.late + '</b>Too late</button></div>' +
-      roleCard() +
+      roleCard() + incomingCard() +
       '<div class="card"><h2>Timeline</h2>' + renderTimeline() +
       '<div class="legend small">' + chip('on-track') + chip('tight') + chip('late') + '<span class="muted">Tap a dot to see the booking. Grey ticks are meetings.</span></div></div>' +
       '<div class="card"><h2>Next up at the Executive Committee and the Board</h2>' +
       (top.length ? '<div class="list">' + top.map(upcomingItem).join('') + '</div>' : '<p class="muted">Nothing booked yet.</p>') + '</div>' +
       '<button class="card only-phone" data-action="computer" style="width:100%;text-align:left;cursor:pointer">💻 <b>Use it on your computer too</b><br><span class="muted small">Send yourself a link and open it at home.</span></button>' +
       '<p class="sandbox-note">' + esc(C.app.bank) + ' is made up. All committees, people and bookings are invented.</p>';
+  }
+  // Coming up at ExCo and the Board, still being prepared in the team: the manager's preview.
+  function incomingCard() {
+    if (!isManager()) return '';
+    var list = Core.incoming(visible(), C, today(), ['exco', 'board']).slice(0, 6);
+    return '<div class="card"><h2>Coming up, still being prepared</h2><p class="small muted" style="margin:0 0 8px">Papers for the Executive Committee and the Board that are not released yet.</p>' +
+      (list.length ? '<div class="list">' + list.map(function (x) {
+        var p = x.step.meeting.split('-');
+        return '<button class="item" data-open="' + esc(x.booking.id) + '"><div class="date"><b>' + Number(p[2]) + '</b><span>' + MONTHS[Number(p[1]) - 1] + '</span></div><div class="what"><b>' + esc(x.booking.title) + '</b><span class="muted small">' + esc(x.step.short) + ' · ' + esc(x.booking.owner) + ((x.booking.docs || []).length ? ' · 📄 ' + x.booking.docs.length : '') + '</span></div>' + stageChip(x.booking) + '</button>';
+      }).join('') + '</div>' : '<p class="muted">Everything on its way up is released.</p>') + '</div>';
   }
   function roleCard() {
     var t = today();
@@ -727,12 +818,12 @@ var Core = (function () {
     if (!rows.length) return h + '<p class="muted">No bookings match.</p>';
     if (Kit.device() === 'phone') {
       h += '<div class="list">' + rows.map(function (r) {
-        return '<button class="item" data-open="' + esc(r.b.id) + '"><div class="what"><b>' + esc(r.b.title) + '</b><span class="muted small">' + esc(r.b.owner) + ' · ' + fmtShort(r.p.finalMeeting) + '</span><div style="margin-top:4px">' + routeHtml(r.b.route) + '</div></div>' + chip(r.p.status) + '</button>';
+        return '<button class="item" data-open="' + esc(r.b.id) + '"><div class="what"><b>' + esc(r.b.title) + '</b><span class="muted small">' + esc(r.b.owner) + ' · ' + fmtShort(r.p.finalMeeting) + '</span><div style="margin-top:4px">' + routeHtml(r.b.route) + ' ' + stageChip(r.b) + ((r.b.docs || []).length ? ' <span class="small muted">📄 ' + r.b.docs.length + '</span>' : '') + '</div></div>' + chip(r.p.status) + '</button>';
       }).join('') + '</div>';
     } else {
-      h += '<table class="grid"><thead><tr><th>Booking</th><th>Owner</th><th>Path</th><th>Final meeting</th><th>Needed by</th><th>Status</th></tr></thead><tbody>' +
+      h += '<table class="grid"><thead><tr><th>Booking</th><th>Owner</th><th>Path</th><th>Stage</th><th>Final meeting</th><th>Needed by</th><th>Status</th></tr></thead><tbody>' +
         rows.map(function (r) {
-          return '<tr class="click" data-open="' + esc(r.b.id) + '"><td><b>' + esc(r.b.title) + '</b></td><td>' + esc(r.b.owner) + '</td><td>' + routeHtml(r.b.route) + '</td><td>' + fmt(r.p.finalMeeting) + '</td><td>' + fmt(r.b.neededBy) + '</td><td>' + chip(r.p.status) + '</td></tr>';
+          return '<tr class="click" data-open="' + esc(r.b.id) + '"><td><b>' + esc(r.b.title) + '</b></td><td>' + esc(r.b.owner) + '</td><td>' + routeHtml(r.b.route) + '</td><td>' + stageChip(r.b) + ((r.b.docs || []).length ? ' <span class="small muted">📄 ' + r.b.docs.length + '</span>' : '') + '</td><td>' + fmt(r.p.finalMeeting) + '</td><td>' + fmt(r.b.neededBy) + '</td><td>' + chip(r.p.status) + '</td></tr>';
         }).join('') + '</tbody></table>';
     }
     return h;
@@ -743,25 +834,34 @@ var Core = (function () {
     var p = planOf(b);
     var el = Kit.sheet(
       '<h2>' + esc(b.title) + '</h2><p class="muted small" style="margin:0 0 8px">' + esc(b.owner) + ' · ' + esc(Core.route(C, b.route).label) + '</p>' +
-      '<p>' + chip(p.status) + ' ' + esc(p.message) + '</p>' +
+      '<p>' + chip(p.status) + ' ' + esc(p.message) + '</p>' + stagesHtml(b) +
       '<table class="steps"><thead><tr><th>Committee</th><th>Pre-read due</th><th>Meeting</th><th>Latest that works</th></tr></thead><tbody>' +
       p.steps.map(function (s, i) {
         return '<tr' + (p.breakAt === i ? ' class="bad"' : '') + '><td>' + esc(s.short) + '</td><td>' + fmtShort(s.deadline) + '</td><td>' + fmtShort(s.meeting) + '</td><td>' + fmtShort(s.latestMeeting) + '</td></tr>';
       }).join('') + '</tbody></table>' +
       '<p class="small muted">Ready from ' + fmt(b.readyFrom) + ' · needed by ' + fmt(b.neededBy) + (p.latestSubmit ? ' · last day to send it to ' + esc(p.steps[0].short) + ': ' + fmt(p.latestSubmit) : '') + '</p>' +
       (b.note ? '<p>' + esc(b.note) + '</p>' : '') +
+      '<h3 style="margin:12px 0 0;font-size:15px">Documents, version by version</h3>' + docsHtml(b) +
       '<div class="kit-row"><button data-edit="' + esc(b.id) + '">Edit</button><button class="kit-quiet" data-delete="' + esc(b.id) + '">Delete</button><button class="kit-quiet" data-kit="close">Close</button></div>');
     el.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-doclink]');
+      if (a && a.hostname === C.demoLinkHost) { e.preventDefault(); demoLink(a.textContent.replace('📄 ', '')); return; }
       var t = e.target.closest('[data-edit],[data-delete]'); if (!t) return;
       if (t.dataset.edit) { Kit.closeSheet(); go('edit', t.dataset.edit); }
       else if (confirm('Delete "' + b.title + '"?')) { store.remove(b.id); bookings = store.items(); Kit.closeSheet(); render(); }
     });
   }
 
+  function demoLink(label) {
+    Kit.sheet('<h2>📄 ' + esc(label) + '</h2><p>This is a made-up link in the demo. In the real app, this is the sharing link from SharePoint or OneDrive.</p>' +
+      '<p>Tapping it opens the memo or slides in Word or PowerPoint, on the phone or the computer. Microsoft 365 checks who you are and whether you may see the file. The app only keeps the link.</p>' +
+      '<div class="kit-row"><button data-kit="close">OK</button></div>');
+  }
+
   // ---------- New / edit ----------
   var draft = null;
   function blankDraft() {
-    return { id: null, title: '', owner: isManager() ? '' : me().name, route: 'fdc', readyFrom: today(), neededBy: Core.addDays(today(), 56), note: '' };
+    return { id: null, title: '', owner: isManager() ? '' : me().name, route: 'fdc', readyFrom: today(), neededBy: Core.addDays(today(), 56), note: '', stage: C.stages[0].id, docs: [] };
   }
   function feedback() {
     var v = Core.validate(draft, C, bookings, today());
@@ -777,11 +877,12 @@ var Core = (function () {
     return p ? '<div class="card preview"><b>Plan</b> ' + chip(p.status) + '<p style="margin:6px 0">' + esc(p.message) + '</p><div class="small muted">' +
       p.steps.map(function (s) { return esc(s.short) + ': pre-read due ' + fmtShort(s.deadline) + ', meeting ' + fmtShort(s.meeting); }).join('<br>') + '</div></div>' : '';
   }
-  var FIELDS = ['title', 'owner', 'route', 'readyFrom', 'neededBy', 'note'];
+  var FIELDS = ['title', 'owner', 'route', 'readyFrom', 'neededBy', 'note', 'stage'];
+  var ALL_MSG = FIELDS.concat(['docs']);
   // Update the messages and the plan while the user types, without redrawing the form.
   function updateFeedback(touchedOnly) {
     var fb = feedback();
-    FIELDS.forEach(function (f) {
+    ALL_MSG.forEach(function (f) {
       var box = document.getElementById('m-' + f); if (!box) return;
       var show = !touchedOnly || !!touched[f];
       box.innerHTML = show ? msgsHtml(fb.v, f) : '';
@@ -794,9 +895,11 @@ var Core = (function () {
   function renderForm() {
     if (!draft || draft._for !== (param || 'new')) {
       draft = param && byId(param) ? Object.assign({}, byId(param)) : blankDraft();
+      draft.docs = (draft.docs || []).map(function (d) { return Object.assign({}, d); });
+      draft.stage = Core.stageOf(draft, C);
       draft._for = param || 'new';
       touched = {};
-      if (draft.id) FIELDS.forEach(function (f) { touched[f] = true; });
+      if (draft.id) ALL_MSG.forEach(function (f) { touched[f] = true; });
     }
     function field(f, label, input) { return '<div class="field"><label for="f-' + f + '">' + label + '</label>' + input + '<div id="m-' + f + '"></div></div>'; }
     setTimeout(function () { updateFeedback(true); }, 0);
@@ -810,20 +913,44 @@ var Core = (function () {
       field('readyFrom', 'Paper ready from', '<input id="f-readyFrom" type="date" name="readyFrom" value="' + esc(draft.readyFrom) + '">') +
       field('neededBy', 'Decision needed by', '<input id="f-neededBy" type="date" name="neededBy" value="' + esc(draft.neededBy) + '">') +
       '</div>' +
+      field('stage', 'Stage in the team', '<select id="f-stage" name="stage">' + C.stages.map(function (x) { return '<option value="' + x.id + '"' + (draft.stage === x.id ? ' selected' : '') + '>' + esc(x.label) + ' – ' + esc(x.hint) + '</option>'; }).join('') + '</select>') +
+      '<div class="field"><label>Document links <span class="muted small">(sharing links from SharePoint or OneDrive, one per version)</span></label><div id="docRows">' + docRowsHtml() + '</div>' +
+      '<button type="button" class="btn quiet" data-action="add-doc"' + (draft.docs.length >= C.rules.docsMax ? ' disabled' : '') + '>＋ Add a document link</button><div id="m-docs"></div></div>' +
       field('note', 'Note <span class="muted small">(optional)</span>', '<textarea id="f-note" name="note" rows="3">' + esc(draft.note) + '</textarea>') +
       '<div id="planPreview"></div>' +
       '<div class="row"><button class="btn" id="saveBtn" type="submit">' + (draft.id ? 'Save changes' : 'Save booking') + '</button><button class="btn quiet" type="button" data-go="bookings">Cancel</button></div>' +
       '</form>';
   }
+  function docRowsHtml() {
+    var r = Core.route(C, draft.route), steps = r ? r.steps : [];
+    return draft.docs.map(function (d, i) {
+      return '<div class="docrow" data-docrow="' + i + '">' +
+        '<input name="label" aria-label="Name of link ' + (i + 1) + '" maxlength="' + (C.rules.docLabelMax + 10) + '" placeholder="e.g. Memo v2 for GFC" value="' + esc(d.label || '') + '">' +
+        '<select name="committee" aria-label="For which committee"><option value="">Any</option>' + steps.map(function (id) { var c = Core.committee(C, id); return '<option value="' + id + '"' + (d.committee === id ? ' selected' : '') + '>' + esc(c.short) + '</option>'; }).join('') + '</select>' +
+        '<input name="url" type="url" inputmode="url" aria-label="Sharing link ' + (i + 1) + '" placeholder="https://… (paste the sharing link)" value="' + esc(d.url || '') + '">' +
+        '<button type="button" class="btn quiet" data-action="remove-doc" data-i="' + i + '">Remove</button></div>';
+    }).join('');
+  }
+  function redrawDocs() {
+    var r = Core.route(C, draft.route);
+    draft.docs.forEach(function (d) { if (d.committee && (!r || r.steps.indexOf(d.committee) < 0)) d.committee = ''; });
+    var box = document.getElementById('docRows'); if (box) box.innerHTML = docRowsHtml();
+    var add = document.querySelector('[data-action=add-doc]'); if (add) add.disabled = draft.docs.length >= C.rules.docsMax;
+    touched.docs = true; updateFeedback(true);
+  }
   function readForm() {
     var f = document.getElementById('bookingForm'); if (!f) return;
     FIELDS.forEach(function (k) { draft[k] = f.elements[k].value; });
+    draft.docs = Array.prototype.map.call(f.querySelectorAll('.docrow'), function (row) {
+      return { label: row.querySelector('[name=label]').value, committee: row.querySelector('[name=committee]').value, url: row.querySelector('[name=url]').value.trim() };
+    });
   }
   function submitForm() {
     readForm();
     var v = Core.validate(draft, C, bookings, today());
-    if (!v.ok) { FIELDS.forEach(function (f) { touched[f] = true; }); updateFeedback(true); return; }
-    var b = { id: draft.id || ('b' + Date.now().toString(36)), title: draft.title.trim(), owner: draft.owner.trim(), route: draft.route, readyFrom: draft.readyFrom, neededBy: draft.neededBy, note: draft.note.trim() };
+    if (!v.ok) { ALL_MSG.forEach(function (f) { touched[f] = true; }); updateFeedback(true); return; }
+    var b = { id: draft.id || ('b' + Date.now().toString(36)), title: draft.title.trim(), owner: draft.owner.trim(), route: draft.route, readyFrom: draft.readyFrom, neededBy: draft.neededBy, note: draft.note.trim(),
+      stage: draft.stage, docs: draft.docs.map(function (d) { return { label: d.label.trim(), committee: d.committee || '', url: d.url.trim() }; }) };
     if (!store.put(b)) return;
     bookings = store.items();
     var p = planOf(b);
@@ -917,6 +1044,8 @@ var Core = (function () {
     else if (t.dataset.action === 'computer') Kit.showComputerLink();
     else if (t.dataset.action === 'switch-user') switchUser();
     else if (t.dataset.action === 'install') Kit.showInstallGuide();
+    else if (t.dataset.action === 'add-doc') { readForm(); if (draft.docs.length < C.rules.docsMax) draft.docs.push({ label: '', committee: '', url: '' }); redrawDocs(); var rows = document.querySelectorAll('.docrow'); if (rows.length) rows[rows.length - 1].querySelector('input').focus(); }
+    else if (t.dataset.action === 'remove-doc') { readForm(); draft.docs.splice(Number(t.dataset.i), 1); redrawDocs(); }
     else if (t.dataset.action === 'reset' && confirm(store.shared ? 'This puts the shared list back to the sample bookings, for everyone. Continue?' : 'Remove your changes and start again with the sample bookings?')) {
       store.reset(); bookings = store.items(); go('radar');
     }
@@ -927,7 +1056,11 @@ var Core = (function () {
   document.addEventListener('change', function (e) {
     if (e.target.id === 'fs') { filter.status = e.target.value; render(); }
     else if (e.target.id === 'fc') { filter.committee = e.target.value; render(); }
-    else if (e.target.closest('#bookingForm')) { readForm(); if (e.target.name) touched[e.target.name] = true; updateFeedback(true); }
+    else if (e.target.closest('#bookingForm')) {
+      readForm();
+      if (e.target.closest('.docrow')) touched.docs = true; else if (e.target.name) touched[e.target.name] = true;
+      if (e.target.name === 'route') redrawDocs(); else updateFeedback(true);
+    }
   });
   document.addEventListener('input', function (e) {
     if (e.target.closest && e.target.closest('#bookingForm')) { readForm(); updateFeedback(true); }
@@ -942,7 +1075,8 @@ var Core = (function () {
       'Screens: Radar (counts of on track, tight and too late; a timeline of every step; what is next at the Executive Committee and the Board; managers also see Needs attention, case handlers see their next pre-read deadlines), Bookings (list with search and filters), New booking (form with a live plan), Calendar (each committee\'s meetings and pre-read deadlines), Documents (user manual, welcome guide, system descriptions for internal audit and the risk function, as PDF), About (role, self-check, versions, reset demo data). On a phone the tab bar at the bottom; on a computer the sidebar.',
       'The chat sees the bookings the user can see right now (a case handler only their own), with status, steps and deadlines, and can answer questions about them. ' +
       'Shared list: opened with the QR code from the meeting, everyone sees the same bookings (the overview shows "Live: everyone sees the same bookings"); otherwise bookings stay on this device. Names of real organisations are refused in every field.',
-      'Booking fields: title (' + C.rules.titleMin + '-' + C.rules.titleMax + ' characters), owner, how far it goes, paper ready from (at most ' + C.rules.maxDaysInPast + ' days ago), decision needed by, note (optional, at most ' + C.rules.noteMax + ' characters).',
+      'Booking fields: title (' + C.rules.titleMin + '-' + C.rules.titleMax + ' characters), owner, how far it goes, paper ready from (at most ' + C.rules.maxDaysInPast + ' days ago), decision needed by, stage in the team (' + C.stages.map(function (x) { return x.label + ' = ' + x.hint.toLowerCase(); }).join('; ') + '), document links (up to ' + C.rules.docsMax + ', one per version, each with a name and the committee it is for), note (optional, at most ' + C.rules.noteMax + ' characters).',
+      'Document links are sharing links from SharePoint or OneDrive. Tapping one opens the memo or slides in Word or PowerPoint; Microsoft 365 decides who may open it, the app only keeps the link. In the demo the links are made up and show an explanation. Managers see "Coming up, still being prepared" on the Radar: papers for ExCo and the Board that are not released yet. A warning shows when a paper is not released and its first pre-read is due within ' + C.rules.stageWarnDays + ' days.',
       'Committees: ' + C.committees.map(function (c) {
         var how = c.cadence ? (c.cadence.every === 'month' ? 'monthly on the ' + c.cadence.weekday + ' of week ' + c.cadence.week : 'every ' + c.cadence.weekday) : 'on set dates';
         return c.name + ' (' + c.short + ') meets ' + how + ', pre-read due ' + c.leadDays + ' days before';
@@ -966,7 +1100,7 @@ var Core = (function () {
       var p = planOf(b), r = Core.route(C, b.route);
       var steps = p ? p.steps.map(function (st) { return st.short + ' meeting ' + (st.meeting || 'none in time') + ', pre-read due ' + (st.deadline || '-'); }).join('; ') : '';
       return '- "' + b.title + '" | owner ' + b.owner + ' | ' + (r ? r.label : b.route) + ' | ready ' + b.readyFrom + ' | needed by ' + b.neededBy +
-        ' | ' + (p ? p.status + ': ' + p.message : 'no plan') + (steps ? ' | steps: ' + steps : '') + (b.note ? ' | note: ' + b.note : '');
+        ' | stage ' + stageInfo(Core.stageOf(b, C)).label + ((b.docs || []).length ? ' | documents: ' + b.docs.map(function (d) { return d.label + (d.committee ? ' (for ' + Core.committee(C, d.committee).short + ')' : ''); }).join(', ') : '') + ' | ' + (p ? p.status + ': ' + p.message : 'no plan') + (steps ? ' | steps: ' + steps : '') + (b.note ? ' | note: ' + b.note : '');
     });
     var all = visible().length;
     ctx.push('\nThe bookings this user can see (' + (all > list.length ? 'the first ' + list.length + ' of ' + all : list.length) + '):\n' + (list.join('\n') || '(none)'));
@@ -980,7 +1114,7 @@ var Core = (function () {
     appName: C.app.name,
     knowledge: chatKnowledge(),
     context: chatContext,
-    suggestions: ['Which bookings are too late, and why?', 'What does "tight" mean?', 'When is the next pre-read due?', 'How do I put the app on my phone?']
+    suggestions: ['Which bookings are too late, and why?', 'What is coming to the Board that is not released yet?', 'What does "tight" mean?', 'When is the next pre-read due?', 'How do I put the app on my phone?']
   });
 
   render();
