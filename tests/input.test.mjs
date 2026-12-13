@@ -153,3 +153,13 @@ test('the organisation: one division, five departments of 3 or 4 teams, unique i
   for (const b of CONFIG.sampleBookings) assert.ok(Core.unit(CONFIG, b.unit), b.id + ' has a team');
   for (const u of CONFIG.users) assert.ok(Core.unit(CONFIG, u.unit), u.id + ' belongs to a unit');
 });
+
+test('topics: from the list, at most topicsMax; every sample booking has at least one', () => {
+  const t = (topics) => Core.validate(good({ topics }), CONFIG, [], TODAY);
+  assert.ok(t(['liquidity', 'risk']).ok);
+  assert.ok(t([]).ok);
+  assert.ok(t(['no-such-topic']).errors.some((e) => e.field === 'topics'));
+  assert.ok(t(CONFIG.topics.slice(0, CONFIG.rules.topicsMax + 1).map((x) => x.id)).errors.some((e) => e.field === 'topics'));
+  assert.ok(t(CONFIG.topics.slice(0, CONFIG.rules.topicsMax).map((x) => x.id)).ok);
+  for (const b of CONFIG.sampleBookings) assert.ok(b.topics.length >= 1 && Core.validate(b, CONFIG, [], TODAY).errors.every((e) => e.field !== 'topics'), b.id);
+});

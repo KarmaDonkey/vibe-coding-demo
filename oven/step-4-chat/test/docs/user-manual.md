@@ -74,20 +74,22 @@ are made up and show a short explanation instead.
 Managers see **Coming up, still being prepared** on the Radar: papers for the Executive Committee
 and the Board that are not released yet, with their stage and documents.
 
-## Deliveries by team
+## Browse the deliveries
 
-Every booking has a **team in charge**: the whole division, one of the five departments, or a team
-inside a department.
+**Browse** shows the same deliveries four ways. On a phone: **More**, then **🧭 Browse**.
 
-1. Open **Teams** (on a phone: **More**, then **🏢 Deliveries by team**).
-2. The chart shows the Finance Division, its five departments and their teams, each with how many
-   deliveries are ongoing, done and too late.
-3. Tap a department or team. Below the chart you see its deliveries: **Ongoing** first, then
-   **Done** (the history).
-4. Untick **Include the teams below** to see only what the department itself is in charge of.
+| Way | What you see |
+|---|---|
+| 🏢 Team | The organisation chart: the Finance Division, its five departments and their teams. Tap one for its deliveries. **Include the teams below** is on by default. |
+| 🏛️ Committee | Per committee: what is **coming up** there, soonest first, and what has **been there**. |
+| 🗓️ Month | Month by month, by the final meeting. Earlier months are the history; this month is marked. |
+| 🏷️ Topic | By subject, such as Liquidity and funding, Capital or Risk. A paper can have up to three topics. |
 
-On **Bookings**, the **All teams** filter does the same in the list. A team name on a booking opens
-that team.
+Every box shows how many deliveries are ongoing, done and too late. Tap a box to list them, ongoing
+first, then done. A team name or a topic on a booking opens Browse at that team or topic. On
+**Bookings**, the **All teams** and **All topics** filters do the same in the list.
+
+When you log a paper, choose the **team in charge** and up to three **topics**.
 
 ## My notes
 

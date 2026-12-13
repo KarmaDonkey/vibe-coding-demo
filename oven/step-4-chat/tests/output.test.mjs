@@ -262,3 +262,31 @@ test('teams: a unit sees its own deliveries, and with the teams below also their
   assert.equal(c.fin.ongoing + c.fin.done, B.length, 'the division sees everything');
   assert.equal(c.funding.ongoing + c.funding.done, ['funding', ...CONFIG.org.children[0].children.map((t) => t.id)].reduce((n, id) => n + B.filter((b) => b.unit === id).length, 0));
 });
+
+test('browse by committee: every paper appears at each committee on its path, coming up or been there', async () => {
+  const { loadApp, TODAY } = await import('./load-app.mjs');
+  const { CONFIG, Core } = loadApp();
+  const B = CONFIG.sampleBookings, g = Core.browse(B, CONFIG, TODAY, 'committee');
+  assert.deepEqual([...g.map((x) => x.key)], [...CONFIG.committees.map((c) => c.id)]);
+  const steps = B.flatMap((b) => Core.plan(b, CONFIG, TODAY).steps.filter((s) => s.meeting));
+  assert.equal(g.reduce((n, x) => n + x.ongoing.length + x.done.length, 0), steps.length);
+  for (const x of g) {
+    assert.ok(x.ongoing.every((i) => i.date >= TODAY) && x.done.every((i) => i.date < TODAY));
+    for (let i = 1; i < x.ongoing.length; i++) assert.ok(x.ongoing[i - 1].date <= x.ongoing[i].date, 'coming up: soonest first');
+  }
+  assert.ok(g.find((x) => x.key === 'board').done.length >= 1, 'the Board has history');
+});
+
+test('browse by month and topic: every booking counted once per month, once per topic', async () => {
+  const { loadApp, TODAY } = await import('./load-app.mjs');
+  const { CONFIG, Core } = loadApp();
+  const B = CONFIG.sampleBookings;
+  const m = Core.browse(B, CONFIG, TODAY, 'month');
+  assert.equal(m.reduce((n, x) => n + x.ongoing.length + x.done.length, 0), B.length);
+  for (let i = 1; i < m.length; i++) assert.ok(m[i - 1].key < m[i].key, 'months in order');
+  for (const x of m) for (const i of x.ongoing.concat(x.done)) assert.equal(String(i.plan.finalMeeting || i.booking.neededBy).slice(0, 7), x.key);
+  assert.ok(m.some((x) => x.key < TODAY.slice(0, 7) && x.done.length), 'earlier months hold the history');
+  const t = Core.browse(B, CONFIG, TODAY, 'topic');
+  assert.equal(t.reduce((n, x) => n + x.ongoing.length + x.done.length, 0), B.reduce((n, b) => n + b.topics.length, 0));
+  for (const x of t) for (const i of x.done) assert.equal(i.plan.status, 'done');
+});

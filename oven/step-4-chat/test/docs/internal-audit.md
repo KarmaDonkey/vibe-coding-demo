@@ -26,7 +26,7 @@ spreadsheet log with a separate report on top: same data, new view.
 
 | Data | Source | Kept where |
 |---|---|---|
-| Bookings: title, owner, team in charge, how far it goes, ready date, needed-by date, stage in the team, document links (name, committee, address), note | Entered by users | A shared cloud store for everyone with the app's QR code (demo); otherwise in the browser on each device |
+| Bookings: title, owner, team in charge, topics, how far it goes, ready date, needed-by date, stage in the team, document links (name, committee, address), note | Entered by users | A shared cloud store for everyone with the app's QR code (demo); otherwise in the browser on each device |
 | Committees, cadence, pre-read deadlines, breaks | Configuration in the app | In the app file, under version control |
 | Organisation: the division, its departments and teams | Configuration in the app | In the app file (demo); at work from the organisation's own register |
 | Users and roles | Configuration in the app | In the app file (demo); at work from the organisation's permissions |
@@ -83,6 +83,7 @@ older ready date, so that history can be recorded.
 | Title required, 4 to 120 characters | Stops saving |
 | Owner required | Stops saving |
 | Route must be one of the defined committee paths | Stops saving |
+| Topics must come from the list, at most 3 | Stops saving |
 | Team in charge must be a unit of the organisation; none chosen gives a warning | Stops saving / Warning |
 | Dates must be real dates; needed-by not before ready | Stops saving |
 | Ready date at most 30 days in the past; needed-by at most about 18 months ahead | Stops saving |
