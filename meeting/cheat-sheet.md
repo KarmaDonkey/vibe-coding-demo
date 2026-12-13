@@ -147,6 +147,38 @@ One at a time. Open each one on screen as it arrives.
 
 ---
 
+## Extra, if there is time: the same data, seen four ways
+
+*"Excel is easy to log in, hard to see the whole picture. Let us look at it from other angles."*
+
+> Add a Browse page to the test version: the deliveries by team (an organisation chart of the
+> division, its five departments and their teams), by committee, by month and by topic. Give
+> each booking a team in charge and up to three topics.
+
+**Show on screen** (or straight away, if the prepared step **step-4-chat** is restored: it already
+has Browse; on a phone it is under **More**):
+
+- **Team:** tap **Funding**, then **Short-term desk**. *"What does the short-term desk have going
+  on, and what has it delivered?"* Untick **Include the teams below** to show the difference.
+- **Committee:** tap **Board**. *"Everything on its way to the Board, and what has already been
+  there."*
+- **Month:** tap **November**. *"Last month's history, with the documents and notes."*
+- **Topic:** tap **Capital**. *"Every capital paper, whichever team owns it."*
+- Open a booking and tap its team or topic: it jumps straight there.
+
+*Say: "Same data, new view. Four views, no new data entered."*
+
+Ask the chat, with QR code 2:
+
+- "What has the Funding department delivered this autumn?"
+- "Which capital papers are going to the Board?"
+
+**Then release it:**
+
+> [Name] has looked at Browse in the test version. Release it to the main version.
+
+---
+
 ## If the input is thin or contradictory
 
 > Some roles gave very little. Fill the gaps with sensible defaults and tell me which.
