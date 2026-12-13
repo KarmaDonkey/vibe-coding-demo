@@ -244,3 +244,21 @@ test('Copy for OneNote: the same notes as formatted HTML and as plain text', asy
   const text = Core.notesText(d);
   assert.ok(text.startsWith(d.title) && text.includes('Bring <the> table & chart') && text.includes('[picture]'));
 });
+
+test('teams: a unit sees its own deliveries, and with the teams below also theirs; ongoing and done kept apart', async () => {
+  const { loadApp, TODAY } = await import('./load-app.mjs');
+  const { CONFIG, Core } = loadApp();
+  const B = CONFIG.sampleBookings;
+  assert.equal(Core.unitLabel(CONFIG, 'funding-st'), 'Funding › Short-term desk');
+  assert.deepEqual([...Core.unitPath(CONFIG, 'funding-st').map((u) => u.id)], ['fin', 'funding', 'funding-st']);
+  const desk = Core.byUnit(B, CONFIG, TODAY, 'funding-st', true);
+  assert.ok(desk.ongoing.every((x) => x.booking.unit === 'funding-st'));
+  const own = Core.byUnit(B, CONFIG, TODAY, 'funding', false), all = Core.byUnit(B, CONFIG, TODAY, 'funding', true);
+  assert.ok(all.ongoing.length + all.done.length > own.ongoing.length + own.done.length);
+  for (const x of all.ongoing.concat(all.done)) assert.ok(Core.unitsUnder(CONFIG, 'funding').includes(x.booking.unit));
+  assert.ok(all.done.every((x) => x.plan.status === 'done') && all.ongoing.every((x) => x.plan.status !== 'done'));
+  assert.ok(all.done.length >= 1, 'Funding has history');
+  const c = Core.unitCounts(B, CONFIG, TODAY);
+  assert.equal(c.fin.ongoing + c.fin.done, B.length, 'the division sees everything');
+  assert.equal(c.funding.ongoing + c.funding.done, ['funding', ...CONFIG.org.children[0].children.map((t) => t.id)].reduce((n, id) => n + B.filter((b) => b.unit === id).length, 0));
+});

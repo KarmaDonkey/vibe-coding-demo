@@ -111,7 +111,8 @@ is on its way to the Executive Committee and the Board. Credit the original: "Sa
   cannot be reached in time to make the date it is needed by, and the app says at which step it
   breaks. **Tight** = fewer than `tightDays` (7) to spare.
 - **Booking fields:** title, owner, route (how far it goes), paper ready from, decision needed by,
-  note. From 1.7 also: **stage in the team** (`CONFIG.stages`: draft, team sign-off, released) and
+  note, **team in charge** (from 1.11: a unit in `CONFIG.org`, the division, five departments and
+  their teams; the Teams page shows each unit's ongoing and done deliveries). From 1.7 also: **stage in the team** (`CONFIG.stages`: draft, team sign-off, released) and
   **document links** (a SharePoint or OneDrive sharing link per version, each with a name and the
   committee it is for). The app keeps only the link; Microsoft 365 decides who may open the file.
   Demo links use the made-up host in `CONFIG.demoLinkHost` and open the made-up text in
