@@ -73,6 +73,21 @@ var CONFIG = {
   // Made-up contents of the sample documents, so the chat can "read" them in the demo.
   // At work the app would fetch the file through Microsoft 365, signed in as the person asking.
   demoDocTexts: {
+    'https://utopia.sharepoint.example/sites/finance/q3-liquidity-v1.docx': 'Report v1. Q3 liquidity. Liquidity coverage ratio 142% (limit 110%). Survival period 101 days. Digital deposits grew 9% in the quarter. No limit breaches.',
+    'https://utopia.sharepoint.example/sites/finance/q3-liquidity-v2.docx': 'Report v2, after FDC. Added: a chart of the digital deposit outflow trend, asked for by FDC. Liquidity coverage ratio corrected from 142% to 139% after a data fix. Survival period 101 days, unchanged.',
+    'https://utopia.sharepoint.example/sites/finance/q3-liquidity-v3.docx': 'Report v3 for ExCo. One-page summary added on top. Message: liquidity is strong, but digital deposits move faster than before; a new stress scenario follows in the Q4 stress test.',
+    'https://utopia.sharepoint.example/sites/finance/budget-2027-v1.docx': 'Budget 2027 v1. Costs 2,340 million crowns (+6%). Income 3,910 million crowns. Investments: new payments platform 120 million. Headcount +35.',
+    'https://utopia.sharepoint.example/sites/finance/budget-2027-v2.docx': 'Budget 2027 v2, after FDC. Costs cut to 2,290 million crowns (+4%): consultants -30 million, travel -20 million. Headcount +20 instead of +35. Payments platform unchanged at 120 million.',
+    'https://utopia.sharepoint.example/sites/finance/budget-2027-v3.docx': 'Budget 2027 v3, after GFC. A contingency of 25 million crowns added for regulatory projects. Costs 2,315 million crowns (+5%). Cost-income ratio target 59%.',
+    'https://utopia.sharepoint.example/sites/finance/budget-2027-v4.pptx': 'Board slides, Budget 2027 v4. 1: Costs 2,315 million crowns (+5%), cost-income 59%. 2: Investments, payments platform 120 million. 3: Headcount +20. 4: Risks: wage inflation, platform delays. Decision asked: approve the budget.',
+    'https://utopia.sharepoint.example/sites/finance/risk-appetite-v1.docx': 'Risk appetite v1. Credit losses limit 0.25% of lending a year. Concentration limit: largest sector 18% of lending. Real estate lending at 16%.',
+    'https://utopia.sharepoint.example/sites/finance/risk-appetite-v2.docx': 'Risk appetite v2, after FDC. Real estate warning level added at 17%, before the 18% limit. Wording on early warning signals made clearer.',
+    'https://utopia.sharepoint.example/sites/finance/risk-appetite-v3.docx': 'Risk appetite v3, after GFC. Credit losses limit tightened from 0.25% to 0.20% of lending. New indicator: share of loans with payment delays over 30 days, limit 1.5%.',
+    'https://utopia.sharepoint.example/sites/finance/risk-appetite-v4.pptx': 'Board slides v4. Proposed changes: credit losses limit 0.20%, real estate warning level 17%, new 30-day payment delay indicator (limit 1.5%). Decision asked: approve the updated credit risk appetite.',
+    'https://utopia.sharepoint.example/sites/finance/oprisk-q3-v1.docx': 'Report v1. Operational risk losses Q3: 14 events, total 6.2 million crowns. Largest: a payment file sent twice, 2.1 million crowns, mostly recovered.',
+    'https://utopia.sharepoint.example/sites/finance/oprisk-q3-v2.docx': 'Report v2, after FDC. Recovered amounts shown separately: net loss 4.4 million crowns. Root cause analysis added for the double payment file, with three actions and owners.',
+    'https://utopia.sharepoint.example/sites/finance/treasury-mandate-v1.docx': 'Mandate v1. Treasury may hold bonds up to 8 years. Interest rate risk limit: 40 million crowns for a 1 percentage point change in rates.',
+    'https://utopia.sharepoint.example/sites/finance/treasury-mandate-v2.docx': 'Mandate v2, after FDC. Maximum bond maturity lowered from 8 to 6 years. Interest rate risk limit unchanged. New: green bonds allowed up to 10% of the portfolio.',
     'https://utopia.sharepoint.example/sites/finance/stress-test-v1.docx': 'Memo v1. Liquidity stress test, Q4 results. Three scenarios: market-wide, bank-specific and combined. Survival period in the combined scenario: 94 days (limit 90). New: an outflow scenario for digital deposits, 18% outflow in 30 days. Proposal: keep the liquidity buffer at 4.2 billion crowns. Open question for FDC: should the digital deposit scenario become a standing scenario?',
     'https://utopia.sharepoint.example/sites/finance/stress-test-v1.pptx': 'Slides v1. 1: Summary, survival 94 days, all limits met. 2: Scenario assumptions. 3: Digital deposit outflow, 18% in 30 days, the largest single driver. 4: Buffer 4.2 billion crowns, unchanged. 5: Next steps: present to GFC and ExCo, Board in February.',
     'https://utopia.sharepoint.example/sites/finance/fx-policy-v1.docx': 'Policy v1. Purpose: limit currency risk in the Bank of Utopia. Hedge ratio for foreign currency income: at least 60%. Counterparty limit per bank: 500 million crowns. Instruments: forwards and swaps. Review every year.',
@@ -84,8 +99,16 @@ var CONFIG = {
 
   // Sample personal notes, so switching person in the demo shows a different view.
   sampleNotes: {
-    dev: { s2: [{ text: 'Ask GFC why the counterparty limit drops to 350. Does it squeeze the swap programme?', doc: 'FX hedging policy v2 (after FDC)' }] },
-    ada: { s1: [{ text: 'Check the 18% outflow assumption against last year\'s digital deposit data before FDC.', doc: 'Stress test memo v1' }] }
+    dev: {
+      h2: [{ at: '2026-11-18T10:40', doc: 'Budget 2027 v4 (Board)', text: 'Board approved. Chair asked for a mid-year check of the payments platform costs. Follow up in June.' }],
+      h1: [{ at: '2026-11-16T09:20', doc: 'Q3 liquidity report v3', text: 'ExCo wants the digital deposit scenario in the Q4 stress test. Told them it is coming.' }],
+      h3: [{ at: '2026-11-30T11:05', doc: 'Risk appetite v3', text: 'ExCo supported 0.20%. CEO asked how many customers the 30-day indicator covers. Get the number before the Board.' }],
+      s2: [{ text: 'Ask GFC why the counterparty limit drops to 350. Does it squeeze the swap programme?', doc: 'FX hedging policy v2 (after FDC)' }] },
+    ada: {
+      h1: [{ at: '2026-11-04T15:10', doc: 'Q3 liquidity report v1', text: 'FDC asked for a chart of the digital deposit outflows. Add it in v2. Also recheck the LCR data.' },
+           { at: '2026-11-10T14:30', doc: 'Q3 liquidity report v2', text: 'GFC fine with v2. Make a one-page summary for ExCo.' }],
+      h5: [{ at: '2026-12-09T16:00', doc: 'Treasury mandate v1', text: 'FDC wants shorter maturities. Proposing 6 years in v2.' }],
+      s1: [{ text: 'Check the 18% outflow assumption against last year\'s digital deposit data before FDC.', doc: 'Stress test memo v1' }] }
   },
 
   // The committee path: our committee first, then the levels above, up to the Board.
@@ -140,7 +163,13 @@ var CONFIG = {
     message: 'On track. Nice work!'
   },
 
+  // History: papers that have already been to their committees (released; past meetings count as held).
   sampleBookings: [
+    { id: 'h1', title: 'Q3 liquidity report', owner: 'Ada Lind', route: 'exco', readyFrom: '2026-10-26', neededBy: '2026-11-30', note: 'Quarterly report, now with the digital deposit outflow trend.', stage: 'released', docs: [{ label: 'Q3 liquidity report v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/q3-liquidity-v1.docx' }, { label: 'Q3 liquidity report v2', committee: 'gfc', url: 'https://utopia.sharepoint.example/sites/finance/q3-liquidity-v2.docx' }, { label: 'Q3 liquidity report v3', committee: 'exco', url: 'https://utopia.sharepoint.example/sites/finance/q3-liquidity-v3.docx' }] },
+    { id: 'h2', title: 'Budget 2027', owner: 'Ben Okafor', route: 'board', readyFrom: '2026-10-12', neededBy: '2026-11-30', note: 'Approved by the Board on 18 November.', stage: 'released', docs: [{ label: 'Budget 2027 v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/budget-2027-v1.docx' }, { label: 'Budget 2027 v2', committee: 'gfc', url: 'https://utopia.sharepoint.example/sites/finance/budget-2027-v2.docx' }, { label: 'Budget 2027 v3', committee: 'exco', url: 'https://utopia.sharepoint.example/sites/finance/budget-2027-v3.docx' }, { label: 'Budget 2027 v4 (Board)', committee: 'board', url: 'https://utopia.sharepoint.example/sites/finance/budget-2027-v4.pptx' }] },
+    { id: 'h3', title: 'Credit risk appetite: half-year review', owner: 'Chloé Martin', route: 'board', readyFrom: '2026-11-09', neededBy: '2026-12-18', note: '', stage: 'released', docs: [{ label: 'Risk appetite v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/risk-appetite-v1.docx' }, { label: 'Risk appetite v2', committee: 'gfc', url: 'https://utopia.sharepoint.example/sites/finance/risk-appetite-v2.docx' }, { label: 'Risk appetite v3', committee: 'exco', url: 'https://utopia.sharepoint.example/sites/finance/risk-appetite-v3.docx' }, { label: 'Risk appetite v4 (Board)', committee: 'board', url: 'https://utopia.sharepoint.example/sites/finance/risk-appetite-v4.pptx' }] },
+    { id: 'h4', title: 'Operational risk losses Q3', owner: 'Ben Okafor', route: 'gfc', readyFrom: '2026-11-23', neededBy: '2026-12-11', note: '', stage: 'released', docs: [{ label: 'Op risk losses Q3 v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/oprisk-q3-v1.docx' }, { label: 'Op risk losses Q3 v2', committee: 'gfc', url: 'https://utopia.sharepoint.example/sites/finance/oprisk-q3-v2.docx' }] },
+    { id: 'h5', title: 'Treasury mandate update', owner: 'Ada Lind', route: 'exco', readyFrom: '2026-11-30', neededBy: '2027-01-15', note: 'ExCo after the Christmas break.', stage: 'released', docs: [{ label: 'Treasury mandate v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/treasury-mandate-v1.docx' }, { label: 'Treasury mandate v2', committee: 'gfc', url: 'https://utopia.sharepoint.example/sites/finance/treasury-mandate-v2.docx' }] },
     { id: 's1', title: 'Liquidity stress test: Q4 results', owner: 'Ada Lind', route: 'board', readyFrom: '2027-01-11', neededBy: '2027-02-28', note: 'Includes the new outflow scenario for digital deposits.', stage: 'signoff', docs: [{ label: 'Stress test memo v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/stress-test-v1.docx' }, { label: 'Stress test slides v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/stress-test-v1.pptx' }] },
     { id: 's2', title: 'Updated FX hedging policy', owner: 'Ada Lind', route: 'exco', readyFrom: '2027-01-15', neededBy: '2027-02-05', note: '', stage: 'released', docs: [{ label: 'FX hedging policy v1', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/fx-policy-v1.docx' }, { label: 'FX hedging policy v2 (after FDC)', committee: 'gfc', url: 'https://utopia.sharepoint.example/sites/finance/fx-policy-v2.docx' }] },
     { id: 's3', title: 'Capital plan 2027-2029', owner: 'Dev Raman', route: 'board', readyFrom: '2027-01-18', neededBy: '2027-03-19', note: 'Board approval needed before the Utopian regulator deadline.', stage: 'draft', docs: [{ label: 'Capital plan draft', committee: 'fdc', url: 'https://utopia.sharepoint.example/sites/finance/capital-plan-draft.docx' }] },
@@ -159,6 +188,8 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.9', date: '2026-12-13', notes: ['History: papers that went to committees in October to December, with every version, documents and notes from the meetings. Done papers are marked Done, and past meetings can be exported.'] },
+  { version: '1.9-test.1', date: '2026-12-13', notes: ['History: papers that went to committees in October to December, with every version, the documents and notes from the meetings. Done papers are marked Done.', 'A released paper keeps its real past meetings; only papers not yet released are planned from today.'] },
   { version: '1.8', date: '2026-12-13', notes: ['Export my notes: tick several meetings or papers and get a Word document with your notes, pictures and document links, to keep or put in OneNote.'] },
   { version: '1.8-test.1', date: '2026-12-13', notes: ['Export my notes: tick several meetings or papers and get a Word document with your notes, pictures and document links, to keep or put in OneNote. Or copy it as text.'] },
   { version: '1.7', date: '2026-12-13', notes: ['Document links: the sharing link to each version of the memo or slides, marked with the committee it went to.', 'Stage marker (Draft, Team sign-off, Released), and managers see what is coming to ExCo and the Board while it is still being prepared.', 'My notes: private notes and pictures on any booking. Ask reads the linked documents and your own notes.'] },
@@ -266,7 +297,10 @@ var Core = (function () {
   function plan(b, cfg, today) {
     var r = route(cfg, b.route);
     if (!r) return null;
-    var start = maxDate(b.readyFrom, today);
+    // A released paper has gone to its committees: plan it from its ready date, and meetings before
+    // today count as held. A paper not released yet cannot make a meeting that has passed.
+    var released = (cfg.stages || []).length && stageOf(b, cfg) === cfg.stages[cfg.stages.length - 1].id;
+    var start = released ? b.readyFrom : maxDate(b.readyFrom, today);
     var f = forward(cfg, r.steps, start), back = backward(cfg, r.steps, b.neededBy);
     var steps = r.steps.map(function (id, i) {
       var c = committee(cfg, id);
@@ -274,18 +308,22 @@ var Core = (function () {
         committee: id, short: c.short, name: c.name,
         deadline: f[i].deadline, meeting: f[i].meeting,
         latestDeadline: back[i].latestDeadline, latestMeeting: back[i].latestMeeting,
-        ok: !!(f[i].meeting && back[i].latestMeeting && f[i].meeting <= back[i].latestMeeting)
+        ok: !!(f[i].meeting && back[i].latestMeeting && f[i].meeting <= back[i].latestMeeting),
+        held: !!(released && f[i].meeting && f[i].meeting < today)
       };
     });
     var last = steps[steps.length - 1];
     var finalMeeting = last.meeting;
     var slack = finalMeeting ? daysBetween(finalMeeting, b.neededBy) : null;
-    var status = !finalMeeting || slack < 0 ? 'late' : slack < cfg.rules.tightDays ? 'tight' : 'on-track';
+    var allHeld = steps.every(function (s) { return s.held; });
+    var status = allHeld ? 'done' : !finalMeeting || slack < 0 ? 'late' : slack < cfg.rules.tightDays ? 'tight' : 'on-track';
     var breakAt = null;
     for (var i = 0; i < steps.length; i++) if (!steps[i].ok) { breakAt = i; break; }
     if (status !== 'late') breakAt = null;
     var message;
-    if (status === 'late') {
+    if (status === 'done') {
+      message = 'Done: went to ' + steps.map(function (s) { return s.short + ' on ' + nice(s.meeting); }).join(', ') + '.';
+    } else if (status === 'late') {
       var s = steps[breakAt == null ? steps.length - 1 : breakAt];
       if (!s.meeting) message = 'Too late: there is no ' + s.short + ' meeting in the calendar in time.';
       else if (!s.latestMeeting) message = 'Too late for ' + s.short + ': no meeting is early enough to reach ' + last.short + ' by ' + nice(b.neededBy) + '.';
@@ -399,7 +437,8 @@ var Core = (function () {
     if (String(b.note || '').length > R.noteMax) errors.push({ field: 'note', message: 'The note is too long (at most ' + R.noteMax + ' characters).' });
     if (isDate(b.readyFrom) && isDate(b.neededBy) && b.neededBy < b.readyFrom)
       errors.push({ field: 'neededBy', message: 'The decision cannot be needed before the paper is ready.' });
-    if (isDate(b.readyFrom) && daysBetween(b.readyFrom, today) > R.maxDaysInPast)
+    var isReleased = (cfg.stages || []).length && b.stage === cfg.stages[cfg.stages.length - 1].id;
+    if (!isReleased && isDate(b.readyFrom) && daysBetween(b.readyFrom, today) > R.maxDaysInPast)
       errors.push({ field: 'readyFrom', message: 'The ready date is more than ' + R.maxDaysInPast + ' days ago. Use today or a later date.' });
     if (isDate(b.neededBy) && daysBetween(today, b.neededBy) > R.maxDaysAhead)
       errors.push({ field: 'neededBy', message: 'That is too far ahead (at most ' + Math.round(R.maxDaysAhead / 30) + ' months).' });
@@ -451,13 +490,14 @@ var Core = (function () {
     });
     if (p.status === 'on-track' && !(p.slackDays >= cfg.rules.tightDays)) problems.push('Status "on track" does not match the days to spare.');
     if (p.status === 'tight' && !(p.slackDays >= 0 && p.slackDays < cfg.rules.tightDays)) problems.push('Status "tight" does not match the days to spare.');
+    if (p.status === 'done' && p.steps.some(function (s) { return !s.held; })) problems.push('Status "done" but a meeting is still ahead.');
     if (p.status === 'late' && p.finalMeeting && p.finalMeeting <= b.neededBy) problems.push('Status "late" but the final meeting is in time.');
     return problems;
   }
 
   // Counts and what is coming up, for the overview.
   function summary(bookings, cfg, today) {
-    var counts = { 'on-track': 0, tight: 0, late: 0 }, upcoming = [];
+    var counts = { 'on-track': 0, tight: 0, late: 0, done: 0 }, upcoming = [];
     bookings.forEach(function (b) {
       var p = plan(b, cfg, today);
       if (!p) return;
@@ -607,6 +647,8 @@ var Core = (function () {
   .docrow { display: grid; grid-template-columns: 1fr 110px; gap: 6px; padding: 8px; margin-bottom: 8px; border: 1px solid rgba(127,127,127,.25); border-radius: 10px; }
   .docrow input[name=url] { grid-column: 1 / -1; }
   .docrow button { grid-column: 1 / -1; justify-self: start; }
+  .lnk { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+  .chip.done { color: var(--muted, #667); background: rgba(127,127,127,.14); }
   .chip.late { color: var(--late); background: color-mix(in srgb, var(--late) 13%, transparent); }
   .btn { border: 0; border-radius: 999px; padding: 9px 16px; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
   .btn.quiet { background: var(--accent-soft); color: var(--accent); }
@@ -719,7 +761,7 @@ var Core = (function () {
   function notesOf(userId) {
     try { var raw = localStorage.getItem(NOTES_STORE + userId); if (raw) return JSON.parse(raw) || {}; } catch (e) { /* fall through */ }
     var seed = (C.sampleNotes || {})[userId] || {}, out = {};
-    Object.keys(seed).forEach(function (bid) { out[bid] = seed[bid].map(function (n, i) { return { id: 'n0' + i, at: today() + 'T09:00', text: n.text, doc: n.doc || '' }; }); });
+    Object.keys(seed).forEach(function (bid) { out[bid] = seed[bid].map(function (n, i) { return { id: 'n0' + i, at: n.at || today() + 'T09:00', text: n.text, doc: n.doc || '' }; }); });
     return out;
   }
   function saveNotes(userId, all) {
@@ -792,7 +834,7 @@ var Core = (function () {
   function fmt(s) { if (!s) return '–'; var p = s.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1] + ' ' + p[0]; }
   var WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   function fmtShort(s) { if (!s) return '–'; var p = s.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1]; }
-  var STATUS = { 'on-track': 'On track', tight: 'Tight', late: 'Too late' };
+  var STATUS = { 'on-track': 'On track', tight: 'Tight', late: 'Too late', done: 'Done' };
   function chip(st) { return '<span class="chip ' + st + '">' + STATUS[st] + '</span>'; }
   function stageInfo(id) { return (C.stages || []).filter(function (x) { return x.id === id; })[0] || { id: id, label: id }; }
   function stageChip(b) { var st = Core.stageOf(b, C); return '<span class="chip stage ' + esc(st) + '" title="' + esc(stageInfo(st).hint || '') + '">' + esc(stageInfo(st).label) + '</span>'; }
@@ -840,7 +882,7 @@ var Core = (function () {
   // ---------- Radar (the overview) ----------
   function renderRadar() {
     var s = Core.summary(visible(), C, today());
-    var top = s.upcoming.filter(function (u) { return u.committee === 'board' || u.committee === 'exco'; }).slice(0, 8);
+    var top = s.upcoming.filter(function (u) { return (u.committee === 'board' || u.committee === 'exco') && u.meeting >= today(); }).slice(0, 8);
     return '<h1 class="page-title">' + (isManager() ? 'What is on its way up' : 'Your papers on their way up') + '</h1>' +
       '<p class="lead">' + (isManager() ? 'Every booking, every step, all the way to the Executive Committee and the Board.' : 'Your bookings, ' + esc(me().name.split(' ')[0]) + ', and every deadline on the way.') + '</p>' +
       liveBadge() +
@@ -848,6 +890,7 @@ var Core = (function () {
       '<button class="kpi ok" data-filter="on-track"><b>' + s.counts['on-track'] + '</b>On track</button>' +
       '<button class="kpi tight" data-filter="tight"><b>' + s.counts.tight + '</b>Tight</button>' +
       '<button class="kpi late" data-filter="late"><b>' + s.counts.late + '</b>Too late</button></div>' +
+      (s.counts.done ? '<p class="small muted" style="margin:-6px 0 12px"><button class="lnk" data-filter="done">' + s.counts.done + ' done</button>: went all the way, with documents and notes kept.</p>' : '') +
       roleCard() + incomingCard() +
       '<div class="card"><h2>Timeline</h2>' + renderTimeline() +
       '<div class="legend small">' + chip('on-track') + chip('tight') + chip('late') + '<span class="muted">Tap a dot to see the booking. Grey ticks are meetings.</span></div></div>' +
@@ -906,7 +949,7 @@ var Core = (function () {
       Core.meetingsBetween(c, t0, end, C).forEach(function (m) { if (true) svg += '<line class="tl-meet" x1="' + x(m) + '" x2="' + x(m) + '" y1="' + (yc - 9) + '" y2="' + (yc + 9) + '"/>'; });
     });
     svg += '<line class="tl-today" x1="' + x(today()) + '" x2="' + x(today()) + '" y1="' + (T - 6) + '" y2="' + (H - 4) + '"/>';
-    var colour = { 'on-track': 'var(--ok)', tight: 'var(--tight)', late: 'var(--late)' };
+    var colour = { 'on-track': 'var(--ok)', tight: 'var(--tight)', late: 'var(--late)', done: '#9aa3b2' };
     visible().forEach(function (b) {
       var p = planOf(b); if (!p) return;
       var pts = p.steps.filter(function (s) { return s.meeting && s.meeting <= end; });
@@ -927,7 +970,7 @@ var Core = (function () {
       if (filter.committee && Core.route(C, r.b.route).steps.indexOf(filter.committee) < 0) return false;
       if (q && (r.b.title + ' ' + r.b.owner).toLowerCase().indexOf(q) < 0) return false;
       return true;
-    }).sort(function (a, b) { return (a.p.finalMeeting || '9') < (b.p.finalMeeting || '9') ? -1 : 1; });
+    }).sort(function (a, b) { var ad = a.p.status === 'done', bd = b.p.status === 'done'; if (ad !== bd) return ad ? 1 : -1; return ((a.p.finalMeeting || '9') < (b.p.finalMeeting || '9') ? -1 : 1) * (ad ? -1 : 1); });
     var h = '<div class="row"><h1 class="page-title">Bookings</h1><span class="spacer"></span><button class="btn only-desktop" data-go="new">＋ New booking</button></div>' +
       '<p class="lead">' + (isManager() ? bookings.length + ' bookings in the log.' : 'Your ' + visible().length + ' bookings. Managers see all ' + bookings.length + '.') + '</p>' +
       '<div class="filters"><input id="fq" type="search" placeholder="Search title or owner" value="' + esc(filter.q) + '">' +
@@ -955,7 +998,7 @@ var Core = (function () {
       '<p>' + chip(p.status) + ' ' + esc(p.message) + '</p>' + stagesHtml(b) +
       '<table class="steps"><thead><tr><th>Committee</th><th>Pre-read due</th><th>Meeting</th><th>Latest that works</th></tr></thead><tbody>' +
       p.steps.map(function (s, i) {
-        return '<tr' + (p.breakAt === i ? ' class="bad"' : '') + '><td>' + esc(s.short) + '</td><td>' + fmtShort(s.deadline) + '</td><td>' + fmtShort(s.meeting) + '</td><td>' + fmtShort(s.latestMeeting) + '</td></tr>';
+        return '<tr' + (p.breakAt === i ? ' class="bad"' : '') + '><td>' + (s.held ? '✓ ' : '') + esc(s.short) + '</td><td>' + fmtShort(s.deadline) + '</td><td>' + fmtShort(s.meeting) + '</td><td>' + fmtShort(s.latestMeeting) + '</td></tr>';
       }).join('') + '</tbody></table>' +
       '<p class="small muted">Ready from ' + fmt(b.readyFrom) + ' · needed by ' + fmt(b.neededBy) + (p.latestSubmit ? ' · last day to send it to ' + esc(p.steps[0].short) + ': ' + fmt(p.latestSubmit) : '') + '</p>' +
       (b.note ? '<p>' + esc(b.note) + '</p>' : '') +
@@ -1020,7 +1063,7 @@ var Core = (function () {
   // ---------- Export my notes to Word ----------
   function exportNotes(preselect) {
     var mine = notesOf(me().id), t = today();
-    var groups = Core.meetingsWithPapers(visible(), C, t, Core.addDays(t, -60));
+    var groups = Core.meetingsWithPapers(visible(), C, t, Core.addDays(t, -120));
     var papers = visible().slice().sort(function (a, b) { return a.title < b.title ? -1 : 1; });
     var countNotes = function (ids) { return ids.reduce(function (n, id) { return n + ((mine[id] || []).length); }, 0); };
     var el = Kit.sheet('<h2>📝 Export my notes</h2><p class="small muted" style="margin:0 0 8px">Tick meetings, papers or both. You get a Word document with your notes, pictures and document links, to keep or put in OneNote.</p>' +
@@ -1300,7 +1343,7 @@ var Core = (function () {
       }).join('; ') + '.',
       'Paths: ' + C.routes.map(function (r) { return r.label + ' (' + r.steps.map(function (s) { return Core.committee(C, s).short; }).join(' > ') + ')'; }).join('; ') + '.',
       (C.breaks || []).length ? 'No meetings during: ' + C.breaks.map(function (b) { return b.name + ' ' + b.from + ' to ' + b.to; }).join('; ') + '.' : '',
-      'Rules: after a meeting the paper gets ' + C.rules.reviseDays + ' days before it goes to the next level (7 days before the Board). Status: on track = reaches its last committee at least ' + C.rules.tightDays + ' days before it is needed; tight = fewer days to spare; too late = cannot make it, and the app names the step where it breaks.',
+      'Rules: after a meeting the paper gets ' + C.rules.reviseDays + ' days before it goes to the next level (7 days before the Board). Status: on track = reaches its last committee at least ' + C.rules.tightDays + ' days before it is needed; tight = fewer days to spare; too late = cannot make it, and the app names the step where it breaks; done = a released paper has been to all its committees (meetings before today count as held, marked ✓). The history goes back to October 2026, with every version, documents and notes from past meetings.',
       'Roles: ' + Object.keys(C.roles).map(function (k) { return C.roles[k].label + ': ' + C.roles[k].about; }).join(' ') + ' Switch user by tapping your name (demo only).',
       'Phone: in Safari tap Share, then Add to Home Screen. To use it on a computer: More > Use it on your computer, then send the link to yourself.',
       'Governance: changes are made in a test version first, reviewed, then released; automatic tests run before anything is published; a self-check of every plan is under About.'
@@ -1311,7 +1354,7 @@ var Core = (function () {
     var u = me(), names = { radar: 'Radar', bookings: 'Bookings', 'new': 'New booking', edit: 'Edit booking', calendar: 'Calendar', docs: 'Documents', about: 'About' };
     var s = Core.summary(visible(), C, today());
     var ctx = ['Screen: ' + (names[view] || view) + '.', 'Role: ' + (C.roles[u.role] || {}).label + ' (' + u.name + ').', 'Today: ' + today() + '.',
-      'Visible bookings: ' + s.total + ' (' + s.counts['on-track'] + ' on track, ' + s.counts.tight + ' tight, ' + s.counts.late + ' too late).',
+      'Visible bookings: ' + s.total + ' (' + s.counts['on-track'] + ' on track, ' + s.counts.tight + ' tight, ' + s.counts.late + ' too late, ' + s.counts.done + ' done).',
       'Version: ' + SHOWN_VERSIONS[0].version + (IS_TEST ? ' (test version)' : '') + '.'];
     var list = visible().slice(0, C.rules.chatBookingsMax || 40).map(function (b) {
       var p = planOf(b), r = Core.route(C, b.route);
