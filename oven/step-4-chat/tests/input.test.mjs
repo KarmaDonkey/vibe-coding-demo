@@ -111,3 +111,27 @@ test('every sample booking is valid, with its stage and links', () => {
     assert.equal(Core.validate(b, CONFIG, [], TODAY).errors.filter((e) => e.field === 'docs' || e.field === 'stage').length, 0, b.id);
   }
 });
+
+test('a personal note needs text or a picture, and stays within its limits', () => {
+  const v = (n, existing = []) => Core.validateNote(n, existing, CONFIG);
+  assert.equal(v({ text: 'Ask about the hedge ratio' }).ok, true);
+  assert.equal(v({ text: '   ' }).ok, false);
+  assert.equal(v({ text: '', pic: 'data:image/jpeg;base64,xx' }).ok, true);
+  assert.equal(v({ text: 'x'.repeat(CONFIG.rules.noteTextMax + 1) }).ok, false);
+  const full = Array.from({ length: CONFIG.rules.notesMax }, () => ({ text: 'n' }));
+  assert.equal(v({ text: 'one more' }, full).ok, false);
+  const pics = Array.from({ length: CONFIG.rules.notePicsMax }, () => ({ text: '', pic: 'p' }));
+  assert.equal(v({ text: '', pic: 'p' }, pics).ok, false);
+  assert.equal(v({ text: 'text only is fine' }, pics).ok, true);
+});
+
+test('sample notes belong to real demo users and real bookings; every demo text has a link', () => {
+  const ids = CONFIG.sampleBookings.map((b) => b.id);
+  for (const [user, byBooking] of Object.entries(CONFIG.sampleNotes)) {
+    assert.ok(CONFIG.users.some((u) => u.id === user), user);
+    for (const bid of Object.keys(byBooking)) assert.ok(ids.includes(bid), bid);
+  }
+  const urls = CONFIG.sampleBookings.flatMap((b) => (b.docs || []).map((d) => d.url));
+  for (const url of Object.keys(CONFIG.demoDocTexts)) assert.ok(urls.includes(url), url);
+  for (const url of urls) assert.ok(url.includes(CONFIG.demoLinkHost), url);
+});

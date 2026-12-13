@@ -70,6 +70,22 @@ are made up and show a short explanation instead.
 Managers see **Coming up, still being prepared** on the Radar: papers for the Executive Committee
 and the Board that are not released yet, with their stage and documents.
 
+## My notes
+
+Open a booking and scroll to **My notes**. Only you see your notes.
+
+1. Write a note, for example a question for the meeting.
+2. Choose which document it is about, or leave it on the booking.
+3. Tap **📷 Add a picture** to save a screenshot with the note, then **Save note**.
+
+Your manager can write notes on the same booking and the same pre-read. You each see only your own.
+In the demo the notes stay on this device; at work they would be kept in your own OneDrive.
+
+## Ask about the documents
+
+Ask can read the documents you may open, and your own notes. Try "What changed between v1 and v2
+of the FX policy?" or "What have I noted?". In the demo the documents are short made-up texts.
+
 ## Change or delete a booking
 
 Tap the booking (in the list, on the timeline or under Next up). Choose **Edit** or **Delete**.
