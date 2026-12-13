@@ -74,6 +74,21 @@ are made up and show a short explanation instead.
 Managers see **Coming up, still being prepared** on the Radar: papers for the Executive Committee
 and the Board that are not released yet, with their stage and documents.
 
+## Deliveries by team
+
+Every booking has a **team in charge**: the whole division, one of the five departments, or a team
+inside a department.
+
+1. Open **Teams** (on a phone: **More**, then **🏢 Deliveries by team**).
+2. The chart shows the Finance Division, its five departments and their teams, each with how many
+   deliveries are ongoing, done and too late.
+3. Tap a department or team. Below the chart you see its deliveries: **Ongoing** first, then
+   **Done** (the history).
+4. Untick **Include the teams below** to see only what the department itself is in charge of.
+
+On **Bookings**, the **All teams** filter does the same in the list. A team name on a booking opens
+that team.
+
 ## My notes
 
 Open a booking and scroll to **My notes**. Only you see your notes.

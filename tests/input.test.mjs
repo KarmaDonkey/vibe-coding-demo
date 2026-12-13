@@ -135,3 +135,21 @@ test('sample notes belong to real demo users and real bookings; every demo text 
   for (const url of Object.keys(CONFIG.demoDocTexts)) assert.ok(urls.includes(url), url);
   for (const url of urls) assert.ok(url.includes(CONFIG.demoLinkHost), url);
 });
+
+test('team in charge: must be a unit of the organisation; missing gives a warning', () => {
+  const t = (unit) => Core.validate(good({ unit }), CONFIG, [], TODAY);
+  assert.ok(t('funding-st').ok);
+  assert.ok(t('').ok && t('').warnings.some((w) => w.field === 'unit'));
+  assert.ok(t('no-such-team').errors.some((e) => e.field === 'unit'));
+});
+
+test('the organisation: one division, five departments of 3 or 4 teams, unique ids, every sample booking has a team', () => {
+  const all = Core.units(CONFIG);
+  assert.equal(new Set(all.map((u) => u.id)).size, all.length);
+  assert.equal(all.filter((u) => u.depth === 0).length, 1);
+  const deps = CONFIG.org.children;
+  assert.equal(deps.length, 5);
+  for (const d of deps) assert.ok(d.children.length >= 3 && d.children.length <= 4, d.name);
+  for (const b of CONFIG.sampleBookings) assert.ok(Core.unit(CONFIG, b.unit), b.id + ' has a team');
+  for (const u of CONFIG.users) assert.ok(Core.unit(CONFIG, u.unit), u.id + ' belongs to a unit');
+});
