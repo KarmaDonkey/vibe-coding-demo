@@ -99,7 +99,17 @@ Every note belongs to a paper and a meeting, so the export fits what you tick:
 - **A meeting** gives each paper on its agenda, the documents for that committee, the notes you
   wrote at that meeting, and space for notes from the meeting.
 - **A paper** gives the whole project in one go: every version of the document and every note,
-  meeting by meeting, from the first committee to the last. **Copy as text** gives the same without pictures, to paste into OneNote or an email.
+  meeting by meeting, from the first committee to the last.
+
+### Into OneNote
+
+1. Tick the meetings or papers as above and tap **Copy for OneNote**.
+2. Open OneNote, go to a page (or make a new one) and paste.
+
+The headings, links, shaded notes and pictures come along. Pasted into an email, it works the same.
+
+> Pictures can paste differently in OneNote on Windows, Mac and iPhone. If one is missing, use the
+> Word document, or add the picture by hand.
 
 ## Ask about the documents
 
