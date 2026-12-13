@@ -37,6 +37,10 @@ On a phone the screens are in the tab bar at the bottom. On a computer they are 
 | Tight | It makes it, but with fewer than 7 days to spare | Keep a close eye. Send the pre-read early if you can |
 | Too late | It cannot reach its last committee before it is needed. The app says at which step it breaks | Talk to your manager: start earlier, move the date, or ask for an extra meeting |
 
+**Done** means a released paper has been to all its committees. Meetings that have passed are
+marked ✓ in the booking. Done papers stay in the list, at the end, with every version, document
+link and your notes, so you can look back or export the notes later.
+
 ## The committee calendar
 
 | Level | Committee | Meets | Pre-read deadline |
