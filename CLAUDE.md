@@ -184,7 +184,8 @@ access would come from the organisation's permissions; here it is a demo switch.
   rules, in plain English) and `context` (what the user sees right now, including the bookings they may see, so it can answer
   questions about the content too).
 - Claude is called directly from the browser with the key from the QR code. Model: Claude
-  Haiku, short answers, only about the app. A screenshot can be attached. A daily cap per device.
+  Sonnet (the stronger model, for the demo; a real app might use a cheaper one), clear answers, only
+  about the app and its bookings. A screenshot can be attached. A daily cap per device.
 - The chat always shows: **"Utopia sandbox: made-up data only. Never paste anything from work."**
 - **The key is never written into the repository.** The presenter makes the QR code locally with
   `tools/make-qr.html` (opens offline; nothing is sent anywhere).
