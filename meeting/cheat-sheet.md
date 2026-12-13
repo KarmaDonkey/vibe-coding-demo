@@ -18,9 +18,10 @@ step (bottom of this page) and say: *"Just like on a cooking show, I have one re
 
 ## Before the meeting
 
+- [ ] In the old session, say: **"Reset to the start. The Firebase project ID is …"**
+  (the site shows "coming soon", `main` is back at zero, the shared list is emptied)
 - [ ] A new, empty session on the repository, on a fresh branch
 - [ ] QR code 1, the main address with the shared bookings (Firebase project ID, no chat key): for step 1
-- [ ] "Start again with the sample bookings" pressed once, so the shared list is fresh
 - [ ] QR code 2, made with `tools/make-qr.html` on your own computer, with the chat key and the
   shared bookings: for step 4
 - [ ] Shared presentation ready; View → Outline, Ctrl+A, Ctrl+C tested

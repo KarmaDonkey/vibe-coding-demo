@@ -207,6 +207,12 @@ To restore one: `tools/restore-step.sh <step>`, then push. It restores only the 
 After a restore, re-apply the audience's name, colours and personal touches from the conversation
 in one change, if they were lost.
 
+**Reset to the start** (before a dry run or the meeting, when asked "reset", "start from zero"):
+`tools/reset-to-start.sh <firebase project id>`. It restores `step-0-start`, pushes the branch,
+makes `main` the same and pushes it, and empties the shared booking lists (the first phone that
+opens the app gets the sample bookings again). Ask for the project id if it was not given; never
+write it into a file. Back to the full app afterwards: restore `step-4-chat` and release.
+
 ## Files
 
 ```
