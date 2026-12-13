@@ -49,6 +49,43 @@ On a phone the screens are in the tab bar at the bottom. On a computer they are 
 There are no meetings over Christmas and New Year, or during the summer break. After each meeting,
 the paper gets 3 days to be updated before it goes to the next level (7 days before the Board).
 
+## Stage and document links
+
+Each booking shows where the paper is in the team: **Draft**, **Team sign-off** or **Released**
+(sent to the committee). Change it in the booking form under **Stage in the team**.
+
+Add a link to each version of the memo or slides:
+
+1. Open the file in SharePoint or OneDrive and choose **Share**, then **Copy link**. Choose
+   **People with existing access** or **Specific people**, never **Anyone**.
+2. In the booking, tap **Edit**, then **＋ Add a document link**.
+3. Give it a name, for example "Memo v2 for GFC", choose the committee it is for, and paste the link.
+4. Save. The booking now lists every version in order, and one tap opens it in Word or PowerPoint.
+
+Microsoft 365 decides who may open a document. The app only keeps the link. In the demo the links
+are made up and show a short explanation instead.
+
+> If a paper is not released and its first pre-read is due within 3 days, the form warns you.
+
+Managers see **Coming up, still being prepared** on the Radar: papers for the Executive Committee
+and the Board that are not released yet, with their stage and documents.
+
+## My notes
+
+Open a booking and scroll to **My notes**. Only you see your notes.
+
+1. Write a note, for example a question for the meeting.
+2. Choose which document it is about, or leave it on the booking.
+3. Tap **📷 Add a picture** to save a screenshot with the note, then **Save note**.
+
+Your manager can write notes on the same booking and the same pre-read. You each see only your own.
+In the demo the notes stay on this device; at work they would be kept in your own OneDrive.
+
+## Ask about the documents
+
+Ask can read the documents you may open, and your own notes. Try "What changed between v1 and v2
+of the FX policy?" or "What have I noted?". In the demo the documents are short made-up texts.
+
 ## Change or delete a booking
 
 Tap the booking (in the list, on the timeline or under Next up). Choose **Edit** or **Delete**.

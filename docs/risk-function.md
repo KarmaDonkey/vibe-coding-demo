@@ -33,6 +33,11 @@ spreadsheet log it replaces.
 | Users see bookings they should not | Confidential topics exposed | Roles: case handlers see their own bookings only | Low (demo switch; at work, real permissions) |
 | Someone changes or deletes another person's booking | Wrong plan for everyone | Shared list with a visible "Live" marker; sample data can be restored | Medium in the demo (anyone with the QR code can write); at work, real permissions and a change log |
 | The shared store is unavailable | The latest changes are not seen | The app keeps a copy on each device and says when it has no connection | Low |
+| A document link points to the wrong file or version | The committee reads an old draft | Links are named per version and committee; the owner checks before release; the stage shows what is released | Medium |
+| A sharing link gives access to too many people | Confidential paper exposed | The manual says to use "People with existing access" or "Specific people"; Microsoft 365 permissions apply, not the app | Medium (depends on how the link is made) |
+| A paper is late in the team's sign-off | The pre-read misses its deadline | Stage marker; warning when the pre-read is close and the paper is not released; managers see what is coming | Low |
+| Confidential papers are sent to an AI service | Information leaves approved systems | Only documents the person may open; only an AI service the organisation has approved; approval by IT, security and risk before use | Medium until approved |
+| Personal notes are seen by others | Private remarks exposed | Notes kept per person, only shown to their author | Low (demo: on the device; at work: own OneDrive) |
 | Help chat gives a wrong answer | Confusion | Short answers about the app only; labelled as AI; manual available | Low |
 | Work data typed into the demo | Information leaves the bank | Clear notice in the app and chat: made-up data only; names of real organisations are refused | Low |
 
