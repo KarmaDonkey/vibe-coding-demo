@@ -10,7 +10,7 @@
  *
  * - Claude is called directly from the browser (no server in between), with the key that
  *   kit/core.js stored on this device from the QR code (#key=...). The key is never in the code.
- * - Model: Claude Haiku, short answers, only about the app.
+ * - Model: Claude Sonnet (stronger, for the demo), clear answers, only about the app and its bookings.
  * - A screenshot is made smaller and sent with that one question only. Nothing is stored.
  * - A daily cap per device keeps the demo budget safe.
  */
@@ -18,9 +18,9 @@
   'use strict';
 
   var API_URL = 'https://api.anthropic.com/v1/messages';
-  var MODEL = 'claude-haiku-5-5';
-  var MAX_TOKENS = 2000;   // room for the model's short thinking plus the answer
-  var EFFORT = 'low';       // quick answers; the model still thinks a little
+  var MODEL = 'claude-sonnet-5-5';   // demo: the stronger model, to read screenshots and reason well
+  var MAX_TOKENS = 8000;   // generous: room to think plus a full answer
+  var EFFORT = 'medium';    // thinks properly, still answers in a few seconds
   var DAILY_CAP = 30;
   var CAP_SLOT = 'vibe-coding-demo.chat-count';
   var SANDBOX = 'Utopia sandbox: made-up data only. Never paste anything from work.';
@@ -39,7 +39,8 @@
       'You are the help assistant inside the app "' + o.appName + '", a demo app in the made-up country of Utopia. All data in it is made up.',
       'Answer only questions about this app: what it shows, how to use it, what fields and rules mean, the bookings in it (listed with each question) and what a screenshot of the app shows. Use the booking list to answer questions such as which papers are too late or when a pre-read is due.',
       'If a question is about anything else, say in one friendly sentence that you only help with ' + o.appName + '.',
-      'Keep every answer short: at most 3 sentences or 5 short bullet points, plain text, no headings.',
+      'Answer clearly and to the point: usually a few sentences or a short list (up to about 8 bullet points when the question needs it). Plain text, no headings; **bold** is fine for booking titles.',
+      'When a screenshot is attached, read it carefully and use what it shows together with the booking list.',
       'Questions about the bookings: answer from the booking list sent with the question. If nothing matches, say so plainly and helpfully (for example "No bookings are needed by a date in January 2027. The first is …"), never just that you have no answer.',
       'A question about a month (deliveries, papers, decisions) means bookings needed by a date in that month; also mention committee meetings with papers in that month if it helps.',
       'If the user seems to share real work data, remind them that this is a sandbox for made-up data only.',
@@ -116,10 +117,10 @@
     if (!file || !/^image\//.test(file.type || '')) { if (window.Kit) Kit.toast('Choose an image, for example a screenshot.'); return; }
     var img = new Image(), url = URL.createObjectURL(file);
     img.onload = function () {
-      var max = 1280, s = Math.min(1, max / Math.max(img.width, img.height));
+      var max = 1568, s = Math.min(1, max / Math.max(img.width, img.height));
       var c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      var data = c.toDataURL('image/jpeg', 0.82);
+      var data = c.toDataURL('image/jpeg', 0.88);
       URL.revokeObjectURL(url);
       state.image = { url: data, base64: data.split(',')[1] };
       draw();
@@ -178,7 +179,7 @@
 
     // Short memory: the last few turns as text. The screenshot goes with this question only.
     // Only real answers count as memory (not error notes), starting with a question.
-    var past = state.history.slice(-7, -1).filter(function (m) { return !m.error; }).map(function (m) { return { role: m.role, content: m.text }; });
+    var past = state.history.slice(-13, -1).filter(function (m) { return !m.error; }).map(function (m) { return { role: m.role, content: m.text }; });
     while (past.length && past[0].role !== 'user') past.shift();
     past = past.filter(function (m, i) { return i === 0 || m.role !== past[i - 1].role; });
     if (past.length && past[past.length - 1].role === 'user') past.pop();
