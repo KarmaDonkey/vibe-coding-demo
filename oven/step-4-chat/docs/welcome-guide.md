@@ -25,6 +25,9 @@ it goes to**, at every step. And it warns you early if something will be late.
 - After each meeting you get **3 days** to update the paper before it moves up, and **7 days**
   before it goes to the Board.
 - No meetings over Christmas and New Year, or in the summer.
+- Put the sharing link to each version of your memo in the booking, and mark the stage
+  (Draft, Team sign-off, Released). Your manager sees what is on its way.
+- Keep your own notes on any booking. Only you see them, and Ask can search them for you.
 
 ## Need help?
 
