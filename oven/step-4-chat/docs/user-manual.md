@@ -74,6 +74,23 @@ are made up and show a short explanation instead.
 Managers see **Coming up, still being prepared** on the Radar: papers for the Executive Committee
 and the Board that are not released yet, with their stage and documents.
 
+## Browse the deliveries
+
+**Browse** shows the same deliveries four ways. On a phone: **More**, then **🧭 Browse**.
+
+| Way | What you see |
+|---|---|
+| 🏢 Team | The organisation chart: the Finance Division, its five departments and their teams. Tap one for its deliveries. **Include the teams below** is on by default. |
+| 🏛️ Committee | Per committee: what is **coming up** there, soonest first, and what has **been there**. |
+| 🗓️ Month | Month by month, by the final meeting. Earlier months are the history; this month is marked. |
+| 🏷️ Topic | By subject, such as Liquidity and funding, Capital or Risk. A paper can have up to three topics. |
+
+Every box shows how many deliveries are ongoing, done and too late. Tap a box to list them, ongoing
+first, then done. A team name or a topic on a booking opens Browse at that team or topic. On
+**Bookings**, the **All teams** and **All topics** filters do the same in the list.
+
+When you log a paper, choose the **team in charge** and up to three **topics**.
+
 ## My notes
 
 Open a booking and scroll to **My notes**. Only you see your notes.
