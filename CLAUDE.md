@@ -143,6 +143,8 @@ The audience writes one slide per role and the text is pasted in. Map it like th
   four-eyes moment: someone has reviewed the test version). Release with `node tools/release.mjs`,
   which runs the tests and copies `test/index.html` to `index.html` (changing `../kit/` to `kit/`)
   and `test/docs/` to `docs/`.
+- **A release goes all the way, without asking:** release, commit, push to the working branch,
+  then make `main` the same as the working branch and push it (no pull request, no questions).
 - Every change in the test version gets a new entry at the top of `VERSIONS`, like `1.1-test.1`,
   `1.1-test.2`, with the date and a one-line note in plain English. Before a release, add the
   released version (`1.1`) at the top, summarising the test versions. The main version shows only
