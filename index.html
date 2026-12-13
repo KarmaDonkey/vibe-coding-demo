@@ -11,6 +11,7 @@
 <script src="kit/store.js"></script>
 <script src="kit/pdf.js"></script>
 <script src="kit/chat.js"></script>
+<script src="kit/docx.js"></script>
 
 <!--
   ============================================================================
@@ -158,6 +159,8 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.8', date: '2026-12-13', notes: ['Export my notes: tick several meetings or papers and get a Word document with your notes, pictures and document links, to keep or put in OneNote.'] },
+  { version: '1.8-test.1', date: '2026-12-13', notes: ['Export my notes: tick several meetings or papers and get a Word document with your notes, pictures and document links, to keep or put in OneNote. Or copy it as text.'] },
   { version: '1.7', date: '2026-12-13', notes: ['Document links: the sharing link to each version of the memo or slides, marked with the committee it went to.', 'Stage marker (Draft, Team sign-off, Released), and managers see what is coming to ExCo and the Board while it is still being prepared.', 'My notes: private notes and pictures on any booking. Ask reads the linked documents and your own notes.'] },
   { version: '1.7-test.2', date: '2026-12-13', notes: ['My notes: write private notes and save pictures on a booking, optionally about one document. Only you see them.', 'Ask reads the linked documents (made-up texts in the demo) and your own notes, so you can ask what changed between versions.'] },
   { version: '1.7-test.1', date: '2026-12-13', notes: ['Document links: add the sharing link to each version of the memo or slides, marked with the committee it went to, and open it with one tap.', 'Stage marker: Draft, Team sign-off or Released, with a warning when the pre-read is close and the paper is not released.', 'Managers see what is coming to ExCo and the Board while it is still being prepared.'] },
@@ -312,6 +315,66 @@ var Core = (function () {
     }).filter(Boolean).sort(function (a, b) { return a.step.meeting < b.step.meeting ? -1 : 1; });
   }
 
+  // Every meeting that has papers on it, from a date onwards, soonest first.
+  function meetingsWithPapers(bookings, cfg, today, from) {
+    var map = {};
+    bookings.forEach(function (b) {
+      var p = plan(b, cfg, today); if (!p) return;
+      p.steps.forEach(function (s) {
+        if (!s.meeting || (from && s.meeting < from)) return;
+        var k = s.committee + '|' + s.meeting;
+        (map[k] = map[k] || { key: k, committee: s.committee, short: s.short, name: s.name, meeting: s.meeting, deadline: s.deadline, items: [] }).items.push({ booking: b, plan: p });
+      });
+    });
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return a.meeting < b.meeting ? -1 : a.meeting > b.meeting ? 1 : a.short < b.short ? -1 : 1; });
+  }
+
+  // The "My notes" document for the chosen meetings and papers, as blocks for kit/docx.js.
+  // sel = { meetings: ['fdc|2027-01-20', …], papers: ['s2', …], onlyWithNotes: false }
+  function notesDocument(sel, bookings, notes, cfg, today, user, exportedOn) {
+    var groups = meetingsWithPapers(bookings, cfg, today).filter(function (g) { return (sel.meetings || []).indexOf(g.key) >= 0; });
+    var done = {}, blocks = [], count = 0;
+    var stageLabel = function (b) { var id = stageOf(b, cfg); return ((cfg.stages || []).filter(function (x) { return x.id === id; })[0] || { label: id }).label; };
+    function paper(b, p, where) {
+      var mine = (notes || {})[b.id] || [];
+      if (sel.onlyWithNotes && !mine.length) return;
+      count++;
+      blocks.push({ h2: b.title });
+      if (done[b.id]) { blocks.push({ small: 'My notes on this paper are under ' + done[b.id] + '.' }); return; }
+      done[b.id] = where;
+      var r = route(cfg, b.route);
+      blocks.push({ small: b.owner + ' · ' + (r ? r.label : b.route) + ' · stage: ' + stageLabel(b) + ' · ' + (p ? p.message : '') });
+      if ((b.docs || []).length) {
+        blocks.push({ h3: 'Documents' });
+        b.docs.forEach(function (d) { var c = d.committee ? committee(cfg, d.committee) : null; blocks.push({ bullet: [{ link: d.label, url: d.url }, c ? ' (for ' + c.short + ')' : ''] }); });
+      }
+      blocks.push({ h3: 'My notes' });
+      if (!mine.length) blocks.push({ small: 'No notes yet.' });
+      mine.forEach(function (n) {
+        blocks.push({ note: String(n.at || '').replace('T', ' ') + (n.doc ? ' · about ' + n.doc : '') + (n.text ? '\n' + n.text : '') });
+        if (n.pic) blocks.push({ img: n.pic });
+      });
+    }
+    groups.forEach(function (g) {
+      var where = g.short + ' on ' + nice(g.meeting);
+      blocks.push({ h1: g.name + ' (' + g.short + '), ' + nice(g.meeting) });
+      blocks.push({ small: 'Pre-read due ' + nice(g.deadline) + ' · ' + g.items.length + (g.items.length === 1 ? ' paper' : ' papers') });
+      var before = count;
+      g.items.forEach(function (it) { paper(it.booking, it.plan, where); });
+      if (count === before) blocks.push({ small: 'No notes on the papers at this meeting.' });
+      blocks.push({ h3: 'Notes from the meeting' }, { p: '' }, { p: '' }, { p: '' });
+    });
+    var rest = (sel.papers || []).map(function (id) { return bookings.filter(function (b) { return b.id === id; })[0]; }).filter(function (b) { return b && !done[b.id]; });
+    if (rest.length) {
+      blocks.push({ h1: groups.length ? 'Other papers' : 'Papers' });
+      rest.forEach(function (b) { paper(b, plan(b, cfg, today), 'Papers'); });
+    }
+    var title = 'My notes' + (groups.length === 1 && !rest.length ? ': ' + groups[0].short + ', ' + nice(groups[0].meeting) : '');
+    blocks.unshift({ small: user + ' · exported ' + nice(exportedOn || today) + ' · ' + (groups.length ? groups.length + (groups.length === 1 ? ' meeting' : ' meetings') : '') + (groups.length && rest.length ? ' and ' : '') + (rest.length ? rest.length + (rest.length === 1 ? ' paper' : ' papers') : '') },
+      { small: 'Private notes from ' + cfg.app.name + '. ' + cfg.app.bank + ' and all its data are made up.' });
+    return { title: title, blocks: blocks, papers: count };
+  }
+
   // A personal note: some text or a picture, within the limits.
   function validateNote(n, existing, cfg) {
     var R = cfg.rules, errors = [], text = String(n.text || '').trim();
@@ -439,7 +502,7 @@ var Core = (function () {
     visibleTo: visibleTo, attention: attention, reviseFor: reviseFor, selfCheck: selfCheck,
     isDate: isDate, addDays: addDays, daysBetween: daysBetween,
     meetingsBetween: meetingsBetween, committee: committee, route: route, forward: forward, backward: backward,
-    plan: plan, validate: validate, checkPlan: checkPlan, summary: summary, stageOf: stageOf, incoming: incoming, validateNote: validateNote
+    plan: plan, validate: validate, checkPlan: checkPlan, summary: summary, stageOf: stageOf, incoming: incoming, validateNote: validateNote, meetingsWithPapers: meetingsWithPapers, notesDocument: notesDocument
   };
 })();
 </script>
@@ -537,6 +600,10 @@ var Core = (function () {
   .note .meta { font-size: 12px; opacity: .7; display: flex; gap: 8px; align-items: center; }
   .note .meta button { margin-left: auto; background: none; border: 0; color: inherit; text-decoration: underline; cursor: pointer; font-size: 12px; }
   .memo { white-space: pre-wrap; background: rgba(127,127,127,.08); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .pick { max-height: 34vh; overflow: auto; border: 1px solid rgba(127,127,127,.25); border-radius: 10px; padding: 4px 10px; margin: 4px 0 10px; }
+  .pick label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid rgba(127,127,127,.12); font-size: 14.5px; }
+  .pick label:last-child { border-bottom: 0; }
+  .pick input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
   .docrow { display: grid; grid-template-columns: 1fr 110px; gap: 6px; padding: 8px; margin-bottom: 8px; border: 1px solid rgba(127,127,127,.25); border-radius: 10px; }
   .docrow input[name=url] { grid-column: 1 / -1; }
   .docrow button { grid-column: 1 / -1; justify-self: start; }
@@ -928,10 +995,11 @@ var Core = (function () {
       '<textarea id="noteText" rows="3" maxlength="' + C.rules.noteTextMax + '" aria-label="New note" placeholder="Write a note for yourself, for example a question for the meeting"></textarea>' +
       (docs.length ? '<label class="small" style="display:block;margin:6px 0">About <select id="noteDoc"><option value="">the booking</option>' + docs.map(function (d) { return '<option>' + esc(d) + '</option>'; }).join('') + '</select></label>' : '') +
       '<div id="notePicInfo" class="small muted"></div>' +
-      '<div class="kit-row"><button type="button" data-note="save">Save note</button><button type="button" class="kit-quiet" data-note="pic">📷 Add a picture</button></div>';
+      '<div class="kit-row"><button type="button" data-note="save">Save note</button><button type="button" class="kit-quiet" data-note="pic">📷 Add a picture</button><button type="button" class="kit-quiet" data-note="export">📝 Export</button></div>';
   }
   function noteAction(b, what, id) {
     var all = notesOf(me().id), mine = all[b.id] || [];
+    if (what === 'export') { Kit.closeSheet(); exportNotes(b.id); return; }
     if (what === 'delete') { all[b.id] = mine.filter(function (n) { return n.id !== id; }); saveNotes(me().id, all); }
     else if (what === 'pic') {
       var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
@@ -948,6 +1016,50 @@ var Core = (function () {
       notePic = null; Kit.toast('Note saved. Only you see it.');
     }
     var box = document.getElementById('notesBox'); if (box) box.innerHTML = notesHtml(b);
+  }
+  // ---------- Export my notes to Word ----------
+  function exportNotes(preselect) {
+    var mine = notesOf(me().id), t = today();
+    var groups = Core.meetingsWithPapers(visible(), C, t, Core.addDays(t, -60));
+    var papers = visible().slice().sort(function (a, b) { return a.title < b.title ? -1 : 1; });
+    var countNotes = function (ids) { return ids.reduce(function (n, id) { return n + ((mine[id] || []).length); }, 0); };
+    var el = Kit.sheet('<h2>📝 Export my notes</h2><p class="small muted" style="margin:0 0 8px">Tick meetings, papers or both. You get a Word document with your notes, pictures and document links, to keep or put in OneNote.</p>' +
+      '<b class="small">Meetings</b><div class="pick">' + (groups.length ? groups.map(function (g) {
+        var n = countNotes(g.items.map(function (i) { return i.booking.id; }));
+        return '<label><input type="checkbox" name="m" value="' + esc(g.key) + '"' + (g.meeting < t ? '' : '') + '><span><b>' + esc(g.short) + ' ' + WEEKDAY[new Date(g.meeting + 'T00:00:00Z').getUTCDay()] + ' ' + fmtShort(g.meeting) + '</b><br><span class="muted small">' + g.items.length + (g.items.length === 1 ? ' paper' : ' papers') + (n ? ' · ' + n + (n === 1 ? ' note' : ' notes') : '') + (g.meeting < t ? ' · past' : '') + '</span></span></label>';
+      }).join('') : '<p class="muted small">No meetings with papers.</p>') + '</div>' +
+      '<b class="small">Papers</b><div class="pick">' + papers.map(function (b) {
+        var n = (mine[b.id] || []).length;
+        return '<label><input type="checkbox" name="b" value="' + esc(b.id) + '"' + (preselect === b.id ? ' checked' : '') + '><span>' + esc(b.title) + '<br><span class="muted small">' + esc(b.owner) + (n ? ' · ' + n + (n === 1 ? ' note' : ' notes') : '') + '</span></span></label>';
+      }).join('') + '</div>' +
+      '<label class="small" style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" name="only"> Only papers I have notes on</label>' +
+      '<div class="kit-row"><button data-x="word">Word document</button><button class="kit-quiet" data-x="text">Copy as text</button><button class="kit-quiet" data-kit="close">Close</button></div>');
+    el.addEventListener('click', function (e) {
+      var bt = e.target.closest('[data-x]'); if (!bt) return;
+      var sel = {
+        meetings: Array.prototype.map.call(el.querySelectorAll('input[name=m]:checked'), function (i) { return i.value; }),
+        papers: Array.prototype.map.call(el.querySelectorAll('input[name=b]:checked'), function (i) { return i.value; }),
+        onlyWithNotes: el.querySelector('input[name=only]').checked
+      };
+      if (!sel.meetings.length && !sel.papers.length) { Kit.toast('Tick at least one meeting or paper.'); return; }
+      var d = Core.notesDocument(sel, visible(), mine, C, t, me().name, t);
+      if (!d.papers) { Kit.toast('No papers with notes in what you ticked.'); return; }
+      if (bt.dataset.x === 'text') {
+        var txt = [d.title].concat(d.blocks.map(function (b) {
+          if (b.img) return '[picture]';
+          var k = Object.keys(b)[0], v = b[k];
+          v = Array.isArray(v) ? v.map(function (c) { return c && c.link ? c.link + ' <' + c.url + '>' : c; }).join('') : v;
+          return k === 'h1' ? '\n' + String(v).toUpperCase() : k === 'h2' ? '\n' + v : k === 'bullet' ? '• ' + v : v;
+        })).join('\n');
+        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { Kit.toast('Copied. Paste it into OneNote or an email.'); }, function () { Kit.toast('Could not copy on this device. Use Word document instead.'); });
+        return;
+      }
+      bt.disabled = true; bt.textContent = 'Making the document…';
+      KitDocx.build({ title: d.title, blocks: d.blocks, author: me().name, accent: (C.theme && C.theme.accent) || '#2F5BD3' }).then(function (blob) {
+        var name = 'My notes ' + (sel.meetings.length === 1 && !sel.papers.length ? sel.meetings[0].replace('|', ' ') : t) + '.docx';
+        return KitDocx.save(blob, name.replace(/[^A-Za-z0-9 .-]/g, '-'));
+      }).then(function () { bt.disabled = false; bt.textContent = 'Word document'; Kit.toast('Word document ready.'); }, function (err) { bt.disabled = false; bt.textContent = 'Word document'; Kit.toast('Could not make the document: ' + err.message); });
+    });
   }
   function shrinkPicture(file, done) {
     if (!file || !/^image\//.test(file.type || '')) { Kit.toast('Choose a picture, for example a screenshot.'); return; }
@@ -1072,7 +1184,7 @@ var Core = (function () {
   // ---------- Calendar ----------
   function renderCalendar() {
     var t = today(), s = Core.summary(visible(), C, t);
-    return '<h1 class="page-title">Committee calendar</h1><p class="lead">Meetings, pre-read deadlines (' + C.committees.map(function (c) { return esc(c.short) + ' ' + c.leadDays + ' days before'; }).join(', ') + ') and how many papers are planned for each.' +
+    return '<div class="row"><h1 class="page-title">Committee calendar</h1><span class="spacer"></span><button class="btn quiet" data-action="export-notes">📝 Export my notes</button></div><p class="lead">Meetings, pre-read deadlines (' + C.committees.map(function (c) { return esc(c.short) + ' ' + c.leadDays + ' days before'; }).join(', ') + ') and how many papers are planned for each.' +
       ((C.breaks || []).length ? ' No meetings during ' + C.breaks.map(function (b) { return esc(b.name) + ' (' + fmtShort(b.from) + '–' + fmtShort(b.to) + ')'; }).join(' and ') + '.' : '') + '</p>' +
       '<div class="cal">' + C.committees.map(function (c) {
         var next = Core.meetingsBetween(c, Core.addDays(t, -7), Core.addDays(t, 120), C).slice(0, 7);
@@ -1148,6 +1260,7 @@ var Core = (function () {
     else if (t.dataset.action === 'computer') Kit.showComputerLink();
     else if (t.dataset.action === 'switch-user') switchUser();
     else if (t.dataset.action === 'install') Kit.showInstallGuide();
+    else if (t.dataset.action === 'export-notes') exportNotes();
     else if (t.dataset.action === 'add-doc') { readForm(); if (draft.docs.length < C.rules.docsMax) draft.docs.push({ label: '', committee: '', url: '' }); redrawDocs(); var rows = document.querySelectorAll('.docrow'); if (rows.length) rows[rows.length - 1].querySelector('input').focus(); }
     else if (t.dataset.action === 'remove-doc') { readForm(); draft.docs.splice(Number(t.dataset.i), 1); redrawDocs(); }
     else if (t.dataset.action === 'reset' && confirm(store.shared ? 'This puts the shared list back to the sample bookings, for everyone. Continue?' : 'Remove your changes and start again with the sample bookings?')) {
@@ -1180,7 +1293,7 @@ var Core = (function () {
       'The chat sees the bookings the user can see right now (a case handler only their own), with status, steps and deadlines, and can answer questions about them. ' +
       'Shared list: opened with the QR code from the meeting, everyone sees the same bookings (the overview shows "Live: everyone sees the same bookings"); otherwise bookings stay on this device. Names of real organisations are refused in every field.',
       'Booking fields: title (' + C.rules.titleMin + '-' + C.rules.titleMax + ' characters), owner, how far it goes, paper ready from (at most ' + C.rules.maxDaysInPast + ' days ago), decision needed by, stage in the team (' + C.stages.map(function (x) { return x.label + ' = ' + x.hint.toLowerCase(); }).join('; ') + '), document links (up to ' + C.rules.docsMax + ', one per version, each with a name and the committee it is for), note (optional, at most ' + C.rules.noteMax + ' characters).',
-      'Document links are sharing links from SharePoint or OneDrive. Tapping one opens the memo or slides in Word or PowerPoint; Microsoft 365 decides who may open it, the app only keeps the link. In the demo the links are made up; tapping one shows the made-up document. The chat can read the documents the user may open (in the demo, the made-up texts sent with each question) and compare versions. My notes: each person can save private notes and pictures on a booking, optionally about one document; only they see them (at work: in their own OneDrive). Managers see "Coming up, still being prepared" on the Radar: papers for ExCo and the Board that are not released yet. A warning shows when a paper is not released and its first pre-read is due within ' + C.rules.stageWarnDays + ' days.',
+      'Document links are sharing links from SharePoint or OneDrive. Tapping one opens the memo or slides in Word or PowerPoint; Microsoft 365 decides who may open it, the app only keeps the link. In the demo the links are made up; tapping one shows the made-up document. The chat can read the documents the user may open (in the demo, the made-up texts sent with each question) and compare versions. My notes: each person can save private notes and pictures on a booking, optionally about one document; only they see them (at work: in their own OneDrive). Export my notes (on the Calendar page, or Export under My notes): tick several meetings and/or papers and get a Word document with the notes, pictures and document links, or copy it as text for OneNote. Managers see "Coming up, still being prepared" on the Radar: papers for ExCo and the Board that are not released yet. A warning shows when a paper is not released and its first pre-read is due within ' + C.rules.stageWarnDays + ' days.',
       'Committees: ' + C.committees.map(function (c) {
         var how = c.cadence ? (c.cadence.every === 'month' ? 'monthly on the ' + c.cadence.weekday + ' of week ' + c.cadence.week : 'every ' + c.cadence.weekday) : 'on set dates';
         return c.name + ' (' + c.short + ') meets ' + how + ', pre-read due ' + c.leadDays + ' days before';

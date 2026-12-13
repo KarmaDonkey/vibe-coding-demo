@@ -81,6 +81,17 @@ Open a booking and scroll to **My notes**. Only you see your notes.
 Your manager can write notes on the same booking and the same pre-read. You each see only your own.
 In the demo the notes stay on this device; at work they would be kept in your own OneDrive.
 
+## Export my notes
+
+1. Open **Calendar** and tap **📝 Export my notes** (or **📝 Export** under My notes on a booking).
+2. Tick the meetings, the papers, or both. Tick **Only papers I have notes on** for a short version.
+3. Tap **Word document**. On a phone, choose where it goes: Word, OneNote, Files or Mail. On a
+   computer it is downloaded.
+
+The document lists each meeting with its papers, the document links, your notes and pictures, and
+space for notes from the meeting. A paper on several of the chosen meetings appears once with its
+notes. **Copy as text** gives the same without pictures, to paste into OneNote or an email.
+
 ## Ask about the documents
 
 Ask can read the documents you may open, and your own notes. Try "What changed between v1 and v2

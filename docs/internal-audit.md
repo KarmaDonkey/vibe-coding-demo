@@ -42,6 +42,10 @@ that person may open (in the demo, made-up texts in the configuration). At work 
 fetch the documents through Microsoft 365, signed in as the person asking, so the chat never sees a
 document that person cannot open. Sending confidential papers to an AI service needs approval.
 
+Notes can be exported to a Word document on the person's own device. The document is made in the
+browser; nothing is sent anywhere. Once saved, it is the person's own file and follows the
+organisation's rules for documents.
+
 Questions to the help chat (Ask) are sent to an AI service together with a short description of
 the screen and the bookings the user can see (a case handler only their own), so it can answer
 questions about them. All bookings are made up. A screenshot is sent only with the question it is
