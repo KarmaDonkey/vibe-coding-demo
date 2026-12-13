@@ -115,7 +115,8 @@ is on its way to the Executive Committee and the Board. Credit the original: "Sa
   **document links** (a SharePoint or OneDrive sharing link per version, each with a name and the
   committee it is for). The app keeps only the link; Microsoft 365 decides who may open the file.
   Demo links use the made-up host in `CONFIG.demoLinkHost` and open the made-up text in
-  `CONFIG.demoDocTexts`. **My notes**: private notes and pictures per person and booking, on the
+  `CONFIG.demoDocTexts`. **My notes**: private notes and pictures per person, each tied to a booking and a meeting (export a
+  meeting: the notes from it; export a paper: every version and every note), on the
   device in the demo (at work: each person's own OneDrive). The chat gets the documents the person
   may open and their own notes.
 
