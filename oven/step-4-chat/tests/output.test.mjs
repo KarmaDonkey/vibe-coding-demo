@@ -162,25 +162,40 @@ test('"coming up" lists only papers not released, at the chosen committees, soon
   assert.equal(Core.stageOf({}, CONFIG), CONFIG.stages[0].id);
 });
 
-test('exporting notes: chosen meetings and papers, each paper once, with notes and links', async () => {
+test('exporting notes: a meeting shows the notes from that meeting; a paper shows every version and every note', async () => {
   const { loadApp, TODAY } = await import('./load-app.mjs');
   const { CONFIG, Core } = loadApp();
   const groups = Core.meetingsWithPapers(CONFIG.sampleBookings, CONFIG, TODAY);
   for (let i = 1; i < groups.length; i++) assert.ok(groups[i - 1].meeting <= groups[i].meeting);
   const fdc = groups.find((g) => g.committee === 'fdc' && g.items.some((x) => x.booking.id === 's2'));
   const gfc = groups.find((g) => g.committee === 'gfc' && g.items.some((x) => x.booking.id === 's2'));
-  const notes = { s2: [{ at: '2027-01-10T09:00', text: 'Ask about the hedge ratio', doc: 'FX hedging policy v1' }] };
-  const d = Core.notesDocument({ meetings: [fdc.key, gfc.key], papers: ['s2', 's9'] }, CONFIG.sampleBookings, notes, CONFIG, TODAY, 'Dev Raman', TODAY);
-  const text = JSON.stringify(d.blocks);
-  assert.equal(d.blocks.filter((b) => b.h1 && /\(FDC\)|\(GFC\)/.test(b.h1)).length, 2);
-  assert.equal((text.match(/Ask about the hedge ratio/g) || []).length, 1, 'the note appears once, even with two meetings');
-  assert.ok(text.includes('My notes on this paper are under FDC'));
-  assert.ok(d.blocks.some((b) => b.h1 === 'Other papers'));
-  assert.ok(text.includes('fx-policy-v2.docx'));
-  const only = Core.notesDocument({ meetings: [fdc.key], onlyWithNotes: true }, CONFIG.sampleBookings, notes, CONFIG, TODAY, 'Dev Raman', TODAY);
-  assert.equal(only.papers, 1);
-  const none = Core.notesDocument({ papers: ['s3'], onlyWithNotes: true }, CONFIG.sampleBookings, notes, CONFIG, TODAY, 'Dev Raman', TODAY);
-  assert.equal(none.papers, 0);
+  const notes = { s2: [
+    { meeting: fdc.key, at: '2027-01-10T09:00', text: 'Ask about the hedge ratio', doc: 'FX hedging policy v1' },
+    { meeting: gfc.key, at: '2027-01-20T09:00', text: 'GFC wants a summary table' }] };
+  const m = Core.notesDocument({ meetings: [fdc.key] }, CONFIG.sampleBookings, notes, CONFIG, TODAY, 'Dev Raman', TODAY);
+  const mt = JSON.stringify(m.blocks);
+  assert.ok(mt.includes('Ask about the hedge ratio'));
+  assert.ok(!mt.includes('GFC wants a summary table'), 'a meeting shows only the notes from that meeting');
+  const p = Core.notesDocument({ papers: ['s2'] }, CONFIG.sampleBookings, notes, CONFIG, TODAY, 'Dev Raman', TODAY);
+  const pt = JSON.stringify(p.blocks);
+  assert.ok(p.blocks.some((b) => b.h1 === 'Papers, from start to finish'));
+  assert.ok(pt.includes('Ask about the hedge ratio') && pt.includes('GFC wants a summary table'), 'a paper shows every note');
+  assert.ok(pt.indexOf('Ask about the hedge ratio') < pt.indexOf('GFC wants a summary table'), 'meeting by meeting, in order');
+  for (const d of CONFIG.sampleBookings.find((b) => b.id === 's2').docs) assert.ok(pt.includes(d.url), 'every version');
+  assert.ok(p.title.includes(CONFIG.sampleBookings.find((b) => b.id === 's2').title));
+  assert.equal(Core.notesDocument({ meetings: [gfc.key], onlyWithNotes: true }, CONFIG.sampleBookings, notes, CONFIG, TODAY, 'Dev Raman', TODAY).papers, 1);
+  assert.equal(Core.notesDocument({ papers: ['s3'], onlyWithNotes: true }, CONFIG.sampleBookings, notes, CONFIG, TODAY, 'Dev Raman', TODAY).papers, 0);
+});
+
+test('notes: every sample note belongs to a meeting on its paper\'s path', async () => {
+  const { loadApp, TODAY } = await import('./load-app.mjs');
+  const { CONFIG, Core } = loadApp();
+  for (const [user, byB] of Object.entries(CONFIG.sampleNotes)) for (const [id, list] of Object.entries(byB)) {
+    const p = Core.plan(CONFIG.sampleBookings.find((b) => b.id === id), CONFIG, TODAY);
+    const keys = p.steps.filter((s) => s.meeting).map((s) => Core.meetingKey(s.committee, s.meeting));
+    for (const n of list) assert.ok(keys.includes(n.meeting), user + ' ' + id + ' ' + n.meeting);
+  }
+  assert.ok(Core.validateNote({ text: 'x', meeting: 'nope|2027-01-01' }, [], CONFIG).errors.length);
 });
 
 test('history: a released paper keeps its past meetings; one not released is planned from today', () => {
