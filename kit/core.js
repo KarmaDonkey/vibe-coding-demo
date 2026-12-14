@@ -43,8 +43,23 @@
 
   // ---------- The chat key ----------
 
-  var sessionSettings = {};
+  var sessionSettings = {}, installPending = false;
   function readSettingsFromAddress() {
+    // Settings can also arrive in the query (?db=...&key=...&install=1): the home-screen guide
+    // reloads the page that way, because iOS reliably keeps the query in the icon it saves.
+    var q = location.search || '', keepQuery = /(?:^\?|&)install=1(?:&|$)/.test(q) && !standalone, qFound = false;
+    Object.keys(SLOTS).forEach(function (name) {
+      var m = q.match(new RegExp('(?:^\\?|&)' + name + '=([^&]+)'));
+      if (!m) return;
+      var value = decodeURIComponent(m[1]).trim();
+      sessionSettings[name] = value; qFound = true;
+      try { localStorage.setItem(SLOTS[name], value); } catch (e) { /* private mode: keep it for this visit */ }
+    });
+    if (keepQuery) installPending = true;
+    else if (qFound || /(?:^\?|&)install=1/.test(q)) {
+      var rest = q.replace(/^\?/, '').split('&').filter(function (kv) { var k = kv.split('=')[0]; return kv && !SLOTS[k] && k !== 'install'; }).join('&');
+      history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    }
     var hash = location.hash || '', found = false;
     Object.keys(SLOTS).forEach(function (name) {
       var m = hash.match(new RegExp('(?:^#|&)' + name + '=([^&]+)'));
@@ -199,10 +214,13 @@
       if (!(isIPhone || isIPad) || standalone) return;
       try { if (localStorage.getItem(SEEN_INSTALL)) return; } catch (e) { /* show it */ }
     }
-    // A home-screen app on iPhone has its own storage, separate from Safari. Put the key
-    // back into the address now, so the icon you save carries it; the app takes it out
-    // again the first time it opens from the home screen.
-    if (settingsHash() && !standalone) history.replaceState(null, '', location.pathname + location.search + settingsHash());
+    // A home-screen app on iPhone has its own storage, separate from Safari. Reload the page with
+    // the key and the shared list in the address (?…&install=1), so the icon you save carries them;
+    // the app takes them out of the address the first time it opens from the home screen.
+    if (settingsHash() && !standalone && !installPending) {
+      location.replace(location.pathname + '?' + settingsHash().slice(1) + '&install=1' + location.hash);
+      return;
+    }
     // Each browser on iPhone has its own way to the same "Add to Home Screen".
     var browser = /EdgiOS/.test(ua) ? 'Edge' : /CriOS/.test(ua) ? 'Chrome' : /FxiOS/.test(ua) ? 'Firefox' : 'Safari';
     var first = browser === 'Safari'
@@ -289,6 +307,8 @@
     // The home-screen guide no longer pops up by itself: work phones often open links in a
     // browser that cannot add to the home screen. Apps offer it as a button instead.
     if (opts.installGuide === true) setTimeout(function () { showInstallGuide(false); }, 900);
+    // Back from the reload that put the settings in the address: show the steps again.
+    if (installPending) setTimeout(function () { showInstallGuide(true); }, 400);
   }
 
   readSettingsFromAddress();
