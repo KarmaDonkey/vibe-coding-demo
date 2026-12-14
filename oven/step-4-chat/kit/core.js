@@ -264,9 +264,9 @@
     var el = sheet(
       '<h2>Connect to the shared list</h2>' +
       '<p>This home-screen icon keeps its own storage, apart from Safari. Connect it once:</p>' +
-      '<ol><li>Open ' + esc(opts.name) + ' in Safari (scan the QR code again).</li>' +
-      '<li>Tap <b>About</b>, then <b>💻 Use it on your computer</b>, then <b>Copy link</b>.</li>' +
+      '<ol><li>Point the Camera at the QR code from the meeting. Press and hold the yellow link that appears, then tap <b>Copy Link</b>.</li>' +
       '<li>Come back here and tap <b>Paste</b>, then <b>Connect</b>.</li></ol>' +
+      '<p class="kit-note">No QR code at hand? In Safari, open ' + esc(opts.name) + ' where it says <b>Live</b>, tap <b>About → 💻 Use it on your computer → Copy link</b>, and paste that.</p>' +
       '<label for="kitConnectText" class="kit-note">The app link</label>' +
       '<textarea id="kitConnectText" rows="3" style="width:100%;box-sizing:border-box;font:inherit" placeholder="https://…#db=…"></textarea>' +
       '<div class="kit-row"><button id="kitPaste" class="kit-quiet">Paste</button><button id="kitConnect">Connect</button><button class="kit-quiet" data-kit="close">Not now</button></div>'
@@ -278,7 +278,7 @@
     });
     el.querySelector('#kitConnect').addEventListener('click', function () {
       var found = connectFromText(ta.value);
-      if (found.indexOf('db') < 0) { toast('That link does not have the shared list in it. Copy it again from Safari.'); return; }
+      if (found.indexOf('db') < 0) { toast('That link does not have the shared list in it. Copy the link from the QR code instead.'); return; }
       toast('Connected. Loading the shared list…');
       setTimeout(function () { location.reload(); }, 700);
     });
@@ -308,7 +308,8 @@
       '<h2>💻 Use ' + esc(opts.name) + ' on your computer</h2>' +
       '<p>Send this link to yourself, for example by email to your private address, and open it on your computer at home.</p>' +
       '<div class="kit-link" id="kitLink">' + esc(link.replace(/(key=)[^&]+/, '$1•••••')) + '</div>' +
-      (hasKey || hasDb ? '<p class="kit-note">The link includes ' + (hasKey && hasDb ? 'the chat key and the shared bookings' : hasKey ? 'the chat key' : 'the shared bookings') + ', so it works the same on your computer. Keep it to yourself.</p>' : '') +
+      (hasKey || hasDb ? '<p class="kit-note">The link includes ' + (hasKey && hasDb ? 'the chat key and the shared bookings' : hasKey ? 'the chat key' : 'the shared bookings') + ', so it works the same on your computer. Keep it to yourself.</p>'
+        : '<p class="kit-note">This browser is not on the shared list, so the link opens the app with its own bookings. Scan the QR code from the meeting first to share the list.</p>') +
       '<div class="kit-row">' +
       (canShare ? '<button id="kitShare">Send…</button>' : '') +
       '<button id="kitCopy"' + (canShare ? ' class="kit-quiet"' : '') + '>Copy link</button>' +
