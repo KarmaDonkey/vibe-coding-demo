@@ -246,6 +246,58 @@
     });
   }
 
+  // ---------- Connect a home-screen icon by pasting the app link ----------
+  // iOS does not always keep the address when it saves a home-screen icon. As a fallback, the
+  // person copies the link in Safari (About → Use it on your computer → Copy link) and pastes it here.
+  function connectFromText(text) {
+    var found = [];
+    Object.keys(SLOTS).forEach(function (name) {
+      var m = String(text || '').match(new RegExp('[#?&]' + name + '=([^&#\\s]+)'));
+      if (!m) return;
+      var value = decodeURIComponent(m[1]).trim();
+      sessionSettings[name] = value; found.push(name);
+      try { localStorage.setItem(SLOTS[name], value); } catch (e) { /* private mode */ }
+    });
+    return found;
+  }
+  function showConnect() {
+    var el = sheet(
+      '<h2>Connect to the shared list</h2>' +
+      '<p>This home-screen icon keeps its own storage, apart from Safari. Connect it once:</p>' +
+      '<ol><li>Open ' + esc(opts.name) + ' in Safari (scan the QR code again).</li>' +
+      '<li>Tap <b>About</b>, then <b>💻 Use it on your computer</b>, then <b>Copy link</b>.</li>' +
+      '<li>Come back here and tap <b>Paste</b>, then <b>Connect</b>.</li></ol>' +
+      '<label for="kitConnectText" class="kit-note">The app link</label>' +
+      '<textarea id="kitConnectText" rows="3" style="width:100%;box-sizing:border-box;font:inherit" placeholder="https://…#db=…"></textarea>' +
+      '<div class="kit-row"><button id="kitPaste" class="kit-quiet">Paste</button><button id="kitConnect">Connect</button><button class="kit-quiet" data-kit="close">Not now</button></div>'
+    );
+    var ta = el.querySelector('#kitConnectText');
+    el.querySelector('#kitPaste').addEventListener('click', function () {
+      if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { ta.value = t; }, function () { toast('Press and hold in the box, then tap Paste.'); });
+      else toast('Press and hold in the box, then tap Paste.');
+    });
+    el.querySelector('#kitConnect').addEventListener('click', function () {
+      var found = connectFromText(ta.value);
+      if (found.indexOf('db') < 0) { toast('That link does not have the shared list in it. Copy it again from Safari.'); return; }
+      toast('Connected. Loading the shared list…');
+      setTimeout(function () { location.reload(); }, 700);
+    });
+  }
+  function showConnectBar() {
+    if (document.getElementById('kitConnectBar')) return;
+    var bar = document.createElement('div');
+    bar.id = 'kitConnectBar';
+    bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:3500;background:#fff4c2;color:#3a2e00;border:1px solid #e0b400;border-radius:12px;padding:10px 12px;font:14px/1.35 system-ui,-apple-system,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.15)';
+    bar.innerHTML = '<span style="flex:1"><b>Only on this phone.</b> Not connected to the shared list.</span>' +
+      '<button style="font:inherit;font-weight:600;border:0;border-radius:999px;padding:8px 14px;background:#3a2e00;color:#fff">Connect</button>' +
+      '<button aria-label="Close" style="font:inherit;border:0;background:none;color:#3a2e00;padding:6px">✕</button>';
+    var b = bar.querySelectorAll('button');
+    b[0].addEventListener('click', showConnect);
+    b[1].addEventListener('click', function () { bar.remove(); });
+    document.body.appendChild(bar);
+  }
+
   // ---------- Use it on your computer ----------
 
   function showComputerLink() {
@@ -309,6 +361,8 @@
     if (opts.installGuide === true) setTimeout(function () { showInstallGuide(false); }, 900);
     // Back from the reload that put the settings in the address: show the steps again.
     if (installPending) setTimeout(function () { showInstallGuide(true); }, 400);
+    // A home-screen icon without the shared list: offer to connect it.
+    if (standalone && !getSetting('db')) setTimeout(showConnectBar, 800);
   }
 
   readSettingsFromAddress();
@@ -326,6 +380,7 @@
     forgetKey: forgetKey,
     linkWithKey: linkWithKey,
     showInstallGuide: function () { showInstallGuide(true); },
+    showConnect: showConnect,
     showComputerLink: showComputerLink,
     sheet: sheet,
     closeSheet: closeSheet,
