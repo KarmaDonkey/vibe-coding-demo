@@ -61,6 +61,10 @@ on their phone, and show it appear on the big screen a few seconds later.
 
 *Say: "Same list for everyone. At work, this would be a SharePoint list that IT runs for us."*
 
+*Tell them to use the app in the browser. Anyone who wants an icon on the home screen should use
+**About → 📲 Add to the home screen**, not Safari's own Share menu. An icon that is not on the shared
+list shows a yellow "Only on this phone" bar: tap **Connect** and follow the three steps.*
+
 **Lines for the wait (1–3 minutes):**
 
 - "This is what takes an Excel expert an afternoon."
