@@ -163,3 +163,15 @@ test('topics: from the list, at most topicsMax; every sample booking has at leas
   assert.ok(t(CONFIG.topics.slice(0, CONFIG.rules.topicsMax).map((x) => x.id)).ok);
   for (const b of CONFIG.sampleBookings) assert.ok(b.topics.length >= 1 && Core.validate(b, CONFIG, [], TODAY).errors.every((e) => e.field !== 'topics'), b.id);
 });
+
+test('required fields: each one stops saving when empty; the optional ones do not', () => {
+  assert.deepEqual([...CONFIG.requiredFields], ['title', 'owner', 'route', 'readyFrom', 'neededBy']);
+  for (const f of CONFIG.requiredFields) {
+    const b = good({ [f]: '' });
+    assert.ok(!check(b).ok, f + ' empty must stop saving');
+    assert.deepEqual([...Core.missingRequired(b, CONFIG)], [f]);
+  }
+  const optional = good({ note: '', unit: '', topics: [], docs: [] });
+  assert.ok(check(optional).ok, 'note, team, topics and documents are optional');
+  assert.deepEqual([...Core.missingRequired(optional, CONFIG)], []);
+});

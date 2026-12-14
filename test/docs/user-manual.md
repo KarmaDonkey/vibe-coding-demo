@@ -29,6 +29,10 @@ On a phone the screens are in the tab bar at the bottom. On a computer they are 
 6. Read the **plan** under the form. It shows the pre-read deadline and the meeting at every step.
 7. Tap **Save booking**.
 
+Fields marked with a red **\*** must be filled in: title, owner, how far it goes, and the two dates.
+Until they are, **Save booking** stays grey and the line under it says which ones are missing. The
+team in charge, topics, stage, document links and note are optional.
+
 ## What the status means
 
 | Status | Meaning | What to do |
