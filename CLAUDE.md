@@ -235,8 +235,8 @@ test/docs/, docs/      documents as Markdown (from step 3)
 kit/                   shared platform layer: core.js, store.js, pdf.js, chat.js, docx.js
 data/utopia.json       made-up reference data
 tests/                 npm test
-tools/                 release.mjs, restore-step.sh, make-qr.html, firestore.rules
+tools/                 release.mjs, restore-step.sh, reset-to-start.sh, make-qr.html, rehearsal-timer.html, firestore.rules
 oven/                  the prepared steps, one folder each
-meeting/               presenter material (cheat sheet, role slide template)
+meeting/               presenter material (cheat sheet, role slide template, pre-dry run, sample role input)
 OPEN-QUESTIONS.md      questions waiting for an answer
 ```
