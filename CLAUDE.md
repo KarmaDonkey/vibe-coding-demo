@@ -199,6 +199,11 @@ access would come from the organisation's permissions; here it is a demo switch.
   Sonnet (the stronger model, for the demo; a real app might use a cheaper one), clear answers, only
   about the app and its bookings. A screenshot can be attached. A daily cap per device.
 - The chat always shows: **"Utopia sandbox: made-up data only. Never paste anything from work."**
+- **One helper on screen, not two.** If the app already has a helper character (a paperclip, a
+  mascot, often from role 8), turn it into the chat: pass it as `launcher` to `KitChat.mount`.
+  The round "Ask" button is then hidden and clicking the helper opens the chat. Only if the
+  users ask for it, hide the helper instead. Never name a helper after a real product's
+  character (no "Clippy"): give it a name of its own.
 - **The key is never written into the repository.** The presenter makes the QR code locally with
   `tools/make-qr.html` (opens offline; nothing is sent anywhere).
 
