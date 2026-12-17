@@ -127,6 +127,7 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.1', date: '2026-12-17', notes: ['New “Ask” help chat: ask about the app and the bookings you can see, attach a screenshot, or start from three suggested questions.'] },
   { version: '1.1-test.1', date: '2026-12-17', notes: ['New “Ask” help chat: questions about the app and the bookings you can see, with screenshots and three starter questions.'] },
   { version: '1.0', date: '2026-12-17', notes: ['First version of NextUp, built from the input of the eight roles: book papers, see every pre-read deadline, warnings, overview charts, roles and Chaos Mode.'] }
 ];
@@ -896,7 +897,7 @@ aside{display:grid;gap:16px;align-content:start}
       '<section class="box"><h2>Committee cadence</h2><ul class="cad">' + C.committees.map(function (c) { var cad = c.cadence; return '<li><b>' + esc(c.name) + '</b> (' + c.short + '): ' + (cad.every === 'month' ? 'every month, ' + cad.weekday + ' of week ' + cad.week : 'every ' + cad.weekday) + ', pre-read ' + c.leadDays + ' days before</li>'; }).join('') +
       '<li>After a meeting, ' + C.rules.reviseDays + ' days to revise before the next level (the Board asks for 7).</li>' + C.breaks.map(function (b) { return '<li>No meetings: ' + esc(b.name) + ', ' + fmt(b.from) + ' to ' + fmt(b.to) + '</li>'; }).join('') + '</ul></section>' +
       '<section class="box"><h2>Rules</h2><ul class="cad"><li>Stops: decision date not after the ready date; title shorter than ' + C.rules.titleMin + ' characters; dates more than ' + C.rules.maxDaysInPast + ' days back; no owner.</li><li>Warnings: fewer than ' + C.rules.tightDays + ' days to spare; a meeting needed in the summer break; Friday the 13th; "final" twice in a title.</li></ul></section>' +
-      '<section class="box"><h2>Versions</h2>' + VERSIONS.map(function (v) { return '<p><b>' + esc(v.version) + '</b> <span class="muted small">' + fmt(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</section>' +
+      '<section class="box"><h2>Versions</h2>' + shownVersions().map(function (v) { return '<p><b>' + esc(v.version) + '</b> <span class="muted small">' + fmt(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</section>' +
       '<section class="box"><h2>Start again</h2><div class="acts"><button class="btn" data-act="undo">Undo last change</button><button class="btn danger" data-act="reset">Start again with the sample bookings</button></div><p class="muted small">Dark mode turns on by itself from ' + C.theme.nightFrom + ':00 to 0' + C.theme.nightTo + ':00. Psst: try typing “' + esc(C.delight.easterEgg) + '”.</p></section>' +
       '<p class="sandbox">' + esc(C.app.bank) + ' is made up. All committees, people and bookings are invented.</p></div>';
   }
@@ -1044,6 +1045,7 @@ aside{display:grid;gap:16px;align-content:start}
   addEventListener('resize', (function () { var last = Kit.device(); return function () { if (Kit.device() !== last) { last = Kit.device(); render(); } }; })());
 
   // ---------- the "Ask" help chat ----------
+  function shownVersions() { return VERSIONS.filter(function (v) { return TEST || v.version.indexOf('-test') < 0; }); }
   function knowledge() {
     var R = C.rules, cad = function (c) { return c.cadence.every === 'month' ? 'every month on the ' + c.cadence.weekday + ' of week ' + c.cadence.week + ' (the ' + ((c.cadence.week - 1) * 7 + 1) + 'th to ' + c.cadence.week * 7 + 'th)' : 'every ' + c.cadence.weekday; };
     return [
@@ -1069,7 +1071,7 @@ aside{display:grid;gap:16px;align-content:start}
       'DOCUMENTS: four documents belong to the app: ' + C.chat.documents.map(function (d) { return d.name + ' (for ' + d.for + ')'; }).join('; ') + '. They are being written and are not in the app yet; once ready they open as PDFs from a Documents page.',
       '',
       'TEST VERSION AND RELEASES: changes are tried in the test version (yellow banner) first, and reach the main version only on a release, after someone has reviewed it.',
-      'VERSION HISTORY (newest first): ' + VERSIONS.map(function (v) { return v.version + ' (' + v.date + '): ' + v.notes.join(' '); }).join(' | ')
+      'VERSION HISTORY (newest first): ' + shownVersions().map(function (v) { return v.version + ' (' + v.date + '): ' + v.notes.join(' '); }).join(' | ')
     ].join('\n');
   }
   var PAGES = { home: 'Home', overview: 'Overview', form: 'Book a paper / Edit', about: 'More' };

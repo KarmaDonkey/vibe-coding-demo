@@ -7,6 +7,7 @@
 <meta name="description" content="NextUp: every topic with upcoming committee dates, in the made-up Bank of Utopia. Same data, new view. Made-up data only.">
 <script src="kit/core.js"></script>
 <script src="kit/store.js"></script>
+<script src="kit/chat.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -90,6 +91,17 @@ var CONFIG = {
     mikaCalm: "One paper at a time, Mika. You've got this! 🐾"
   },
 
+  // The "Ask" help chat (kit/chat.js). Its knowledge is written in the UI from this CONFIG, so it stays true.
+  chat: {
+    suggestions: ['What does \'tight\' mean?', 'Which of my bookings need action this week?', 'Why is this booking red?'],
+    documents: [
+      { name: 'User manual', for: 'everyone who uses the app: tasks step by step' },
+      { name: 'Internal audit description', for: 'internal audit: purpose, owner, data, calculations, controls, tests, change management, access, known limits' },
+      { name: 'Risk function description', for: 'the risk function: what can go wrong, impact, controls and residual risk' },
+      { name: 'Welcome guide', for: 'new users: short and friendly' }
+    ]
+  },
+
   // Sample bookings. Dates are fixed, or relative to the day the list is first made (readyIn/neededIn).
   sampleBookings: [
     { id: 'cap', title: 'Capital forecast', owner: 'ada', route: 'board', readyFrom: '2027-01-20', neededBy: '2027-01-23', area: 'Treasury & Teacups', manager: 'dev', pin: true,
@@ -115,6 +127,8 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.1', date: '2026-12-17', notes: ['New “Ask” help chat: ask about the app and the bookings you can see, attach a screenshot, or start from three suggested questions.'] },
+  { version: '1.1-test.1', date: '2026-12-17', notes: ['New “Ask” help chat: questions about the app and the bookings you can see, with screenshots and three starter questions.'] },
   { version: '1.0', date: '2026-12-17', notes: ['First version of NextUp, built from the input of the eight roles: book papers, see every pre-read deadline, warnings, overview charts, roles and Chaos Mode.'] }
 ];
 </script>
@@ -476,8 +490,10 @@ aside{display:grid;gap:16px;align-content:start}
 [data-device=phone] #toasts{bottom:calc(84px + env(safe-area-inset-bottom))}
 .toast{background:var(--ink);color:var(--bg);border-radius:16px;padding:11px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 12px 30px rgba(0,0,0,.25);animation:rise .3s ease-out both;font-size:14.5px}
 .toast button{background:none;border:0;color:var(--or);font-weight:800;min-height:36px}
-#clip{position:fixed;right:12px;bottom:12px;z-index:50;display:flex;align-items:flex-end;gap:6px;pointer-events:none}
-[data-device=phone] #clip{bottom:calc(72px + env(safe-area-inset-bottom));right:6px}
+#clip{position:fixed;left:12px;bottom:12px;flex-direction:row-reverse;z-index:50;display:flex;align-items:flex-end;gap:6px;pointer-events:none}
+[data-device=phone] #clip{bottom:calc(72px + env(safe-area-inset-bottom));left:6px}[data-device=phone]{--kc-offset:64px}
+.test-banner{background:#ffd84d;color:#3a2d00;text-align:center;font-size:13px;font-weight:700;padding:6px 12px;padding-top:calc(6px + env(safe-area-inset-top))}
+[data-device=desktop] .test-banner+.app .side{height:calc(100vh - 31px)}
 #clip>*{pointer-events:auto}
 .clipbtn{background:none;border:0;padding:0;width:62px;height:86px}
 [data-device=phone] .clipbtn{width:46px;height:64px}
@@ -537,6 +553,7 @@ aside{display:grid;gap:16px;align-content:start}
   var TEST = location.pathname.indexOf('/test/') >= 0;
   Kit.init({ name: C.app.name, icon: C.app.icon, colour: C.theme.accent });
   document.title = C.app.name + (TEST ? ' (test)' : '');
+  if (TEST) { var tb = document.createElement('div'); tb.className = 'test-banner'; tb.textContent = 'Test version: changes are tried here first. Not the version everyone uses.'; document.body.insertBefore(tb, document.body.firstChild); }
 
   // ---------- dates ----------
   function p2(n) { return String(n).padStart(2, '0'); }
@@ -880,7 +897,7 @@ aside{display:grid;gap:16px;align-content:start}
       '<section class="box"><h2>Committee cadence</h2><ul class="cad">' + C.committees.map(function (c) { var cad = c.cadence; return '<li><b>' + esc(c.name) + '</b> (' + c.short + '): ' + (cad.every === 'month' ? 'every month, ' + cad.weekday + ' of week ' + cad.week : 'every ' + cad.weekday) + ', pre-read ' + c.leadDays + ' days before</li>'; }).join('') +
       '<li>After a meeting, ' + C.rules.reviseDays + ' days to revise before the next level (the Board asks for 7).</li>' + C.breaks.map(function (b) { return '<li>No meetings: ' + esc(b.name) + ', ' + fmt(b.from) + ' to ' + fmt(b.to) + '</li>'; }).join('') + '</ul></section>' +
       '<section class="box"><h2>Rules</h2><ul class="cad"><li>Stops: decision date not after the ready date; title shorter than ' + C.rules.titleMin + ' characters; dates more than ' + C.rules.maxDaysInPast + ' days back; no owner.</li><li>Warnings: fewer than ' + C.rules.tightDays + ' days to spare; a meeting needed in the summer break; Friday the 13th; "final" twice in a title.</li></ul></section>' +
-      '<section class="box"><h2>Versions</h2>' + VERSIONS.map(function (v) { return '<p><b>' + esc(v.version) + '</b> <span class="muted small">' + fmt(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</section>' +
+      '<section class="box"><h2>Versions</h2>' + shownVersions().map(function (v) { return '<p><b>' + esc(v.version) + '</b> <span class="muted small">' + fmt(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</section>' +
       '<section class="box"><h2>Start again</h2><div class="acts"><button class="btn" data-act="undo">Undo last change</button><button class="btn danger" data-act="reset">Start again with the sample bookings</button></div><p class="muted small">Dark mode turns on by itself from ' + C.theme.nightFrom + ':00 to 0' + C.theme.nightTo + ':00. Psst: try typing “' + esc(C.delight.easterEgg) + '”.</p></section>' +
       '<p class="sandbox">' + esc(C.app.bank) + ' is made up. All committees, people and bookings are invented.</p></div>';
   }
@@ -1026,6 +1043,54 @@ aside{display:grid;gap:16px;align-content:start}
   function theme() { var h = new Date().getHours(); document.documentElement.classList.toggle('night', h >= C.theme.nightFrom || h < C.theme.nightTo); }
   theme(); setInterval(function () { theme(); if (today() !== T) render(); }, 300000);
   addEventListener('resize', (function () { var last = Kit.device(); return function () { if (Kit.device() !== last) { last = Kit.device(); render(); } }; })());
+
+  // ---------- the "Ask" help chat ----------
+  function shownVersions() { return VERSIONS.filter(function (v) { return TEST || v.version.indexOf('-test') < 0; }); }
+  function knowledge() {
+    var R = C.rules, cad = function (c) { return c.cadence.every === 'month' ? 'every month on the ' + c.cadence.weekday + ' of week ' + c.cadence.week + ' (the ' + ((c.cadence.week - 1) * 7 + 1) + 'th to ' + c.cadence.week * 7 + 'th)' : 'every ' + c.cadence.weekday; };
+    return [
+      C.app.name + ' (' + C.app.tagline + '; ' + C.app.credit + ') logs committee papers ("bookings") in the made-up ' + C.app.bank + ' and shows what is on its way to the Executive Committee and the Board. It replaces an Excel table: same data, new view. Everything in it is made up.',
+      '',
+      'SCREENS. Phone: top bar with the role switcher and notifications bell, tabs at the bottom (Home, Overview, Book, This week, More). Computer: a sidebar with the same pages.',
+      '- Home: greeting that changes with the time of day; counters On track / Tight / Too late / Due this week (tap one to filter); buttons "+ Book a paper" and "This week" (only papers with a pre-read due in the next 7 days). A reminder card for everyone about the Capital forecast with all its file changes. The paper cards: title, status, business area owner, ready date, decision date, days to spare, and a row of steps (one per committee) with the pre-read deadline, the meeting date and a tick box "pre-read sent" (a ticked step gets an orange 済 stamp, Japanese for "done"). Warnings under the steps. Edit button, "Comments and changes" with the change log and "Log a file change". Side column: Due this week, Weekly recap, Team win, Badges.',
+      '- Overview: timeline per committee (bars from pre-read deadline to meeting, coloured by status, orange line = today, striped = breaks), committee radar (FDC in the middle, the Board on the outer ring; each dot sits at its next step), "Days to spare" lollipop chart, and for managers a Bottlenecks chart (pre-reads due per committee in the next four weeks and papers stuck there). Filters: search, committee, status (managers also owner).',
+      '- Book a paper / Edit: fields Subject (' + R.titleMin + ' to ' + R.titleMax + ' characters), Committees it must pass (how far the paper goes: ' + C.routes.map(function (r) { return r.label; }).join('; ') + '), Paper ready (date), Decision needed by (date), Business area owner, Responsible manager, Owner (case handler; only a manager can choose), Comments (up to ' + R.noteMax + ' characters). "Start from: the example Capital forecast" fills in the example. A live preview shows every pre-read deadline and the status while typing. Save is blocked while a stop rule is broken. Delete is on the edit page.',
+      '- More: role switch, "Put it on your home screen" (iPhone), "Use it on your computer", committee cadence, rules, version history, "Undo last change", "Start again with the sample bookings".',
+      '',
+      'COMMITTEE PATH AND CADENCE (no meetings in the breaks: ' + C.breaks.map(function (b) { return b.name + ' ' + b.from + ' to ' + b.to; }).join('; ') + '):',
+      C.committees.map(function (c, i) { return 'Level ' + (i + 1) + ': ' + c.name + ' (' + c.short + '), meets ' + cad(c) + ', pre-read deadline ' + c.leadDays + ' days before the meeting.'; }).join('\n'),
+      '',
+      'RULES. Pre-read deadline = the meeting date minus the committee\'s lead days. Time to revise: after a meeting the paper needs ' + R.reviseDays + ' days before it can go to the next level; the Board asks for ' + (C.committees.filter(function (c) { return c.reviseDays != null; })[0] || { reviseDays: R.reviseDays }).reviseDays + '. Each step takes the earliest meeting whose pre-read deadline the paper can make.',
+      '"Too late" (red): the paper cannot reach its last committee by the decision date; the app marks the step where it breaks ("Too late here") and says by when the first pre-read would have had to go out. "Tight" (amber): it makes it, but with fewer than ' + R.tightDays + ' days to spare between the last meeting and the decision date. "On track" (green): ' + R.tightDays + ' days or more to spare. "Decided": every pre-read sent. Days to spare = days between the last meeting and the decision date.',
+      'Stops (cannot save): decision date not after the ready date; title shorter than ' + R.titleMin + ' or longer than ' + R.titleMax + ' characters; ready or decision date more than ' + R.maxDaysInPast + ' days back; no owner; no committee route. Warnings (can still save): fewer than ' + R.tightDays + ' days to spare; needs a meeting around the summer break; a date on a Friday the 13th; "final" twice in the title.',
+      '',
+      'ROLES (a demo switch; at work access would come from the organisation\'s permissions). ' + C.users.map(function (u) { return u.name + ': ' + u.about; }).join(' ') + ' A case handler sees and edits only their own papers, gets reminders and a personal dashboard. A manager sees and manages every paper, all warnings and the full overview, filters by owner, committee, deadline and status, and reassigns papers (the new owner gets a notification). Mika has "Chaos Mode": papers grouped as 🟢 Looking good!, 🟠 Needs your attention! and 🔴 Houston, we have a deadline problem!; "Focus on today" shows only the three most urgent actions; a cat celebrates when all urgent actions are done. A paper counts as urgent when its next pre-read is due within ' + R.urgentDays + ' days or it is too late.',
+      '',
+      'DELIGHT: Clipurr, a paperclip cat helper with tips; confetti when a booking is on track; dark mode from ' + C.theme.nightFrom + ':00 to 0' + C.theme.nightTo + ':00; clicking the logo gives a compliment; typing "' + C.delight.easterEgg + '" shows the Utopia easter egg.',
+      '',
+      'DOCUMENTS: four documents belong to the app: ' + C.chat.documents.map(function (d) { return d.name + ' (for ' + d.for + ')'; }).join('; ') + '. They are being written and are not in the app yet; once ready they open as PDFs from a Documents page.',
+      '',
+      'TEST VERSION AND RELEASES: changes are tried in the test version (yellow banner) first, and reach the main version only on a release, after someone has reviewed it.',
+      'VERSION HISTORY (newest first): ' + shownVersions().map(function (v) { return v.version + ' (' + v.date + '): ' + v.notes.join(' '); }).join(' | ')
+    ].join('\n');
+  }
+  var PAGES = { home: 'Home', overview: 'Overview', form: 'Book a paper / Edit', about: 'More' };
+  function chatContext() {
+    var u = userById(me), list = view === 'overview' || view === 'home' ? shown() : mine();
+    var lines = ['Today: ' + T + '. Page: ' + PAGES[view] + (weekOnly ? ' (only "This week")' : '') + (focus ? ' (Focus on today)' : '') + '.',
+      'Viewing as: ' + u.name + ', ' + (isMgr() ? 'manager (sees every paper)' : 'case handler (sees only their own papers)') + (u.chaos ? ', Chaos Mode on' : '') + '.',
+      'Filters: ' + (filter.q ? 'search "' + filter.q + '", ' : '') + (filter.owner ? 'owner ' + userById(filter.owner).name + ', ' : '') + (filter.committee ? 'committee ' + filter.committee + ', ' : '') + (filter.status ? 'status ' + filter.status : 'none') + '.'];
+    if (view === 'form') lines.push('The user is ' + (editId ? 'editing "' + (byId(editId) || {}).title + '"' : 'booking a new paper') + '.');
+    lines.push('', 'Bookings this user may see (' + list.length + '):');
+    list.forEach(function (b) {
+      var p = planOf(b); if (!p) return;
+      lines.push('- "' + b.title + '": status ' + STATUS[p.status] + '; owner ' + userById(b.owner).name + '; business area owner ' + (b.area || 'none') + '; ready ' + b.readyFrom + '; decision needed by ' + b.neededBy + '; days to spare ' + (p.slackDays == null ? 'none' : p.slackDays) +
+        '; steps: ' + p.steps.map(function (s, i) { return s.short + ' pre-read ' + (s.deadline || 'none') + ', meets ' + (s.meeting || 'none') + (s.done ? ', pre-read sent ' + s.done : '') + (i === p.breakAt ? ', TOO LATE HERE (latest workable meeting ' + (s.latestMeeting || 'none') + ')' : ''); }).join(' → ') +
+        (p.warnings.length ? '; warnings: ' + p.warnings.map(function (w) { return w.text; }).join(' / ') : '') + (b.note ? '; comment: ' + b.note : '') + '.');
+    });
+    return lines.join('\n');
+  }
+  if (window.KitChat) KitChat.mount({ appName: C.app.name, knowledge: knowledge(), context: chatContext, suggestions: C.chat.suggestions });
 
   render();
   setTimeout(function () { intro(); remind(); }, 900);
