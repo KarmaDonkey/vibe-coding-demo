@@ -417,7 +417,7 @@
     var bar = document.createElement('div');
     bar.id = 'kitConnectBar';
     bar.setAttribute('role', 'status');
-    bar.style.cssText = (computer ? 'position:fixed;right:16px;bottom:16px;max-width:420px;' : 'position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));') + 'z-index:3500;background:#fff4c2;color:#3a2e00;border:1px solid #e0b400;border-radius:12px;padding:10px 12px;font:14px/1.35 system-ui,-apple-system,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.15)';
+    bar.style.cssText = (computer ? 'position:fixed;left:50%;transform:translateX(-50%);bottom:16px;width:min(440px,calc(100% - 32px));box-sizing:border-box;' : 'position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));') + 'z-index:3500;background:#fff4c2;color:#3a2e00;border:1px solid #e0b400;border-radius:12px;padding:10px 12px;font:14px/1.35 system-ui,-apple-system,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.15)';
     bar.innerHTML = '<span style="flex:1"><b>Only on this ' + (computer ? 'computer' : 'phone') + '.</b> Not connected to the shared list.</span>' +
       '<button style="font:inherit;font-weight:600;border:0;border-radius:999px;padding:8px 14px;background:#3a2e00;color:#fff">Connect</button>' +
       '<button aria-label="Close" style="font:inherit;border:0;background:none;color:#3a2e00;padding:6px">✕</button>';

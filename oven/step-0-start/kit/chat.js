@@ -5,8 +5,13 @@
  *     appName: 'Committee Radar',
  *     knowledge: 'What the app does, its screens, fields and rules ...',
  *     context: function () { return 'What the user sees right now ...'; },   // optional
- *     suggestions: ['What does "tight" mean?', ...]                           // optional
+ *     suggestions: ['What does "tight" mean?', ...],                          // optional
+ *     launcher: document.getElementById('helper')                            // optional
  *   });
+ *
+ * - launcher: an element already on screen (a helper character, a menu item) that opens the
+ *   chat. The round "Ask" button is then not shown, so the screen stays uncluttered.
+ *   KitChat.open() and KitChat.close() open and close it from anywhere.
  *
  * - Claude is called directly from the browser (no server in between), with the key that
  *   kit/core.js stored on this device from the QR code (#key=...). The key is never in the code.
@@ -81,7 +86,7 @@
 
   function draw() {
     var btn = document.getElementById('kcBtn'), el = document.getElementById('kc');
-    btn.hidden = state.open;
+    btn.hidden = state.open || !!(o && o.launcher);
     el.hidden = !state.open;
     if (!state.open) return;
     var key = window.Kit && Kit.getKey();
@@ -222,6 +227,9 @@
 
   // ---------- Mount ----------
 
+  function open() { if (!o) return; state.open = true; draw(); var t = document.getElementById('kcText'); if (t && Kit.device() !== 'phone') t.focus(); }
+  function close() { if (!o) return; state.open = false; draw(); }
+
   function mount(options) {
     o = options || {};
     if (document.getElementById('kc')) { draw(); return; }
@@ -232,7 +240,8 @@
     var el = document.createElement('div');
     el.className = 'kc'; el.id = 'kc'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Ask ' + (o.appName || 'the app'));
     document.body.appendChild(btn); document.body.appendChild(el);
-    btn.addEventListener('click', function () { state.open = true; draw(); var t = document.getElementById('kcText'); if (t && Kit.device() !== 'phone') t.focus(); });
+    btn.addEventListener('click', open);
+    if (o.launcher) o.launcher.addEventListener('click', function (e) { e.preventDefault(); e.stopImmediatePropagation(); open(); }, true);
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-kc]'); if (!b) return;
       var k = b.getAttribute('data-kc');
@@ -257,5 +266,5 @@
     draw();
   }
 
-  window.KitChat = { mount: mount, ask: ask, SANDBOX: SANDBOX, MODEL: MODEL };
+  window.KitChat = { mount: mount, open: open, close: close, ask: ask, SANDBOX: SANDBOX, MODEL: MODEL };
 })();
