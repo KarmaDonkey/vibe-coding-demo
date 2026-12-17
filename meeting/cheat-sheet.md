@@ -138,8 +138,8 @@ One at a time. Open each one on screen as it arrives.
 
 > Add a help chat to the app, where users can ask questions about it and attach a screenshot.
 
-*If the app has a helper character (a paperclip, a mascot), Claude turns it into the chat, so
-there is one helper on screen, not two. To hide the helper instead, say so in the same prompt.*
+*No paperclip or mascot helper: the round 💬 Ask button is the helper. If a role asked for one,
+Claude leaves it out and says so.*
 
 *Show QR code 2 (with the key). Ask them to scan it again and try:*
 

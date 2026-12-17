@@ -203,11 +203,10 @@ access would come from the organisation's permissions; here it is a demo switch.
   asks at most one follow-up question and logs them (built into `kit/chat.js`). Everyone sees
   them under 💡 in the chat header, can mark them done, and "Copy all" hands them to the build
   chat. Pass `user` to `KitChat.mount` so each suggestion says who sent it.
-- **One helper on screen, not two.** If the app already has a helper character (a paperclip, a
-  mascot, often from role 8), turn it into the chat: pass it as `launcher` to `KitChat.mount`.
-  The round "Ask" button is then hidden and clicking the helper opens the chat. Only if the
-  users ask for it, hide the helper instead. Never name a helper after a real product's
-  character (no "Clippy"): give it a name of its own.
+- **No helper characters.** If the users ask for a paperclip, a mascot or another helper that
+  pops up with tips, do not build it: it takes too much attention. The chat's own round
+  "💬 Ask" button is the helper. Say so in one line at the end of the reply. (If one exists
+  anyway, `launcher` on `KitChat.mount` lets it open the chat.)
 - **The key is never written into the repository.** The presenter makes the QR code locally with
   `tools/make-qr.html` (opens offline; nothing is sent anywhere).
 
