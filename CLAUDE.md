@@ -199,6 +199,10 @@ access would come from the organisation's permissions; here it is a demo switch.
   Sonnet (the stronger model, for the demo; a real app might use a cheaper one), clear answers, only
   about the app and its bookings. A screenshot can be attached. A daily cap per device.
 - The chat always shows: **"Utopia sandbox: made-up data only. Never paste anything from work."**
+- **The chat is also the support desk.** It takes suggested improvements and problem reports,
+  asks at most one follow-up question and logs them (built into `kit/chat.js`). Everyone sees
+  them under 💡 in the chat header, can mark them done, and "Copy all" hands them to the build
+  chat. Pass `user` to `KitChat.mount` so each suggestion says who sent it.
 - **One helper on screen, not two.** If the app already has a helper character (a paperclip, a
   mascot, often from role 8), turn it into the chat: pass it as `launcher` to `KitChat.mount`.
   The round "Ask" button is then hidden and clicking the helper opens the chat. Only if the

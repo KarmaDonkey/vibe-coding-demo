@@ -148,6 +148,12 @@ there is one helper on screen, not two. To hide the helper instead, say so in th
 
 *Say out loud: "Utopia sandbox: made-up data only. Never paste anything from work."*
 
+**The support desk:** *"Tell it an idea."* Someone types: "It would be nice to see the Board
+date on each card." The chat asks one question, then logs it. Tap **💡** at the top: every
+suggestion, from everyone. **Copy all**, paste it here:
+
+> Here are the suggestions from the support desk. Build the two best ones in the test version.
+
 **When the chat is in the test version:**
 
 > Release it to the main version, so everyone can use the chat over Christmas.
