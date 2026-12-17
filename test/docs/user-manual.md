@@ -86,11 +86,11 @@ Mika has **Chaos Mode**: her papers are grouped as Looking good, Needs your atte
 
 ## 9. The Ask chat
 
-1. Tap **Ask** in the bottom-right corner.
+1. Tap **Clipurr**, the paper-clip cat in the bottom-left corner. (In the Calm theme Clipurr is grey.)
 2. Type a question about the app or your papers, or tap one of the suggested questions.
 3. To ask about something on the screen, attach a screenshot with the paperclip button.
 
-The chat sees the page you are on and the papers your role may see. Answers come from AI and can be wrong. There is a daily limit per device. Never paste anything from work.
+You can also use the chat to suggest an improvement or report a problem; it is logged with your name for the people who build the app. The chat sees the page you are on and the papers your role may see. Answers come from AI and can be wrong. There is a daily limit per device. Never paste anything from work.
 
 ## 10. Themes and dark mode
 

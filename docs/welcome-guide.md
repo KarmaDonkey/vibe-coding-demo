@@ -17,7 +17,7 @@ Every topic with upcoming committee dates. Same data, new view.
 2. Open a paper's **Comments and changes** to see what has happened to it.
 3. Book a paper: tap **Book a paper** and choose **The example: Capital forecast**. Watch the preview tell you whether it can make it.
 4. Look at **Overview** to see every paper on its way to the Board.
-5. Ask the **Ask** chat anything about the app, for example "What does tight mean?"
+5. Tap **Clipurr**, the paper-clip cat in the bottom-left corner, and ask about the app, for example "What does tight mean?"
 
 ## Good to know
 
