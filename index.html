@@ -91,7 +91,6 @@ var CONFIG = {
 
   delight: {
     confettiOnTrack: true,
-    helperName: 'Clipurr',
     easterEgg: 'utopia',
     done: ['Purr-fect! Pre-read sent. 🐾', 'Nice one: one step closer to the Board.', 'Done and stamped. Treat yourself to a matcha. 🍵', 'Neko approves. ✓', 'Smooth as a cat on a windowsill.'],
     compliments: ['You make deadlines look easy.', 'Somewhere, a committee is grateful for you.', 'This paper trail? Immaculate.', 'Cats sleep 15 hours a day. You deserve at least 8.'],
@@ -143,6 +142,8 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.6', date: '2026-12-17', notes: ['Clipurr, the paperclip helper, is gone, so the screen is calmer. The round 💬 Ask button in the corner opens the chat.'] },
+  { version: '1.6-test.1', date: '2026-12-17', notes: ['Removed Clipurr, the paperclip helper. The round 💬 Ask button opens the chat again.'] },
   { version: '1.5', date: '2026-12-17', notes: ['Tap Clipurr, the helper in the bottom-left corner, to open the Ask chat. The round Ask button is gone. Ideas you send in the chat show who sent them.'] },
   { version: '1.5-test.1', date: '2026-12-17', notes: ['Clipurr, the helper in the bottom-left corner, now opens the Ask chat, so the round Ask button is gone. Suggestions you send in the chat show who sent them.'] },
   { version: '1.4', date: '2026-12-17', notes: ['New Documents page: the user manual, a welcome guide and system descriptions for internal audit and the risk function. Each opens as a PDF. On a phone, find them on the More page.'] },
@@ -514,17 +515,9 @@ aside{display:grid;gap:16px;align-content:start}
 [data-device=phone] #toasts{bottom:calc(84px + env(safe-area-inset-bottom))}
 .toast{background:var(--ink);color:var(--bg);border-radius:16px;padding:11px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 12px 30px rgba(0,0,0,.25);animation:rise .3s ease-out both;font-size:14.5px}
 .toast button{background:none;border:0;color:var(--or);font-weight:800;min-height:36px}
-#clip{position:fixed;left:12px;bottom:12px;flex-direction:row-reverse;z-index:50;display:flex;align-items:flex-end;gap:6px;pointer-events:none}
-[data-device=phone] #clip{bottom:calc(72px + env(safe-area-inset-bottom));left:6px}[data-device=phone]{--kc-offset:64px}
+[data-device=phone]{--kc-offset:64px}
 .test-banner{background:#ffd84d;color:#3a2d00;text-align:center;font-size:13px;font-weight:700;padding:6px 12px;padding-top:calc(6px + env(safe-area-inset-top))}
 [data-device=desktop] .test-banner+.app .side{height:calc(100vh - 31px)}
-#clip>*{pointer-events:auto}
-.clipbtn{background:none;border:0;padding:0;width:62px;height:86px}
-[data-device=phone] .clipbtn{width:46px;height:64px}
-.clipbtn svg{width:100%;height:100%;animation:bob 3s ease-in-out infinite}
-.bub{background:#fffbe6;color:#14204a;border:1.5px solid #e9dca0;border-radius:16px;padding:12px 14px;max-width:260px;font-size:13.5px;box-shadow:0 10px 30px rgba(0,0,0,.18);margin-bottom:40px;animation:pop .25s ease-out}
-.bub[hidden]{display:none}.bub p{margin:0 0 8px}.bub div{display:flex;gap:6px;justify-content:flex-end}
-.bub button{border:1px solid #d8c97e;background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;min-height:32px;color:#14204a}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:70;width:100%;height:100%}
 #party{position:fixed;inset:0;display:none;place-items:center;z-index:65;pointer-events:none}#party.on{display:grid}
 #party div{background:var(--surface);border-radius:26px;padding:20px 26px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.3);animation:pop .3s ease-out;max-width:calc(100vw - 32px)}
@@ -550,8 +543,7 @@ aside{display:grid;gap:16px;align-content:start}
 :root[data-skin=calm].night{--or:#7aa2ff;--blue:#7aa2ff;--bg:#0f141c;--surface:#151b25;--ink:#e6eaf1;--muted:#8a94a6;--line:#262f3d;--soft:#1b2330;--orsoft:#1c2740;--ok:#5cc59a;--tight:#e0b24f;--late:#f07a6f;--fun:#9aa7c2}
 [data-skin=calm] body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 [data-skin=calm] h1,[data-skin=calm] h2,[data-skin=calm] h3{font-weight:600}
-[data-skin=calm] .clipbtn svg{filter:grayscale(1);opacity:.75;animation:none}[data-skin=calm] .clipbtn:hover svg{opacity:1}
-[data-skin=calm] .noren,[data-skin=calm] .neko,[data-skin=calm] #bub,[data-skin=calm] .catsay svg,[data-skin=calm] .hanko{display:none!important}
+[data-skin=calm] .noren,[data-skin=calm] .neko,[data-skin=calm] .catsay svg,[data-skin=calm] .hanko{display:none!important}
 [data-skin=calm][data-device=desktop] .side,[data-skin=calm][data-device=tablet] .side{background:var(--surface);color:var(--ink);border-right:1px solid var(--line)}
 [data-skin=calm] .side .nav{color:var(--ink);font-weight:500}[data-skin=calm] .side .nav:hover{background:var(--soft)}
 [data-skin=calm] .side .nav.on{background:var(--orsoft);color:var(--blue)}
@@ -594,12 +586,6 @@ aside{display:grid;gap:16px;align-content:start}
 </div>
 <nav class="tabs" id="tabs" aria-label="Sections"></nav>
 <div id="toasts" aria-live="polite"></div>
-<div id="clip">
-  <div class="bub" id="bub" hidden><p id="tip"></p><div><button id="tipx">Hide</button><button id="tipn">Another tip</button></div></div>
-  <button class="clipbtn" id="clipbtn" aria-label="Clipurr: ask for help">
-    <svg viewBox="0 0 70 96" aria-hidden="true"><path d="M22 14 L24 2 L33 10Z M48 14 L46 2 L37 10Z" fill="#f08a24"/><path d="M44 74 V22 a9 9 0 0 0 -18 0 V80 a13 13 0 0 0 26 0 V34" stroke="#9aa6c4" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M44 74 V22 a9 9 0 0 0 -18 0 V80 a13 13 0 0 0 26 0 V34" stroke="#e6ebf7" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="27" cy="36" rx="8" ry="9" fill="#fff" stroke="#14204a" stroke-width="1.5"/><ellipse cx="45" cy="36" rx="8" ry="9" fill="#fff" stroke="#14204a" stroke-width="1.5"/><circle cx="29" cy="38" r="3.4" fill="#14204a"/><circle cx="47" cy="38" r="3.4" fill="#14204a"/><path d="M18 23 q8 -6 15 -1 M38 22 q8 -5 15 1" stroke="#14204a" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M33 47 h6 l-3 3z" fill="#f08a24"/></svg>
-  </button>
-</div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="party" aria-live="polite"><div>
   <svg viewBox="0 0 120 120" aria-hidden="true"><path d="M30 46 L34 12 L56 32Z M90 46 L86 12 L64 32Z" fill="#f08a24"/><circle cx="60" cy="60" r="36" fill="#f08a24"/><circle cx="60" cy="64" r="30" fill="#ffd7ad"/><path d="M44 60 q5 -6 10 0 M66 60 q5 -6 10 0" stroke="#14204a" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M56 70 h8 l-4 4z" fill="#d9481a"/><path d="M52 78 q8 8 16 0" stroke="#14204a" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M22 100 q38 -16 76 0" stroke="#f08a24" stroke-width="10" fill="none" stroke-linecap="round"/></svg>
@@ -945,7 +931,7 @@ aside{display:grid;gap:16px;align-content:start}
       if (b.owner !== me) b.notify.push({ to: b.owner, t: T, text: userById(me).name + ' booked “' + b.title + '” for you.' });
     }
     save(b); var st = statusOf(b); editId = null; view = 'home'; render(); window.scrollTo(0, 0);
-    if (st === 'on-track') { if (C.delight.confettiOnTrack) confetti(); toast(pick(['Booked and on track! 🎉', 'Purr-fect booking: plenty of time to spare. 🐾']), true); say('On track! I did a little paperclip dance.'); }
+    if (st === 'on-track') { if (C.delight.confettiOnTrack) confetti(); toast(pick(['Booked and on track! 🎉', 'Purr-fect booking: plenty of time to spare. 🐾']), true); }
     else toast(st === 'late' ? 'Saved. Heads up: it can’t make it in time yet. See the red step.' : 'Saved. It’s a bit tight, keep an eye on it.', true);
   }
 
@@ -995,7 +981,6 @@ aside{display:grid;gap:16px;align-content:start}
     if (v === 'week') { view = 'home'; weekOnly = !weekOnly; focus = false; render(); var bx = $('#wkbox'); if (weekOnly && bx) { bx.classList.add('hl'); } return; }
     if (v === 'form') editId = null;
     view = v; if (v !== 'home') weekOnly = false; render(); window.scrollTo(0, 0);
-    if (v === 'form') say("It looks like you're booking a committee paper! The preview shows every pre-read deadline as you type.");
   }
 
   // ---------- actions ----------
@@ -1029,14 +1014,14 @@ aside{display:grid;gap:16px;align-content:start}
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-go],[data-act],[data-me],[data-skin]'); if (!t) return;
     if (t.dataset.skin) { setSkin(t.dataset.skin); return; }
-    if (t.dataset.me) { me = t.dataset.me; local('user', me); focus = false; weekOnly = false; filter = { q: '', owner: '', committee: '', status: '' }; if (view === 'form') view = 'home'; render(); remind(); intro(); return; }
+    if (t.dataset.me) { me = t.dataset.me; local('user', me); focus = false; weekOnly = false; filter = { q: '', owner: '', committee: '', status: '' }; if (view === 'form') view = 'home'; render(); remind(); return; }
     if (t.dataset.go) { go(t.dataset.go); return; }
     var a = t.dataset.act;
     if (a === 'tick') tick(t.dataset.id, t.dataset.c);
     else if (a === 'edit') { var b = byId(t.dataset.id); if (b && canEdit(b)) { editId = b.id; view = 'form'; render(); window.scrollTo(0, 0); } else toast('That paper belongs to someone else. Ask the manager to reassign it.'); }
     else if (a === 'week') go('week');
     else if (a === 'doc') openDoc(Number(t.dataset.id));
-    else if (a === 'focus') { focus = !focus; weekOnly = false; render(); if (focus) say('Three things. Just three. Everything else is snoozing.'); }
+    else if (a === 'focus') { focus = !focus; weekOnly = false; render(); }
     else if (a === 'fstat') { var s = t.dataset.s; filter.status = filter.status === s ? '' : s; if (s === 'late' && isMgr()) { badges.spot = 1; local('badges', badges); } focus = false; render(); }
     else if (a === 'file') fileChange(t.dataset.id, t.dataset.in);
     else if (a === 'notes') openNotes();
@@ -1078,19 +1063,6 @@ aside{display:grid;gap:16px;align-content:start}
     if (cap) setTimeout(function () { toast('Reminder for everyone: the ' + cap.title + ' is coming up. See the card at the top for every file change.'); }, 2200);
   }
 
-  // ---------- helper: Clipurr, the paperclip cat ----------
-  var TIPS = {
-    all: ["It looks like you're planning a committee paper! Tap “This week” to see only what's due soon.", 'If a paper can\'t make it, I\'ll tell you at which committee it breaks.', 'Friday the 13th? I\'ll warn you. Black cats are always welcome here, though.', 'NextUp dims itself from 19:00 to 07:00 so your eyes can rest.', 'Psst… try typing u-t-o-p-i-a anywhere.', 'Ticking a pre-read gets it a little 済 stamp. It means “done” in Japanese.'],
-    manager: ['The radar on the Overview shows how far each paper has come: FDC in the middle, the Board on the outside.', 'Change the owner in the table to reassign a paper. The new owner gets a notification.', 'Tap the red “Too late” number to filter straight to the trouble.'],
-    chaos: ['Too much at once? Press “Focus on today” and I\'ll hide everything but three things.', 'Clear every urgent action and someone furry will celebrate. Just saying.'],
-    handler: ['Each paper\'s row of tick boxes is a checklist. I know you like those.']
-  };
-  var ti = 0;
-  function tips() { var u = userById(me); return (u.chaos ? TIPS.chaos : isMgr() ? TIPS.manager : TIPS.handler).concat(TIPS.all); }
-  function say(t) { $('#tip').textContent = t; $('#bub').hidden = false; }
-  function intro() { ti = 0; say('Hi ' + userById(me).name.split(' ')[0] + '! I\'m ' + C.delight.helperName + ', part paperclip, part cat. ' + tips()[0]); }
-  $('#clipbtn').onclick = $('#tipn').onclick = function () { ti = (ti + 1) % tips().length; say(tips()[ti]); };
-  $('#tipx').onclick = function () { $('#bub').hidden = true; };
 
   // ---------- confetti, celebration, easter egg ----------
   var cv = $('#fx'), cx2 = cv.getContext('2d'), parts = [], raf = 0;
@@ -1115,7 +1087,7 @@ aside{display:grid;gap:16px;align-content:start}
     utopia = true; badges.utopia = 1; local('badges', badges); render();
     var u = $('#uto'); u.innerHTML = '<div class="ban">🌸 Welcome to Utopia 🌸<small>Every paper is on time. Every committee is a cat. Back to reality in a moment.</small></div>';
     if (!RM) for (var i = 0; i < 46; i++) { var s = document.createElement('i'); s.textContent = pick(['🌸', '🌸', '🐱', '🐾', '🍡', '✨']); s.style.left = Math.random() * 100 + '%'; s.style.fontSize = 16 + Math.random() * 22 + 'px'; s.style.animationDuration = 4 + Math.random() * 5 + 's'; s.style.animationDelay = Math.random() * 3 + 's'; u.appendChild(s); }
-    u.classList.add('on'); confetti(); say('You found it! In Utopia, the Board pre-reads itself.');
+    u.classList.add('on'); confetti();
     setTimeout(function () { utopia = false; u.classList.remove('on'); u.innerHTML = ''; render(); }, 11000);
   }
 
@@ -1149,9 +1121,9 @@ aside{display:grid;gap:16px;align-content:start}
       '',
       'ROLES (a demo switch; at work access would come from the organisation\'s permissions). ' + C.users.map(function (u) { return u.name + ': ' + u.about; }).join(' ') + ' A case handler sees and edits only their own papers, gets reminders and a personal dashboard. A manager sees and manages every paper, all warnings and the full overview, filters by owner, committee, deadline and status, and reassigns papers (the new owner gets a notification). Mika has "Chaos Mode": papers grouped as 🟢 Looking good!, 🟠 Needs your attention! and 🔴 Houston, we have a deadline problem!; "Focus on today" shows only the three most urgent actions; a cat celebrates when all urgent actions are done. A paper counts as urgent when its next pre-read is due within ' + R.urgentDays + ' days or it is too late.',
       '',
-      'DELIGHT: Clipurr, a paperclip cat helper with tips; confetti when a booking is on track; clicking the logo gives a compliment; typing "' + C.delight.easterEgg + '" shows the Utopia easter egg.',
+      'DELIGHT: confetti when a booking is on track; clicking the logo gives a compliment; typing "' + C.delight.easterEgg + '" shows the Utopia easter egg.',
       '',
-      'THEMES (chosen on the More page, remembered on the device): ' + C.themes.map(function (t) { return t.name + ': ' + t.about + ' ' + darkText(t); }).join(' ') + ' The Calm theme hides the decorations (curtain, cat, paperclip helper, stamps) for a minimal layout.',
+      'THEMES (chosen on the More page, remembered on the device): ' + C.themes.map(function (t) { return t.name + ': ' + t.about + ' ' + darkText(t); }).join(' ') + ' The Calm theme hides the decorations (curtain, cat, stamps) for a minimal layout.',
       '',
       'DOCUMENTS: four documents belong to the app: ' + C.chat.documents.map(function (d) { return d.name + ' (for ' + d.for + ')'; }).join('; ') + '. They open as PDFs from the Documents page (in the sidebar on a computer; on a phone, on the More page).',
       '',
@@ -1176,10 +1148,10 @@ aside{display:grid;gap:16px;align-content:start}
     return lines.join('\n');
   }
   if (window.KitChat) KitChat.mount({ appName: C.app.name, knowledge: knowledge(), context: chatContext, suggestions: C.chat.suggestions,
-    launcher: $('#clipbtn'), user: function () { return userById(me).name; } });
+    user: function () { return userById(me).name; } });
 
   render();
-  setTimeout(function () { intro(); remind(); }, 900);
+  setTimeout(function () { remind(); }, 900);
 })();
 </script>
 </body>

@@ -68,6 +68,7 @@ All calculations are pure functions in a separate block of the app (Core), kept 
 | 1.3 | 17 Dec 2026 | Calm is the default theme |
 | 1.4 | 17 Dec 2026 | Documents: user manual, welcome guide and these system descriptions |
 | 1.5 | 17 Dec 2026 | Clipurr opens the Ask chat; suggestions show who sent them |
+| 1.6 | 17 Dec 2026 | The paperclip helper removed; the Ask button opens the chat |
 
 ## 7. Access
 
