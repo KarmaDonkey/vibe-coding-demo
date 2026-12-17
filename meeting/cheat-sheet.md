@@ -20,7 +20,8 @@ step (bottom of this page) and say: *"Just like on a cooking show, I have one re
 
 - [ ] In the old session, say: **"Reset to the start. The Firebase project ID is …"**
   (the site shows "coming soon", `main` is back at zero, the shared list is emptied)
-- [ ] A new, empty session on the repository, on a fresh branch
+- [ ] A new, empty session on the repository, on a fresh branch, with **fast mode on** (model
+  menu on the message box, before anything is pasted; needs usage credits on Pro)
 - [ ] QR code 1, the main address with the shared bookings (Firebase project ID, no chat key): for step 1
 - [ ] QR code 2, made with `tools/make-qr.html` on your own computer, with the chat key and the
   shared bookings: for step 4
@@ -30,6 +31,9 @@ step (bottom of this page) and say: *"Just like on a cooking show, I have one re
 ---
 
 ## Step 1: Build (5–20 min)
+
+*The first build is kept small on purpose: three screens and no animations, so it arrives fast.
+The reply ends with "Next, if you like:": paste those lines one by one. Role 8's delight first.*
 
 **Paste, with the eight slides' text after it:**
 
@@ -43,6 +47,8 @@ step (bottom of this page) and say: *"Just like on a cooking show, I have one re
 attach it and add:
 
 > Use this picture as a guide for how the overview should look. Use only the Utopia data.
+
+**Role 8's moment:** copy the delight line from "Next, if you like:" and let role 8 press Enter.
 
 **Let someone from the team type the next one themselves.** Suggestions:
 
@@ -138,12 +144,21 @@ One at a time. Open each one on screen as it arrives.
 
 > Add a help chat to the app, where users can ask questions about it and attach a screenshot.
 
+*No paperclip or mascot helper: the round 💬 Ask button is the helper. If a role asked for one,
+Claude leaves it out and says so.*
+
 *Show QR code 2 (with the key). Ask them to scan it again and try:*
 
 - "What does 'tight' mean?"
 - *A screenshot of the overview:* "Why is this booking red?"
 
 *Say out loud: "Utopia sandbox: made-up data only. Never paste anything from work."*
+
+**The support desk:** *"Tell it an idea."* Someone types: "It would be nice to see the Board
+date on each card." The chat asks one question, then logs it. Tap **💡** at the top: every
+suggestion, from everyone. **Copy all**, paste it here:
+
+> Here are the suggestions from the support desk. Build the two best ones in the test version.
 
 **When the chat is in the test version:**
 
