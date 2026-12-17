@@ -28,6 +28,8 @@ been handed out and filled in.
 - [ ] Check that `https://karmadonkey.github.io/vibe-coding-demo/` shows "coming soon".
 - [ ] Open a **new, empty** Claude Code session on the repository, on a fresh branch, on the
   laptop you will use at the meeting. This is the session the audience watches.
+- [ ] Switch **fast mode** on in that session before pasting anything (model menu on the message
+  box). On Pro it needs usage credits switched on (claude.ai → Settings → Usage).
 - [ ] The role document is finished: your own Word or PowerPoint file, or the made-up sample in
   `meeting/sample-role-input.md`.
 - [ ] From PowerPoint: View → Outline, Ctrl+A, Ctrl+C. From Word: Ctrl+A, Ctrl+C.

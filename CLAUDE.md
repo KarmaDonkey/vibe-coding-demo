@@ -137,7 +137,15 @@ The audience writes one slide per role and the text is pasted in. Map it like th
 | 7 | Users & roles | `CONFIG.users`, who sees what |
 | 8 | Delight | `CONFIG.delight`, a small animation or easter egg |
 
-- Include **every role's personal touch** so each person can spot theirs in the app.
+- **First-build budget (speed matters: the audience is waiting).** The first build has at most
+  **three screens**: the start page (what needs action), the booking form and the overview (role
+  5). One theme, light and dark, no drawings or animations. Keep the file small: about 50 KB,
+  like `oven/step-1-base`. Everything else that was asked for (more screens, role 8's delight,
+  extra themes) is **not built yet**: end the reply with a short list "Next, if you like:" with
+  one ready-to-paste line per item. Each is then built as its own quick step.
+- Include **every role's personal touch** so each person can spot theirs in the app: in the first
+  build as text, a colour or a setting (a name, a greeting, a rule); role 8's delight comes as
+  the first quick step afterwards.
 - **A picture as reference** (a sketch, a mock-up or a screenshot of a report): use it as a guide
   for the layout, columns and grouping, with your own judgment on how. Use only the Utopia
   data, never names, numbers or text from the picture, and never its logo or branding. If the

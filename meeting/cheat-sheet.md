@@ -20,7 +20,8 @@ step (bottom of this page) and say: *"Just like on a cooking show, I have one re
 
 - [ ] In the old session, say: **"Reset to the start. The Firebase project ID is …"**
   (the site shows "coming soon", `main` is back at zero, the shared list is emptied)
-- [ ] A new, empty session on the repository, on a fresh branch
+- [ ] A new, empty session on the repository, on a fresh branch, with **fast mode on** (model
+  menu on the message box, before anything is pasted; needs usage credits on Pro)
 - [ ] QR code 1, the main address with the shared bookings (Firebase project ID, no chat key): for step 1
 - [ ] QR code 2, made with `tools/make-qr.html` on your own computer, with the chat key and the
   shared bookings: for step 4
@@ -30,6 +31,9 @@ step (bottom of this page) and say: *"Just like on a cooking show, I have one re
 ---
 
 ## Step 1: Build (5–20 min)
+
+*The first build is kept small on purpose: three screens and no animations, so it arrives fast.
+The reply ends with "Next, if you like:": paste those lines one by one. Role 8's delight first.*
 
 **Paste, with the eight slides' text after it:**
 
@@ -43,6 +47,8 @@ step (bottom of this page) and say: *"Just like on a cooking show, I have one re
 attach it and add:
 
 > Use this picture as a guide for how the overview should look. Use only the Utopia data.
+
+**Role 8's moment:** copy the delight line from "Next, if you like:" and let role 8 press Enter.
 
 **Let someone from the team type the next one themselves.** Suggestions:
 
