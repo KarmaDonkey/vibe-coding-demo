@@ -11,6 +11,8 @@
  *   - Offers "Use it on your computer": copies or shares a link (with the chat key,
  *     if there is one) that the person can send to themselves and open at home.
  *   - Makes a home-screen icon from the app's emoji and colour.
+ *   - Connect: paste the app link, or on a computer a screenshot of the QR code, to join the
+ *     shared list. The picture is read in the browser; nothing is sent anywhere.
  *
  * The key is never written into the repository. It only lives on the person's device.
  * Usage: <script src="kit/core.js"></script> then Kit.init({ name, icon, colour }).
@@ -22,6 +24,7 @@
   // Named clearly: every app under the same github.io address shares the browser's storage.
   var KEY_SLOT = 'vibe-coding-demo.chat-key';
   var SEEN_INSTALL = 'vibe-coding-demo.install-guide-closed';
+  var BAR_CLOSED = 'vibe-coding-demo.connect-bar-closed';
   // Settings that may arrive after # in the address (from the QR code), and where each is kept.
   var SLOTS = { key: KEY_SLOT, db: 'vibe-coding-demo.shared-store' };
 
@@ -260,41 +263,167 @@
     });
     return found;
   }
+  // ---------- Read a QR code from a picture (a screenshot pasted on a computer) ----------
+  // Uses the browser's own reader where there is one, otherwise a small open-source reader (jsQR).
+  var JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+  var jsqrLoading = null;
+  function loadJsQr() {
+    if (window.jsQR) return Promise.resolve(window.jsQR);
+    if (!jsqrLoading) jsqrLoading = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = JSQR_URL; s.onload = function () { resolve(window.jsQR); };
+      s.onerror = function () { jsqrLoading = null; reject(new Error('reader')); };
+      document.head.appendChild(s);
+    });
+    return jsqrLoading;
+  }
+  function imageFromBlob(blob) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(blob), img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image')); };
+      img.src = url;
+    });
+  }
+  function canvasAt(img, maxSide) {
+    var w = img.naturalWidth, h = img.naturalHeight, f = Math.min(1, maxSide / Math.max(w, h));
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * f)); c.height = Math.max(1, Math.round(h * f));
+    var g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+  function decodeQr(blob) {
+    return imageFromBlob(blob).then(function (img) {
+      var sizes = [2000, 1000, 600];
+      function viaJsQr() {
+        return loadJsQr().then(function (jsQR) {
+          for (var i = 0; i < sizes.length; i++) {
+            var c = canvasAt(img, sizes[i]);
+            var d = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+            var code = jsQR(d.data, c.width, c.height);
+            if (code && code.data) return code.data;
+          }
+          return '';
+        });
+      }
+      if ('BarcodeDetector' in window) {
+        return Promise.resolve().then(function () {
+          return new window.BarcodeDetector({ formats: ['qr_code'] }).detect(canvasAt(img, 2000));
+        }).then(function (r) { return r && r[0] && r[0].rawValue ? r[0].rawValue : viaJsQr(); }, viaJsQr);
+      }
+      return viaJsQr();
+    });
+  }
+
   function showConnect() {
+    var computer = deviceType() !== 'phone';
+    var mac = /Mac/.test(navigator.platform || ua);
+    var steps = computer
+      ? '<p>Take a screenshot of the QR code from the meeting and paste it here. The app reads the code; nothing is sent anywhere.</p>' +
+        '<ol><li>Screenshot the QR code: ' + (mac ? '<b>Cmd + Ctrl + Shift + 4</b>' : '<b>Windows + Shift + S</b>') + ', then drag around the code.</li>' +
+        '<li>Click the box below and press ' + (mac ? '<b>Cmd + V</b>' : '<b>Ctrl + V</b>') + '. You can also drop a picture of the code on it, or choose a file.</li></ol>'
+      : '<p>This home-screen icon keeps its own storage, apart from Safari. Connect it once:</p>' +
+        '<ol><li>Point the Camera at the QR code from the meeting. Press and hold the yellow link that appears, then tap <b>Copy Link</b>.</li>' +
+        '<li>Come back here and tap <b>Paste</b>, then <b>Connect</b>.</li></ol>' +
+        '<p class="kit-note">No QR code at hand? In Safari, open ' + esc(opts.name) + ' where it says <b>Live</b>, tap <b>About → 💻 Use it on your computer → Copy link</b>, and paste that.</p>';
     var el = sheet(
-      '<h2>Connect to the shared list</h2>' +
-      '<p>This home-screen icon keeps its own storage, apart from Safari. Connect it once:</p>' +
-      '<ol><li>Point the Camera at the QR code from the meeting. Press and hold the yellow link that appears, then tap <b>Copy Link</b>.</li>' +
-      '<li>Come back here and tap <b>Paste</b>, then <b>Connect</b>.</li></ol>' +
-      '<p class="kit-note">No QR code at hand? In Safari, open ' + esc(opts.name) + ' where it says <b>Live</b>, tap <b>About → 💻 Use it on your computer → Copy link</b>, and paste that.</p>' +
+      '<h2>Connect ' + (computer ? 'this computer' : '') + ' to the shared list</h2>' + steps +
+      (computer
+        ? '<div id="kitQrDrop" tabindex="0" role="button" aria-label="Paste or drop a picture of the QR code here" style="border:2px dashed rgba(127,127,127,.5);border-radius:12px;padding:22px 12px;text-align:center;cursor:pointer;margin:10px 0">' +
+          '<b>Paste the QR code here</b><br><span class="kit-note" id="kitQrState">' + (mac ? 'Cmd' : 'Ctrl') + ' + V, drop a picture, or click to choose a file</span></div>' +
+          '<input type="file" id="kitQrFile" accept="image/*" hidden>' +
+          '<details><summary class="kit-note">Or paste the app link instead</summary>'
+        : '') +
       '<label for="kitConnectText" class="kit-note">The app link</label>' +
       '<textarea id="kitConnectText" rows="3" style="width:100%;box-sizing:border-box;font:inherit" placeholder="https://…#db=…"></textarea>' +
+      (computer ? '</details>' : '') +
       '<div class="kit-row"><button id="kitPaste" class="kit-quiet">Paste</button><button id="kitConnect">Connect</button><button class="kit-quiet" data-kit="close">Not now</button></div>'
     );
     var ta = el.querySelector('#kitConnectText');
+    var drop = el.querySelector('#kitQrDrop'), state = el.querySelector('#kitQrState');
+
+    function done(found) {
+      if (found.indexOf('db') < 0) {
+        toast(found.length ? 'Chat key saved, but there is no shared list in it. Use the QR code from the meeting.'
+          : 'That does not have the shared list in it. Use the QR code from the meeting.');
+        if (!found.length) return;
+      } else toast('Connected. Loading the shared list…');
+      setTimeout(function () { location.reload(); }, 700);
+    }
+    function fromImage(blob) {
+      if (state) state.textContent = 'Reading the QR code…';
+      decodeQr(blob).then(function (text) {
+        if (!text) { if (state) state.textContent = 'No QR code found. Take the screenshot a little larger and try again.'; return; }
+        // The code carries the chat key: connect straight away, never show it on screen.
+        done(connectFromText(text));
+      }, function () {
+        if (state) state.textContent = 'Could not read the picture here. Paste the app link instead.';
+      });
+    }
+    function imageIn(items) {
+      for (var i = 0; items && i < items.length; i++) {
+        var it = items[i];
+        if (it.kind === 'file' && /^image\//.test(it.type)) return it.getAsFile();
+        if (it instanceof Blob && /^image\//.test(it.type)) return it;
+      }
+      return null;
+    }
+    if (drop) {
+      var file = el.querySelector('#kitQrFile');
+      drop.addEventListener('click', function () { file.click(); });
+      drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
+      file.addEventListener('change', function () { if (file.files[0]) fromImage(file.files[0]); });
+      ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.style.borderColor = '#2f6df6'; }); });
+      drop.addEventListener('dragleave', function () { drop.style.borderColor = ''; });
+      drop.addEventListener('drop', function (e) {
+        e.preventDefault(); drop.style.borderColor = '';
+        var f = imageIn(e.dataTransfer && e.dataTransfer.files);
+        if (f) fromImage(f); else if (state) state.textContent = 'That is not a picture. Drop a screenshot of the QR code.';
+      });
+      // Ctrl/Cmd + V anywhere in the sheet: a picture is read as a QR code; text goes into the link box.
+      el.addEventListener('paste', function (e) {
+        var img = imageIn(e.clipboardData && e.clipboardData.items);
+        if (img) { e.preventDefault(); fromImage(img); }
+        else if (e.target !== ta) {
+          var t = e.clipboardData && e.clipboardData.getData('text');
+          if (t) { e.preventDefault(); done(connectFromText(t)); }
+        }
+      });
+      setTimeout(function () { drop.focus(); }, 50);
+    }
     el.querySelector('#kitPaste').addEventListener('click', function () {
-      if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(function (t) { ta.value = t; }, function () { toast('Press and hold in the box, then tap Paste.'); });
+      var c = navigator.clipboard;
+      if (computer && c && c.read) {
+        c.read().then(function (items) {
+          var it = items[0]; if (!it) throw new Error('empty');
+          var t = it.types.filter(function (x) { return /^image\//.test(x); })[0];
+          if (t) return it.getType(t).then(fromImage);
+          return it.getType('text/plain').then(function (b) { return b.text(); }).then(function (txt) { done(connectFromText(txt)); });
+        }).catch(function () { toast('Click the box and press ' + (mac ? 'Cmd' : 'Ctrl') + ' + V instead.'); });
+        return;
+      }
+      if (c && c.readText) c.readText().then(function (t) { ta.value = t; }, function () { toast('Press and hold in the box, then tap Paste.'); });
       else toast('Press and hold in the box, then tap Paste.');
     });
     el.querySelector('#kitConnect').addEventListener('click', function () {
-      var found = connectFromText(ta.value);
-      if (found.indexOf('db') < 0) { toast('That link does not have the shared list in it. Copy the link from the QR code instead.'); return; }
-      toast('Connected. Loading the shared list…');
-      setTimeout(function () { location.reload(); }, 700);
+      done(connectFromText(ta.value));
     });
   }
   function showConnectBar() {
     if (document.getElementById('kitConnectBar')) return;
+    var computer = deviceType() !== 'phone';
     var bar = document.createElement('div');
     bar.id = 'kitConnectBar';
     bar.setAttribute('role', 'status');
-    bar.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:3500;background:#fff4c2;color:#3a2e00;border:1px solid #e0b400;border-radius:12px;padding:10px 12px;font:14px/1.35 system-ui,-apple-system,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.15)';
-    bar.innerHTML = '<span style="flex:1"><b>Only on this phone.</b> Not connected to the shared list.</span>' +
+    bar.style.cssText = (computer ? 'position:fixed;right:16px;bottom:16px;max-width:420px;' : 'position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));') + 'z-index:3500;background:#fff4c2;color:#3a2e00;border:1px solid #e0b400;border-radius:12px;padding:10px 12px;font:14px/1.35 system-ui,-apple-system,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.15)';
+    bar.innerHTML = '<span style="flex:1"><b>Only on this ' + (computer ? 'computer' : 'phone') + '.</b> Not connected to the shared list.</span>' +
       '<button style="font:inherit;font-weight:600;border:0;border-radius:999px;padding:8px 14px;background:#3a2e00;color:#fff">Connect</button>' +
       '<button aria-label="Close" style="font:inherit;border:0;background:none;color:#3a2e00;padding:6px">✕</button>';
     var b = bar.querySelectorAll('button');
     b[0].addEventListener('click', showConnect);
-    b[1].addEventListener('click', function () { bar.remove(); });
+    b[1].addEventListener('click', function () { bar.remove(); try { sessionStorage.setItem(BAR_CLOSED, '1'); } catch (e) { /* fine */ } });
     document.body.appendChild(bar);
   }
 
@@ -363,7 +492,9 @@
     // Back from the reload that put the settings in the address: show the steps again.
     if (installPending) setTimeout(function () { showInstallGuide(true); }, 400);
     // A home-screen icon without the shared list: offer to connect it.
-    if (standalone && !getSetting('db')) setTimeout(showConnectBar, 800);
+    // On a computer, too: paste a screenshot of the QR code to join the shared list.
+    var closed = false; try { closed = !!sessionStorage.getItem(BAR_CLOSED); } catch (e) { /* show it */ }
+    if (!getSetting('db') && !closed && (standalone || deviceType() !== 'phone')) setTimeout(showConnectBar, 800);
   }
 
   readSettingsFromAddress();
