@@ -164,9 +164,9 @@
 
     { title: 'Start build 2', kicker: 'Step 5 · while they explore', min: 1,
       do: ['In the Claude chat, type <b class="cmd">Build 2</b> and press <b>Enter</b>. Then press <b>Next</b> here.',
-           'Claude knows what build 2 is (the More page, the four documents, the AI assistant, role 8\'s delight) and builds it in the test version, without releasing it.'],
+           'Claude knows what build 2 is (the 📊 Report in the old Excel layout, the More page, the four documents, the AI assistant, role 8\'s delight) and builds it in the test version, without releasing it.'],
       actions: [['copy', '📋 Copy "Build 2"', 'build2']],
-      say: ['<p>"While you try it, I have asked for version 2: a page with the documentation, for everyone, and an AI assistant inside the app."</p>',
+      say: ['<p>"While you try it, I have asked for version 2: the report you know from Excel, a page with the documentation, for everyone, and an AI assistant inside the app."</p>',
             '<p>"It is built on the side, in a test version. What you are using now does not change. Nothing goes live until someone has looked at it."</p>'] },
 
     { title: 'Build 2 is running', kicker: 'Step 6 · they explore version 1', min: 10,
@@ -180,12 +180,14 @@
 
     { title: 'The reveal: version 2', kicker: 'Step 7 · test version on the big screen', min: 6,
       do: ['Open the test version (yellow banner).',
+           '<b>📊 Report</b> (sidebar; phones: More → Report): the layout they know from Excel. Tap a row to open its full path.',
            '<b>More → Documents</b>: open the internal audit description. Scroll slowly. Point at "About this build".',
            '<b>💬 Ask</b>: "What does tight mean?", then a screenshot: "Why is this booking red?"',
            'Support desk: "It would be nice to see the Board date on each card." Then tap <b>💡</b>.',
            'Let role 8 find their delight.'],
       actions: [['link', '🧪 Open the test version', SITE + 'test/']],
       say: ['<p>"Same app, version 2, not live yet. The yellow banner says so."</p>',
+            '<p>"This is the report you know from Excel, kept on purpose. Same data: red is not booked yet, blue is tentative. The Radar shows the whole picture."</p>',
             '<p>"This is the system description for internal audit: purpose, data, calculations, controls, tests, change management. And at the top: what <i>you</i> built twenty minutes ago."</p>',
             '<p>"Just like at work, it starts from a documentation template and is filled in from the app itself."</p>',
             '<p>"Ideas go to the assistant. It logs them for the team. That is our support desk."</p>'] },

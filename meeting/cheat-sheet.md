@@ -18,8 +18,8 @@ this plan as buttons: each prompt one click away, the speaking notes, a timer an
 
 1. **Build 1** (fast mode on): the roles' input becomes version 1. Three screens, small, quick.
 2. **QR code (🔳 in the app):** everyone tries version 1 on their phone.
-3. **Build 2**, started right after the QR code: version 2 (More page, documents for everyone,
-   the AI assistant, role 8's delight) is built **in the test version** while they explore.
+3. **Build 2**, started right after the QR code: version 2 (📊 Report in the old Excel layout, More page,
+   documents for everyone, the AI assistant, role 8's delight) is built **in the test version** while they explore.
    The main address does not change, so nothing is overwritten while they look at it.
 4. **Review and release:** show the test version, then "Release it". Everyone reloads.
 
@@ -103,6 +103,9 @@ list shows a yellow "Only on this phone" bar: tap **Connect** and follow the thr
 live demo"). The long version, if you ever need it:
 
 > Create a test version and build version 2 there. Do not release it until I say so.
+> - Add a **Report** page: the committee calendar in the layout of the old Excel report, one row
+>   per paper, one column per committee, the meeting date in each cell, the submission deadlines,
+>   red text for not yet booked and a blue background for tentative.
 > - Add a **More** page, open to everyone in any role, with the documents as PDFs: a user manual, a system
 >   description for internal audit, one for the risk function, and a welcome guide.
 > - Add the **Ask** chat, the AI assistant: it answers questions about the app and its bookings,
@@ -127,6 +130,9 @@ description.
 - Click **🧪 Test version** at the top right of the app on the big screen. *"Same app, version 2,
   not live yet."* On their phones: tap **🧪 Test version** above the tab bar (no new scan needed).
   **↩ Live version** goes back.
+- **📊 Report** (sidebar; phones: More → Report): *"The view you know from Excel, kept on
+  purpose. Same data: red is not booked yet, blue is tentative. And the Radar shows the whole
+  picture."* Tap a row: the full path opens.
 - **More → Documents:** open the internal audit description. Scroll slowly. Point at "About this
   build": *"This is about what you built twenty minutes ago."*
 - **💬 Ask:** "What does 'tight' mean?", then a screenshot: "Why is this booking red?"
