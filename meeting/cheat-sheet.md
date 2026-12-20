@@ -47,7 +47,9 @@ step (bottom of this page) and say: *"Just like on a cooking show, I have one re
 *The first build is kept small on purpose: three screens and no animations, so it arrives fast.
 The reply ends with "Next, if you like:": paste those lines one by one. Role 8's delight first.*
 
-**Paste, with the eight slides' text after it:**
+**Short way:** at the start type `Start the demo`; when the roles are done, paste only their text.
+
+**Or paste, with the eight slides' text after it:**
 
 > Build the committee booking log described in CLAUDE.md. Here is the input from our eight
 > roles. Include every personal touch so each of us can spot theirs, and tell me at the end
@@ -93,7 +95,8 @@ list shows a yellow "Only on this phone" bar: tap **Connect** and follow the thr
 
 ## Build 2: the managers' version, built while they explore
 
-**Right after the QR code, paste:**
+**Right after the QR code, type `Build 2`.** The session knows what it means (CLAUDE.md, "The
+live demo"). The long version, if you ever need it:
 
 > Create a test version and build version 2 there. Do not release it until I say so.
 > - Add a **More** page for managers, with the documents as PDFs: a user manual, a system
