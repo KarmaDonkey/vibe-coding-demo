@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Presenter console</title>
+<title>🟡 Presenter console</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23ffd400' stroke='%23b38f00' stroke-width='4'/%3E%3C/svg%3E">
 <script src="../kit/core.js"></script>
 <!-- The presenter's console for the live build: one step at a time, the prompts ready to copy,
      speaking notes and a timer. Nothing is sent anywhere. The QR picture you choose is kept on
@@ -435,6 +436,12 @@
   });
 
   if (window.Kit) Kit.init({ name: 'Presenter console', icon: '🎬', colour: '#2f6df6', connectBar: false });
+  // A bright yellow dot in the browser tab, so the console is easy to find among the windows.
+  (function () {
+    var DOT = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23ffd400' stroke='%23b38f00' stroke-width='4'/%3E%3C/svg%3E";
+    var l = document.querySelector('link[rel="icon"]'); if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
+    l.type = 'image/svg+xml'; l.href = DOT;
+  })();
   draw();
 })();
 </script>
