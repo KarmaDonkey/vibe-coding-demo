@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Presenter console</title>
+<script src="../kit/core.js"></script>
 <!-- The presenter's console for the live build: one step at a time, the prompts ready to copy,
      speaking notes and a timer. Nothing is sent anywhere. The QR picture you choose is kept on
      this device only (it may hold the chat key). -->
@@ -45,6 +46,11 @@
   .tick input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--ok); }
   .tick input:checked + span { opacity: .6; text-decoration: line-through; }
   b.cmd { font-family: ui-monospace, Menlo, Consolas, monospace; background: var(--bg2); padding: 2px 8px; border-radius: 6px; }
+  .shot { border: 2px dashed var(--line); border-radius: 16px; padding: 16px 18px; margin: 16px 0; cursor: pointer; }
+  .shot:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .shot b { font-size: 18px; }
+  .shot ul { list-style: none; padding: 0; margin: 10px 0 0; }
+  .shot li { padding: 4px 0; font-size: 16px; }
   .field { display: flex; gap: 10px; align-items: center; margin: 10px 0; }
   .field input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; min-width: 220px; }
   .next { margin-top: 28px; display: flex; gap: 10px; }
@@ -113,7 +119,7 @@
            'The Word file for the roles is ready to share.',
            'This console is open next to the Claude window, or on a second screen.'],
       do: [],
-      actions: [['qrpick', '🖼️ Choose the QR picture'], ['qrshow', '🔳 Test: show the QR code'], ['link', '🌐 Open the site', SITE]],
+      actions: [['shot'], ['qrpick', '🖼️ Choose the QR picture'], ['qrshow', '🔳 Test: show the QR code'], ['link', '🌐 Open the site', SITE]],
       say: ['<p>(Nothing to say yet. Press <b>Next</b> when the meeting starts.)</p>'] },
 
     { title: 'Start the coding demo', kicker: 'Step 1 · in the build chat', min: 2,
@@ -259,6 +265,7 @@
       s.actions.forEach(function (a) {
         if (a[0] === 'copy') h += '<button class="' + (a[2] === 'status' ? '' : 'big') + '" data-copy="' + a[2] + '">' + a[1] + '</button>';
         else if (a[0] === 'link') h += '<a href="' + a[2] + '" target="_blank" rel="noopener">' + a[1] + '</a>';
+        else if (a[0] === 'shot') h += '</div>' + shotHtml() + '<div class="actions">';
         else if (a[0] === 'qrpick') h += '<button data-qr="pick">' + a[1] + (hasQr() ? ' ✓' : '') + '</button>';
         else if (a[0] === 'qrshow') h += '<button data-qr="show">' + a[1] + '</button>';
         else if (a[0] === 'name') h += '</div><div class="field"><label for="who"><b>Reviewed by</b></label><input id="who" placeholder="e.g. Ada" value="' + esc(st.name || '') + '"></div><div class="actions">';
@@ -283,6 +290,86 @@
     $('#clockStep').firstChild.nodeValue = t.s ? fmt((t.e || now) - t.s) : '0:00';
   }
   setInterval(function () { tick(); var on = document.querySelector('nav button.on .t'); if (on && st.start) { var t = stepTimes(st.step), s = STEPS[st.step]; if (t.s) { var took = (t.e || Date.now()) - t.s; on.textContent = fmt(took); on.classList.toggle('over', !!s.min && took > s.min * 60000); } } }, 1000);
+
+  // ---------- Check the new session from a screenshot ----------
+  // Claude (with the chat key on this laptop) reads the screenshot and answers each check.
+  var CHECKS = [
+    ['repo', 1, 'The repository is KarmaDonkey/vibe-coding-demo'],
+    ['branch', 1, 'A new claude/ branch: a fresh session'],
+    ['empty', 1, 'No build has started yet (empty, or only a greeting)'],
+    ['fast', 2, 'Fast mode is on (↯ next to the model)'],
+    ['model', -1, 'The model is shown (Opus is the one to use)'],
+    ['popup', -1, 'No card or button that would stop the session (such as "Set up project")']
+  ];
+  var shot = { busy: false, res: null, err: '' };
+  function shotHtml() {
+    var h = '<div class="shot" id="shotZone" tabindex="0" role="button" aria-label="Paste a screenshot of the new Claude session"><b>📸 Check the new session</b><br>' +
+      '<span class="muted">Take a screenshot of the new Claude window (Windows + Shift + S), click here and press Ctrl + V. Or click to choose a file.</span>';
+    if (shot.busy) h += '<p>Reading the screenshot…</p>';
+    if (shot.err) h += '<p style="color:var(--warn)">' + esc(shot.err) + '</p>';
+    if (shot.res) {
+      h += '<ul>' + CHECKS.map(function (c) {
+        var r = shot.res[c[0]] || {}; var icon = r.ok === true ? '✅' : r.ok === false ? '❌' : '⚪';
+        return '<li>' + icon + ' ' + esc(c[2]) + (r.note ? ' <span class="muted">· ' + esc(r.note) + '</span>' : '') + '</li>';
+      }).join('') + '</ul>';
+      if (shot.res.advice) h += '<p><b>' + esc(shot.res.advice) + '</b></p>';
+    }
+    return h + '</div><input type="file" id="shotFile" accept="image/*" hidden>';
+  }
+  function shrink(file) {
+    return new Promise(function (ok, fail) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var f = Math.min(1, 1568 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        ok(c.toDataURL('image/jpeg', 0.9).split(',')[1]);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); fail(new Error('image')); };
+      img.src = url;
+    });
+  }
+  function checkShot(file) {
+    var key = window.Kit && Kit.getKey();
+    if (!key) {
+      shot.err = 'This laptop has no chat key yet. Connect it with the QR code (the window that opens now), then paste the screenshot again.';
+      draw(); if (window.Kit && Kit.showConnect) Kit.showConnect(); return;
+    }
+    shot.busy = true; shot.err = ''; shot.res = null; draw();
+    shrink(file).then(function (b64) {
+      var ask = 'This is a screenshot of a new Claude Code session (claude.ai/code) that a presenter is about to use for a live demo. Check each item and answer only with JSON, no other text: ' +
+        '{"repo":{"ok":true|false|null,"note":"..."},"branch":{...},"empty":{...},"fast":{...},"model":{...},"popup":{...},"advice":"one short sentence"}. ' +
+        'repo: the attached repository is KarmaDonkey/vibe-coding-demo. branch: a branch starting with claude/ is shown. ' +
+        'empty: no build has started (no messages, or only a greeting). fast: fast mode is on (a ↯ symbol or "fast" next to the model name); false if the model is shown without it. ' +
+        'model: note which model is shown; ok true if it is Opus. popup: false if there is a card or button that could stop or move the session (such as "Set up project"), and say not to click it. ' +
+        'Use null when the screenshot does not show it. Notes at most 12 words. advice: the one thing to do next, or "All set."';
+      return fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 1500,
+          messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: ask }] }] })
+      }).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error((d.error && d.error.message) || ('HTTP ' + r.status)); return d; }); });
+    }).then(function (d) {
+      var text = (d.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
+      var m = text.match(/\{[\s\S]*\}/); if (!m) throw new Error('no answer');
+      shot.res = JSON.parse(m[0]);
+      // Tick what the screenshot shows as done; never untick by itself.
+      st.ticks = st.ticks || {};
+      var byBox = {};
+      CHECKS.forEach(function (c) { if (c[1] < 0) return; byBox[c[1]] = byBox[c[1]] !== false && (shot.res[c[0]] || {}).ok === true; });
+      Object.keys(byBox).forEach(function (k) { if (byBox[k]) st.ticks[k] = true; });
+      save();
+    }).catch(function (e) {
+      shot.err = /401|invalid x-api-key|authentication/i.test(String(e.message)) ? 'The chat key on this laptop is not valid. Connect again with the QR code.' : 'Could not check the screenshot (' + e.message + '). Check it by eye.';
+    }).then(function () { shot.busy = false; draw(); });
+  }
+  document.addEventListener('paste', function (e) {
+    if (st.step !== 0) return;
+    var items = (e.clipboardData && e.clipboardData.items) || [];
+    for (var i = 0; i < items.length; i++) if (/^image\//.test(items[i].type)) { e.preventDefault(); checkShot(items[i].getAsFile()); return; }
+  });
+  document.addEventListener('change', function (e) { if (e.target.id === 'shotFile' && e.target.files[0]) { checkShot(e.target.files[0]); e.target.value = ''; } });
+  document.addEventListener('click', function (e) { if (e.target.closest('#shotZone') && !shot.busy) { var f = $('#shotFile'); if (f) f.click(); } });
 
   // ---------- QR code picture (kept on this device only) ----------
   function hasQr() { try { return !!localStorage.getItem(QR); } catch (e) { return false; } }
@@ -347,6 +434,7 @@
     else if (e.key === 'q' || e.key === 'Q') { var q2 = $('#qrFull'); if (q2) q2.remove(); else showQr(); }
   });
 
+  if (window.Kit) Kit.init({ name: 'Presenter console', icon: '🎬', colour: '#2f6df6', connectBar: false });
   draw();
 })();
 </script>

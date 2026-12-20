@@ -494,7 +494,7 @@
     // A home-screen icon without the shared list: offer to connect it.
     // On a computer, too: paste a screenshot of the QR code to join the shared list.
     var closed = false; try { closed = !!sessionStorage.getItem(BAR_CLOSED); } catch (e) { /* show it */ }
-    if (!getSetting('db') && !closed && (standalone || deviceType() !== 'phone')) setTimeout(showConnectBar, 800);
+    if (opts.connectBar !== false && !getSetting('db') && !closed && (standalone || deviceType() !== 'phone')) setTimeout(showConnectBar, 800);
   }
 
   readSettingsFromAddress();
