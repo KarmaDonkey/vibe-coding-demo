@@ -32,6 +32,9 @@ step (bottom of this page) and say: *"Just like on a cooking show, I have one re
 
 - [ ] In the old session, say: **"Reset to the start. The Firebase project ID is …"**
   (the site shows "coming soon", `main` is back at zero, the shared list is emptied)
+- On the presenter computer, open the site and connect it on the "coming soon" page (paste a
+  screenshot of the QR code) until it says ✅ Connected. Leave it open on the big screen: it opens the
+  app by itself when build 1 is published, already connected. The test version is connected too.
 - [ ] A new, empty session on the repository, on a fresh branch, with **fast mode on** (model
   menu on the message box, before anything is pasted; needs usage credits on Pro)
 - [ ] QR code 1, the main address with the shared bookings (Firebase project ID, no chat key): for step 1

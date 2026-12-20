@@ -26,6 +26,7 @@ been handed out and filled in.
   **"Reset to the start. The Firebase project ID is …"**
   The site then shows "coming soon", `main` is back at zero, and the shared list is empty.
 - [ ] Check that `https://karmadonkey.github.io/vibe-coding-demo/` shows "coming soon".
+- [ ] On the presenter computer, connect on that page (paste the QR code screenshot) until it says ✅ Connected.
 - [ ] Open a **new, empty** Claude Code session on the repository, on a fresh branch, on the
   laptop you will use at the meeting. This is the session the audience watches.
 - [ ] Switch **fast mode** on in that session before pasting anything (model menu on the message
