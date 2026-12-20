@@ -12,5 +12,7 @@ for p in index.html test docs tests package.json kit; do
   rm -rf "$p"
   if [ -e "oven/$step/$p" ]; then cp -R "oven/$step/$p" "$p"; fi
 done
-git add -A -- index.html test docs tests package.json kit
+# Stage each path on its own: a path that neither exists nor is tracked would stop "git add".
+for p in index.html test docs tests package.json kit; do git add -A -- "$p" 2>/dev/null || true; done
+if git diff --cached --quiet; then echo "Already at $step."; exit 0; fi
 git commit -q -m "Restore the prepared step $step" && echo "Restored $step. Now push to publish."
