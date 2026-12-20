@@ -13,12 +13,19 @@
  *   - Makes a home-screen icon from the app's emoji and colour.
  *   - Connect: paste the app link, or on a computer a screenshot of the QR code, to join the
  *     shared list. The picture is read in the browser; nothing is sent anywhere.
+ *   - Show the QR code (computers): a small 🔳 button at the top right, or the Q key, shows a
+ *     big QR code of this app with this computer's connection, for a screen shared in a
+ *     meeting. Switches between the main and the test version. Kit.showQr(); hide the button
+ *     with Kit.init({ qrButton: false }). The QR maker is kit/qrcode.js (MIT), loaded on demand.
+ *   - A small link to the other version (top right on computers, bottom left on phones): "🧪 Test version" in the main version (once test/ exists),
+ *     "↩ Main version" in the test version. Kit.init({ versionLink: false }) hides it.
  *
  * The key is never written into the repository. It only lives on the person's device.
  * Usage: <script src="kit/core.js"></script> then Kit.init({ name, icon, colour }).
  */
 (function () {
   'use strict';
+  var KIT_SRC = (document.currentScript && document.currentScript.src) || '';
 
   // One storage slot for the whole demo site, so the test and main versions share the key.
   // Named clearly: every app under the same github.io address shares the browser's storage.
@@ -455,6 +462,106 @@
     });
   }
 
+  // ---------- Show the QR code (for a shared screen) ----------
+  var qrLoading = null;
+  function loadQrMaker() {
+    if (window.qrcode) return Promise.resolve(window.qrcode);
+    if (!qrLoading) qrLoading = new Promise(function (ok, fail) {
+      var s = document.createElement('script');
+      s.src = new URL('qrcode.js', KIT_SRC || location.href).href;
+      s.onload = function () { window.qrcode ? ok(window.qrcode) : fail(new Error('no QR maker')); };
+      s.onerror = function () { qrLoading = null; fail(new Error('QR maker did not load')); };
+      document.head.appendChild(s);
+    });
+    return qrLoading;
+  }
+  function appAddresses() {
+    // The app's own folder: the main version, and the test version under test/.
+    var path = location.pathname.replace(/[^\/]*$/, '');
+    var isTest = /\/test\/$/.test(path), root = isTest ? path.replace(/test\/$/, '') : path;
+    return { isTest: isTest, main: location.origin + root, test: location.origin + root + 'test/' };
+  }
+  var qrWithKey = true;
+  function showQr(which) {
+    var a = appAddresses(), target = which || (a.isTest ? 'test' : 'main');
+    var hasKey = !!getKey(), withKey = hasKey && qrWithKey;
+    var hash = settingsHash();
+    if (!withKey) hash = getSetting('db') ? '#db=' + encodeURIComponent(getSetting('db')) : '';
+    var url = (target === 'test' ? a.test : a.main) + hash;
+    var connected = !!getSetting('db');
+    var old = document.getElementById('kitQr'); if (old) old.remove();
+    var el = document.createElement('div');
+    el.id = 'kitQr';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'QR code');
+    el.style.cssText = 'position:fixed;inset:0;z-index:6000;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font:18px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;padding:16px;box-sizing:border-box';
+    var btn = 'font:inherit;font-size:15px;font-weight:600;border-radius:999px;padding:8px 16px;cursor:pointer;';
+    el.innerHTML =
+      '<div style="font-size:clamp(22px,3.2vw,38px);font-weight:700">Scan to open ' + esc(opts.name) + '</div>' +
+      '<div id="kitQrImg" style="width:min(68vh,80vw);height:min(68vh,80vw);display:grid;place-items:center">Making the code…</div>' +
+      '<div style="font-size:16px;color:#444">' + (target === 'test' ? '🧪 Test version' : 'Main version') +
+        (connected ? ' · shared list' : ' · <b>not connected</b>: the code opens the app without the shared list') +
+        (withKey ? ' · chat key included' : hasKey ? ' · without the chat key' : '') + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">' +
+        '<button data-q="main" style="' + btn + (target === 'main' ? 'background:#111;color:#fff;border:0' : 'background:#fff;color:#111;border:1px solid #bbb') + '">Main version</button>' +
+        '<button data-q="test" style="' + btn + (target === 'test' ? 'background:#111;color:#fff;border:0' : 'background:#fff;color:#111;border:1px solid #bbb') + '">Test version</button>' +
+        (hasKey ? '<button data-q="key" style="' + btn + 'background:#fff;color:#111;border:1px solid #bbb">' + (withKey ? 'Leave out the chat key' : 'Include the chat key') + '</button>' : '') +
+        (connected ? '' : '<button data-q="connect" style="' + btn + 'background:#fff4c2;color:#3a2e00;border:1px solid #e0b400">Connect first</button>') +
+        '<button data-q="close" style="' + btn + 'background:#fff;color:#111;border:1px solid #bbb">Close (Esc)</button>' +
+      '</div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.q === 'close') return closeQr();
+      if (b.dataset.q === 'connect') { closeQr(); return showConnect(); }
+      if (b.dataset.q === 'key') { qrWithKey = !qrWithKey; return showQr(target); }
+      showQr(b.dataset.q);
+    });
+    loadQrMaker().then(function (qrcode) {
+      var qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+      var img = new Image(); img.alt = 'QR code for ' + opts.name;
+      img.src = qr.createDataURL(8, 2);
+      img.style.cssText = 'width:100%;height:100%;image-rendering:pixelated';
+      var box = document.getElementById('kitQrImg'); if (box) { box.innerHTML = ''; box.appendChild(img); }
+    }, function () { var box = document.getElementById('kitQrImg'); if (box) box.textContent = 'The QR code could not be made (no network?).'; });
+  }
+  function closeQr() { var el = document.getElementById('kitQr'); if (el) el.remove(); }
+  function addQrButton() {
+    if (document.getElementById('kitQrBtn')) return;
+    var b = document.createElement('button');
+    b.id = 'kitQrBtn'; b.type = 'button'; b.textContent = '🔳';
+    b.title = 'Show the QR code (Q)'; b.setAttribute('aria-label', 'Show the QR code');
+    b.style.cssText = 'position:fixed;right:14px;top:12px;z-index:2900;width:44px;height:44px;border-radius:50%;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.85);font-size:20px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.15);opacity:.75';
+    b.addEventListener('click', function () { showQr(); });
+    document.body.appendChild(b);
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.getElementById('kitQr')) return closeQr();
+    if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !e.altKey && opts.qrButton !== false && deviceType() !== 'phone') {
+      var t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+      if (!typing && !document.querySelector('.kit-sheet-back')) { e.preventDefault(); document.getElementById('kitQr') ? closeQr() : showQr(); }
+    }
+  });
+
+  // ---------- Switch between the main and the test version ----------
+  function addVersionLink() {
+    if (document.getElementById('kitVersionLink')) return;
+    var a = appAddresses(), phone = deviceType() === 'phone';
+    function place(href, text, title) {
+      var l = document.createElement('a');
+      l.id = 'kitVersionLink'; l.href = href; l.textContent = text; l.title = title;
+      l.style.cssText = 'position:fixed;z-index:2900;' + (phone ? 'left:10px;bottom:calc(78px + env(safe-area-inset-bottom))' : 'right:' + (opts.qrButton !== false ? '68px' : '14px') + ';top:18px') +
+        ';font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;padding:9px 12px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.15);opacity:.85;' +
+        (a.isTest ? 'background:#fff;color:#1f2430;border:1px solid rgba(127,127,127,.35)' : 'background:#fff4c2;color:#3a2e00;border:1px solid #e0b400');
+      document.body.appendChild(l);
+    }
+    if (a.isTest) return place(a.main, '↩ Main version', 'Go to the main version');
+    // Only offer the test version once it exists.
+    fetch(a.test, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      if (r.ok) place(a.test, '🧪 Test version', 'Go to the test version');
+    }, function () { /* offline: no link */ });
+  }
+
   // ---------- Home-screen icon from the emoji ----------
 
   function setTouchIcon() {
@@ -495,6 +602,8 @@
     // On a computer, too: paste a screenshot of the QR code to join the shared list.
     var closed = false; try { closed = !!sessionStorage.getItem(BAR_CLOSED); } catch (e) { /* show it */ }
     if (opts.connectBar !== false && !getSetting('db') && !closed && (standalone || deviceType() !== 'phone')) setTimeout(showConnectBar, 800);
+    if (opts.qrButton !== false && deviceType() !== 'phone') addQrButton();
+    if (opts.versionLink !== false) addVersionLink();
   }
 
   readSettingsFromAddress();
@@ -513,6 +622,7 @@
     linkWithKey: linkWithKey,
     showInstallGuide: function () { showInstallGuide(true); },
     showConnect: showConnect,
+    showQr: showQr,
     showComputerLink: showComputerLink,
     sheet: sheet,
     closeSheet: closeSheet,

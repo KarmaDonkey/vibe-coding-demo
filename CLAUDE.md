@@ -57,6 +57,11 @@ watching the conversation, so **be quick, be brief, and show progress, not code.
       and the More/About page).
     - the chat key from the QR code (`#key=…`), stored on the device and removed from the
       address bar: `Kit.getKey()`.
+    - `Kit.showQr()`: a big QR code of the app with this computer's connection (main or test
+      version), for a screen shared in a meeting. On computers a small 🔳 button at the top right
+      (or the Q key) opens it by itself; do not add another one, and keep the top-right corner free.
+    - a small link to the other version ("🧪 Test version" / "↩ Main version"), added by itself (top right
+      on computers, above the tab bar at the bottom left on phones); do not add another one.
     - helpers: `Kit.sheet(html)`, `Kit.closeSheet()`, `Kit.toast(text)`, `Kit.esc(text)`.
   - `kit/pdf.js`: `KitPdf.open('docs/user-manual.md', { title, subtitle, footer, accent })` turns
     a Markdown file into a real A4 PDF and shows it in a built-in viewer (zoom, share, download,
@@ -281,7 +286,7 @@ write it into a file. Back to the full app afterwards: restore `step-4-chat` and
 index.html             the app (main version)
 test/index.html        the test version (from step 2)
 test/docs/, docs/      documents as Markdown (from step 3)
-kit/                   shared platform layer: core.js, store.js, pdf.js, chat.js, docx.js
+kit/                   shared platform layer: core.js, store.js, pdf.js, chat.js, docx.js, qrcode.js
 data/utopia.json       made-up reference data
 tests/                 npm test
 tools/                 release.mjs, restore-step.sh, reset-to-start.sh, make-qr.html, rehearsal-timer.html, presenter.html, simulator.html, firestore.rules
