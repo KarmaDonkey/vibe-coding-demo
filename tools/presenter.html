@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presenter console</title>
+<!-- The presenter's console for the live build: one step at a time, the prompts ready to copy,
+     speaking notes and a timer. Nothing is sent anywhere. The QR picture you choose is kept on
+     this device only (it may hold the chat key). -->
+<style>
+  :root { color-scheme: light dark; --accent: #2f6df6; --line: rgba(127,127,127,.28); --muted: #6b7380; --bg2: rgba(127,127,127,.08); --ok: #1f9d55; --warn: #d93b3b; }
+  * { box-sizing: border-box; }
+  body { font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: Canvas; z-index: 5; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  .clock { font: 600 26px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .clock small { display: block; font: 12px system-ui, sans-serif; color: var(--muted); text-align: right; }
+  .wrap { display: grid; grid-template-columns: 270px 1fr; min-height: calc(100vh - 60px); }
+  nav { border-right: 1px solid var(--line); padding: 12px; }
+  nav button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 12px; cursor: pointer; }
+  nav button .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--bg2); flex: none; }
+  nav button.on { background: var(--accent); color: #fff; }
+  nav button.on .n { background: rgba(255,255,255,.25); }
+  nav button.done .n { background: var(--ok); color: #fff; }
+  nav .t { margin-left: auto; font: 12px ui-monospace, Menlo, Consolas, monospace; opacity: .8; }
+  nav .t.over { color: var(--warn); font-weight: 700; }
+  nav button.on .t.over { color: #ffd2d2; }
+  main { padding: 24px 32px 120px; max-width: 980px; }
+  .kicker { color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: .06em; margin: 0; }
+  h2 { font-size: 30px; margin: 2px 0 16px; line-height: 1.2; }
+  .do { background: var(--bg2); border-radius: 16px; padding: 16px 20px; margin-bottom: 18px; }
+  .do h3, .say h3 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .do ol { margin: 0; padding-left: 22px; } .do li { margin: 4px 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+  .actions button, .actions a { font: inherit; font-weight: 600; padding: 16px 24px; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+  .actions .big { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 20px; padding: 20px 30px; }
+  .actions .big.copied { background: var(--ok); border-color: var(--ok); }
+  .say { border-left: 5px solid var(--accent); padding: 4px 0 4px 18px; margin: 20px 0; }
+  .say p { font-size: 21px; line-height: 1.45; margin: 0 0 12px; }
+  .say li { font-size: 19px; margin: 6px 0; }
+  details.prompt { margin: 8px 0 0; font-size: 15px; }
+  details.prompt summary { cursor: pointer; color: var(--muted); }
+  details.prompt pre { white-space: pre-wrap; background: var(--bg2); padding: 12px 14px; border-radius: 12px; font: 14px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+  .field { display: flex; gap: 10px; align-items: center; margin: 10px 0; }
+  .field input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; min-width: 220px; }
+  .next { margin-top: 28px; display: flex; gap: 10px; }
+  .next button { font: inherit; padding: 12px 22px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+  .next button.main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .help { position: fixed; right: 16px; bottom: 16px; z-index: 6; }
+  .help > button { font: inherit; font-weight: 700; padding: 12px 18px; border-radius: 999px; border: 0; background: var(--warn); color: #fff; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .help .panel { position: absolute; right: 0; bottom: 56px; width: 420px; background: Canvas; border: 1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+  .help .panel[hidden] { display: none; }
+  .help .panel button { display: block; width: 100%; text-align: left; font: inherit; font-size: 15px; padding: 10px 12px; margin: 6px 0; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #14181f; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 16px; z-index: 10; }
+  .qr { position: fixed; inset: 0; background: #fff; display: grid; place-items: center; z-index: 20; cursor: zoom-out; }
+  .qr img { max-width: 92vw; max-height: 86vh; image-rendering: pixelated; }
+  .qr p { color: #111; font: 600 28px system-ui, sans-serif; margin: 0; text-align: center; }
+  .muted { color: var(--muted); font-size: 14px; }
+  @media (max-width: 800px) { .wrap { grid-template-columns: 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 Presenter console</h1>
+  <div class="clock" id="clockStep">0:00<small>this step</small></div>
+  <div class="clock" id="clockAll">0:00<small>since start</small></div>
+  <button id="reset" style="font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer">Reset</button>
+</header>
+<div class="wrap">
+  <nav id="nav" aria-label="Steps"></nav>
+  <main id="main"></main>
+</div>
+<div class="help">
+  <button id="helpBtn" aria-expanded="false">🆘 Stuck?</button>
+  <div class="panel" id="helpPanel" hidden>
+    <b>Stuck for more than 60 seconds?</b>
+    <p class="muted">Copy one of these, paste it into the build chat and press Enter. Say: "Just like on a cooking show, I have one ready in the oven."</p>
+    <div id="helpList"></div>
+  </div>
+</div>
+<input type="file" id="qrFile" accept="image/*" hidden>
+
+<script>
+(function () {
+  'use strict';
+  var SITE = 'https://karmadonkey.github.io/vibe-coding-demo/';
+
+  // ---------- The prompts (the presenter never has to find them) ----------
+  var P = {
+    start:
+'We are about to build the app live, in front of the team. Get ready now, so the build is quick when the input arrives:\n' +
+'1. Read CLAUDE.md, data/utopia.json and the usage notes at the top of each file in kit/.\n' +
+'2. Look at oven/step-1-base/index.html for the size and structure of a first build (do not copy its name or personal touches).\n' +
+'3. Check that you can push to your branch.\n' +
+'Do not build or push anything yet. Answer with one line: "Ready for the roles\' input."\n\n' +
+'My next message is the text from our eight roles. When it arrives, build version 1 from it straight away, following the first-build budget in CLAUDE.md. Include every personal touch, publish it, and end with the address, the "Next, if you like:" list, and one line for each choice you made where the input was thin or contradictory.',
+    build2:
+'Create a test version and build version 2 there. Do not release it until I say so.\n' +
+'- Add a More page for managers, with the documents as PDFs: a user manual, a system description for internal audit, one for the risk function, and a welcome guide. Start from the drafts in drafts/docs/ and fill them in for this build.\n' +
+'- Add the Ask chat, the AI assistant: it answers questions about the app and its bookings, reads screenshots, and works as the support desk that collects suggested improvements.\n' +
+'- Also build role 8\'s delight from the "Next, if you like" list.\n\n' +
+'Tell me when the test version is ready, with its address.',
+    release: function () { return (name() || 'A colleague') + ' has reviewed the test version. Release it.'; },
+    address: 'Give me the address to open.',
+    restore1: 'Restore the prepared step step-1-base, then put back our app\'s name, colours and personal touches from this conversation in one change, and publish.',
+    restore4: 'Restore the prepared step step-4-chat and release it, then put back our app\'s name, colours and personal touches from this conversation in one change, and publish.',
+    status: 'Where are you? Say in one line what you are doing now and how long it will take.'
+  };
+
+  // ---------- The steps ----------
+  // Each: title, kicker, target minutes, what to do, actions, speaking notes.
+  var STEPS = [
+    { title: 'Before the meeting', kicker: 'Get ready', min: 0,
+      do: ['The site shows "coming soon" (the preparation session did the reset).',
+           'Open a <b>new, empty</b> Claude Code session on <b>this repository</b>. Check the repository name.',
+           'Turn on <b>fast mode</b> in the model menu, before anything is pasted.',
+           'Choose your QR code picture once (below). It stays on this laptop.',
+           'The Word file for the roles is ready to share.'],
+      actions: [['qrpick', '🖼️ Choose the QR picture'], ['qrshow', '🔳 Test: show the QR code'], ['link', '🌐 Open the site', SITE]],
+      say: ['<p>(Nothing to say yet. Press <b>Next</b> when the meeting starts.)</p>'] },
+
+    { title: 'Start the coding demo', kicker: 'Step 1 · in the build chat', min: 2,
+      do: ['Press the blue button: the start message is copied.',
+           'Click in the Claude chat, press <b>Ctrl + V</b> (Mac: Cmd + V), then <b>Enter</b>.',
+           'Claude reads the rules and the reference data, and answers "Ready for the roles\' input".'],
+      actions: [['copy', '📋 Copy the start message', 'start']],
+      say: ['<p>"Today we build an app together, without writing a line of code. We describe it in plain English, and the AI builds it while we watch."</p>',
+            '<p>"It replaces a committee booking log that lives in Excel today. Easy to log in Excel, hard to see the whole picture."</p>',
+            '<p>"Everything is made up: the Bank of Utopia, the committees, the people. Never anything from work."</p>'] },
+
+    { title: 'The roles write their input', kicker: 'Step 2 · in the room', min: 8,
+      do: ['Share the Word file. Each person takes a role and writes or edits their part.',
+           'When they are done: in Word, <b>Ctrl + A</b>, <b>Ctrl + C</b>.',
+           'In the Claude chat: <b>Ctrl + V</b>, then <b>Enter</b>. Build 1 starts. Press <b>Next</b> here.'],
+      actions: [],
+      say: ['<p>"Eight roles, eight of you. Name, look and feel, what it calculates, what you type in, what it shows, the rules, who sees what, and something to delight."</p>',
+            '<p>"Add one personal touch each: a word, a colour, a rule. You will look for it in the app."</p>',
+            '<p>"Short and concrete beats long and perfect. The AI fills the gaps and tells us what it chose."</p>'] },
+
+    { title: 'Build 1 is running', kicker: 'Step 3 · wait, and talk', min: 4,
+      do: ['Leave the Claude chat on the big screen so they see it work.',
+           'When it says it has published (about a minute after the push), press <b>Next</b>.'],
+      actions: [['copy', '📋 Ask where it is', 'status']],
+      say: ['<ul><li>"Notice that nobody here has written a line of code."</li>' +
+            '<li>"This is what takes an Excel expert an afternoon."</li>' +
+            '<li>"It follows our house rules: made-up data only, every rule kept in one place, and it tells us what it chose."</li>' +
+            '<li>"While it builds: what should the next feature be?"</li></ul>'] },
+
+    { title: 'Version 1 is live: hand it out', kicker: 'Step 4 · everyone on their phone', min: 4,
+      do: ['Open the app on the big screen.',
+           'Show the QR code (press <b>Esc</b> or click to close it). Give them time to scan.',
+           'Ask one person to add a booking on their phone; show it appear on the big screen.',
+           'Then go straight to the next step: start build 2 while they explore.'],
+      actions: [['link', '🌐 Open the app', SITE], ['qrshow', '🔳 Show the QR code']],
+      say: ['<p>"Take out your phone and scan. This is version 1, built from what you wrote ten minutes ago."</p>',
+            '<p>"Look for your personal touch. Add a booking: everyone sees the same list within seconds."</p>',
+            '<p>"At work, this list would be a SharePoint list that IT runs for us."</p>'] },
+
+    { title: 'Start build 2', kicker: 'Step 5 · while they explore', min: 1,
+      do: ['Press the blue button: the build 2 prompt is copied.',
+           'In the Claude chat: <b>Ctrl + V</b>, then <b>Enter</b>. Then press <b>Next</b> here.'],
+      actions: [['copy', '📋 Copy the build 2 prompt', 'build2']],
+      say: ['<p>"While you try it, I have asked for version 2: a page for managers with the documentation, and an AI assistant inside the app."</p>',
+            '<p>"It is built on the side, in a test version. What you are using now does not change. Nothing goes live until someone has looked at it."</p>'] },
+
+    { title: 'Build 2 is running', kicker: 'Step 6 · they explore version 1', min: 10,
+      do: ['Walk the room; help people scan and find their touch.',
+           'When Claude says the test version is ready, press <b>Next</b>.',
+           'Short on time? The documents are the slow part: ask for only the manual and the internal audit description.'],
+      actions: [['copy', '📋 Ask where it is', 'status']],
+      say: ['<ul><li>"Who found their personal touch? Tell us what it is."</li>' +
+            '<li>"What would you change first? Keep it in mind: soon you can tell the app itself."</li>' +
+            '<li>"You are managers. You are thinking: can anyone change it? What if something goes wrong? That is exactly what version 2 is about."</li></ul>'] },
+
+    { title: 'The reveal: version 2', kicker: 'Step 7 · test version on the big screen', min: 6,
+      do: ['Open the test version (yellow banner).',
+           '<b>More → Documents</b>: open the internal audit description. Scroll slowly. Point at "About this build".',
+           '<b>💬 Ask</b>: "What does tight mean?", then a screenshot: "Why is this booking red?"',
+           'Support desk: "It would be nice to see the Board date on each card." Then tap <b>💡</b>.',
+           'Let role 8 find their delight.'],
+      actions: [['link', '🧪 Open the test version', SITE + 'test/']],
+      say: ['<p>"Same app, version 2, not live yet. The yellow banner says so."</p>',
+            '<p>"This is the system description for internal audit: purpose, data, calculations, controls, tests, change management. And at the top: what <i>you</i> built twenty minutes ago."</p>',
+            '<p>"Just like at work, it starts from a documentation template and is filled in from the app itself."</p>',
+            '<p>"Ideas go to the assistant. It logs them for the team. That is our support desk."</p>'] },
+
+    { title: 'Release', kicker: 'Step 8 · the four-eyes moment', min: 2,
+      do: ['Type the name of the person who reviewed it (from the room).',
+           'Press the blue button, then <b>Ctrl + V</b> and <b>Enter</b> in the Claude chat.',
+           'When it has published: "Reload your phones."'],
+      actions: [['name'], ['copy', '📋 Copy the release message', 'release']],
+      say: ['<p>"Someone has looked at it. Only now does it go live. That is a control: four eyes before any change reaches users."</p>',
+            '<p>"Reload your phones. Everyone has version 2."</p>',
+            '<p>"Every change is recorded: who, when and why. Compare that with Budget_v3_FINAL_new2.xlsx."</p>'] },
+
+    { title: 'Done', kicker: 'Wrap up', min: 0,
+      do: ['Press <b>Next</b> to stop the clock.', 'Afterwards, in the preparation session: "Restore step-4-chat and release", or keep the team\'s app.'],
+      actions: [],
+      say: ['<p>"In under an hour: an app, a test version, documentation for audit and risk, and an assistant. Same data, new view."</p>'] }
+  ];
+
+  // ---------- State (kept on this device) ----------
+  var KEY = 'vibe-coding-demo.presenter.v1', QR = 'vibe-coding-demo.presenter.qr';
+  var st; try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { st = null; }
+  if (!st) st = { step: 0, start: null, at: [], name: '' };
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* fine */ } }
+  function name() { return (st.name || '').trim(); }
+
+  function $(s) { return document.querySelector(s); }
+  function fmt(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3200); }
+
+  function copy(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise(function (ok, fail) {
+      var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy') ? ok() : fail(); } catch (e) { fail(e); } ta.remove();
+    });
+  }
+  function promptText(id) { var p = P[id]; return typeof p === 'function' ? p() : p; }
+
+  // ---------- Timing ----------
+  function stepTimes(i) {   // when step i started and ended (ms), if known
+    var s = i === 0 ? st.start : st.at[i - 1], e = st.at[i];
+    return { s: s, e: e };
+  }
+  function go(i) {
+    if (i < 0 || i >= STEPS.length) return;
+    // Moving forward for the first time stamps the clock; going back only looks.
+    if (i > st.step) {
+      if (!st.start) st.start = Date.now();
+      for (var k = st.step; k < i; k++) if (!st.at[k]) st.at[k] = Date.now();
+    }
+    st.step = i; save(); draw();
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- Drawing ----------
+  function draw() {
+    var now = Date.now();
+    $('#nav').innerHTML = STEPS.map(function (s, i) {
+      var t = stepTimes(i), took = t.s ? ((t.e || (i === st.step ? now : null)) ? (t.e || now) - t.s : null) : null;
+      var over = took != null && s.min && took > s.min * 60000;
+      return '<button data-step="' + i + '" class="' + (i === st.step ? 'on' : st.at[i] ? 'done' : '') + '">' +
+        '<span class="n">' + (st.at[i] ? '✓' : i) + '</span><span>' + esc(s.title) + '</span>' +
+        '<span class="t' + (over ? ' over' : '') + '">' + (took != null ? fmt(took) : s.min ? s.min + "'" : '') + '</span></button>';
+    }).join('');
+    var s = STEPS[st.step];
+    var h = '<p class="kicker">' + esc(s.kicker) + (s.min ? ' · about ' + s.min + ' min' : '') + '</p><h2>' + esc(s.title) + '</h2>';
+    h += '<div class="do"><h3>Do</h3><ol>' + s.do.map(function (d) { return '<li>' + d + '</li>'; }).join('') + '</ol></div>';
+    if (s.actions.length) {
+      h += '<div class="actions">';
+      s.actions.forEach(function (a) {
+        if (a[0] === 'copy') h += '<button class="' + (a[2] === 'status' ? '' : 'big') + '" data-copy="' + a[2] + '">' + a[1] + '</button>';
+        else if (a[0] === 'link') h += '<a href="' + a[2] + '" target="_blank" rel="noopener">' + a[1] + '</a>';
+        else if (a[0] === 'qrpick') h += '<button data-qr="pick">' + a[1] + (hasQr() ? ' ✓' : '') + '</button>';
+        else if (a[0] === 'qrshow') h += '<button data-qr="show">' + a[1] + '</button>';
+        else if (a[0] === 'name') h += '</div><div class="field"><label for="who"><b>Reviewed by</b></label><input id="who" placeholder="e.g. Ada" value="' + esc(st.name || '') + '"></div><div class="actions">';
+      });
+      h += '</div>';
+      s.actions.filter(function (a) { return a[0] === 'copy' && a[2] !== 'status'; }).forEach(function (a) {
+        h += '<details class="prompt"><summary>See the message that is copied</summary><pre id="pv-' + a[2] + '">' + esc(promptText(a[2])) + '</pre></details>';
+      });
+    }
+    h += '<div class="say"><h3>Say</h3>' + s.say.join('') + '</div>';
+    h += '<div class="next">' + (st.step > 0 ? '<button data-step="' + (st.step - 1) + '">← Back</button>' : '') +
+      (st.step < STEPS.length - 1 ? '<button class="main" data-next="1">' + (st.step === 0 && !st.start ? 'Start the clock →' : 'Next →') + '</button>' : '') + '</div>' +
+      '<p class="muted" style="margin-top:12px">Keys: <b>→</b> next, <b>←</b> back, <b>Q</b> QR code, <b>Esc</b> close.</p>';
+    $('#main').innerHTML = h;
+    var who = $('#who');
+    if (who) who.addEventListener('input', function () { st.name = who.value; save(); var pv = $('#pv-release'); if (pv) pv.textContent = promptText('release'); });
+    tick();
+  }
+  function tick() {
+    var now = Date.now(), t = stepTimes(st.step), done = st.at[STEPS.length - 2];
+    $('#clockAll').firstChild.nodeValue = st.start ? fmt((done && st.step === STEPS.length - 1 ? done : now) - st.start) : '0:00';
+    $('#clockStep').firstChild.nodeValue = t.s ? fmt((t.e || now) - t.s) : '0:00';
+  }
+  setInterval(function () { tick(); var on = document.querySelector('nav button.on .t'); if (on && st.start) { var t = stepTimes(st.step), s = STEPS[st.step]; if (t.s) { var took = (t.e || Date.now()) - t.s; on.textContent = fmt(took); on.classList.toggle('over', !!s.min && took > s.min * 60000); } } }, 1000);
+
+  // ---------- QR code picture (kept on this device only) ----------
+  function hasQr() { try { return !!localStorage.getItem(QR); } catch (e) { return false; } }
+  function showQr() {
+    var src; try { src = localStorage.getItem(QR); } catch (e) { src = null; }
+    if (!src) { toast('Choose the QR picture first (step 0).'); return; }
+    var d = document.createElement('div'); d.className = 'qr'; d.id = 'qrFull';
+    d.innerHTML = '<div><img src="' + src + '" alt="QR code for the app"><p>Scan with your phone camera</p></div>';
+    d.addEventListener('click', function () { d.remove(); });
+    document.body.appendChild(d);
+  }
+  $('#qrFile').addEventListener('change', function () {
+    var f = this.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () { try { localStorage.setItem(QR, r.result); toast('QR picture saved on this laptop.'); } catch (e) { toast('That picture is too large. Use a smaller one.'); } draw(); };
+    r.readAsDataURL(f); this.value = '';
+  });
+
+  // ---------- Clicks and keys ----------
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.step) go(+b.dataset.step);
+    else if (b.dataset.next) go(st.step + 1);
+    else if (b.dataset.copy) {
+      var id = b.dataset.copy;
+      if (id === 'release' && !name()) { var w = $('#who'); if (w) w.focus(); toast('Type the reviewer\'s name first.'); return; }
+      copy(promptText(id)).then(function () {
+        b.classList.add('copied'); var old = b.innerHTML; b.innerHTML = '✅ Copied: now Ctrl + V and Enter in Claude';
+        setTimeout(function () { b.classList.remove('copied'); b.innerHTML = old; }, 4000);
+      }, function () { toast('Could not copy. Open "See the message" and copy it by hand.'); });
+    }
+    else if (b.dataset.qr === 'pick') $('#qrFile').click();
+    else if (b.dataset.qr === 'show') showQr();
+    else if (b.dataset.help != null) {
+      copy(promptText(b.dataset.help)).then(function () { toast('Copied. Paste it into the build chat and press Enter.'); $('#helpPanel').hidden = true; }, function () { toast('Could not copy.'); });
+    }
+  });
+  $('#helpBtn').addEventListener('click', function (e) { e.stopPropagation(); var p = $('#helpPanel'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', String(!p.hidden)); });
+  $('#helpList').innerHTML = [
+    ['status', 'Ask where it is (one line)'],
+    ['address', 'Ask for the address to open'],
+    ['restore1', 'Build 1 is stuck: use the prepared base app (step-1-base)'],
+    ['restore4', 'Build 2 is stuck: use the prepared full app (step-4-chat)']
+  ].map(function (h) { return '<button data-help="' + h[0] + '">' + esc(h[1]) + '</button>'; }).join('');
+  $('#reset').addEventListener('click', function () {
+    if (!confirm('Start again from step 0 and clear the times? (The QR picture is kept.)')) return;
+    st = { step: 0, start: null, at: [], name: '' }; save(); draw();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === 'Escape') { var q = $('#qrFull'); if (q) q.remove(); $('#helpPanel').hidden = true; }
+    else if (e.key === 'ArrowRight') go(st.step + 1);
+    else if (e.key === 'ArrowLeft') go(st.step - 1);
+    else if (e.key === 'q' || e.key === 'Q') { var q2 = $('#qrFull'); if (q2) q2.remove(); else showQr(); }
+  });
+
+  draw();
+})();
+</script>
+</body>
+</html>
