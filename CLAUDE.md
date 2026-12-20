@@ -156,6 +156,25 @@ The audience writes one slide per role and the text is pasted in. Map it like th
   end of the reply ("Role 2 asked for dark, role 8 for neon: dark with neon highlights").
 - Keep every rule and limit in `CONFIG`, never hard-coded in the screens.
 
+## The live demo: short commands
+
+The presenter types these few words instead of pasting long prompts. Each means exactly this:
+
+- **"Start the demo"**: get ready, so the build is quick when the input arrives. Read this file,
+  `data/utopia.json`, the usage notes at the top of each file in `kit/`, `drafts/docs/`, and
+  `oven/step-1-base/index.html` for the size and structure of a first build (never copy its name
+  or personal touches). Check that you can push. Build and push nothing yet. Answer with one line:
+  "Ready for the roles' input." **The next message is the text from the eight roles:** build
+  version 1 from it straight away, within the first-build budget, include every personal touch,
+  publish it, and end with the address, the "Next, if you like:" list, and one line per choice
+  made where the input was thin or contradictory.
+- **"Build 2"**: create a test version and build version 2 there; **do not release it**. Version
+  2 adds a **More** page for managers with the four documents as PDFs (from `drafts/docs/`, see
+  "Documents"), the **Ask** chat (the AI assistant and support desk, see "The chat"), and role 8's
+  delight from the "Next, if you like" list. End with the test address.
+- **"Where are you?"**: one line: what you are doing now and how long it will take.
+- **"[Name] has reviewed it. Release it."**: a release (see below).
+
 ## Test version and release (once `test/` exists)
 
 - **All changes are made in `test/index.html`, and only there.** It loads `../kit/…`.
