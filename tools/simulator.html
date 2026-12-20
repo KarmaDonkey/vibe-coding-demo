@@ -134,7 +134,7 @@
       done: function () { phase = 'test'; return '<p>Version 2 is ready in the test version, not released: ' + link(ADDR.test) + '</p>' +
         '<ul><li>More page with the four documents as PDFs, for everyone</li><li>The 💬 Ask chat, also the support desk (💡)</li><li>Role 8\'s delight</li></ul>' +
         '<p>The main version is unchanged until someone has reviewed it.</p>' +
-        '<p class="tool">(Simulator: in the app, 🧪 Test version at the top right opens it, on phones above the tab bar. ↩ Main version goes back.)</p>'; } },
+        '<p class="tool">(Simulator: in the app, 🧪 Test version at the top right opens it, on phones above the tab bar. ↩ Live version goes back.)</p>'; } },
     release: { label: 'Releasing', publish: true, lines: [
       [0.1, 'Added version 1.1 to the version history'], [0.25, 'node tools/release.mjs: tests <b>32 pass</b>, copied test/ to the main version'],
       [0.45, 'git commit -m "Release 1.1"'], [0.55, 'git push'], [0.65, 'Made main the same as the branch and pushed it'], [0.72, 'Waiting for the site to publish']],

@@ -18,7 +18,7 @@
  *     meeting. Switches between the main and the test version. Kit.showQr(); hide the button
  *     with Kit.init({ qrButton: false }). The QR maker is kit/qrcode.js (MIT), loaded on demand.
  *   - A small link to the other version (top right on computers, bottom left on phones): "🧪 Test version" in the main version (once test/ exists),
- *     "↩ Main version" in the test version. Kit.init({ versionLink: false }) hides it.
+ *     "↩ Live version" in the test version. Kit.init({ versionLink: false }) hides it.
  *
  * The key is never written into the repository. It only lives on the person's device.
  * Usage: <script src="kit/core.js"></script> then Kit.init({ name, icon, colour }).
@@ -498,11 +498,11 @@
     el.innerHTML =
       '<div style="font-size:clamp(22px,3.2vw,38px);font-weight:700">Scan to open ' + esc(opts.name) + '</div>' +
       '<div id="kitQrImg" style="width:min(68vh,80vw);height:min(68vh,80vw);display:grid;place-items:center">Making the code…</div>' +
-      '<div style="font-size:16px;color:#444">' + (target === 'test' ? '🧪 Test version' : 'Main version') +
+      '<div style="font-size:16px;color:#444">' + (target === 'test' ? '🧪 Test version' : 'Live version') +
         (connected ? ' · shared list' : ' · <b>not connected</b>: the code opens the app without the shared list') +
         (withKey ? ' · chat key included' : hasKey ? ' · without the chat key' : '') + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">' +
-        '<button data-q="main" style="' + btn + (target === 'main' ? 'background:#111;color:#fff;border:0' : 'background:#fff;color:#111;border:1px solid #bbb') + '">Main version</button>' +
+        '<button data-q="main" style="' + btn + (target === 'main' ? 'background:#111;color:#fff;border:0' : 'background:#fff;color:#111;border:1px solid #bbb') + '">Live version</button>' +
         '<button data-q="test" style="' + btn + (target === 'test' ? 'background:#111;color:#fff;border:0' : 'background:#fff;color:#111;border:1px solid #bbb') + '">Test version</button>' +
         (hasKey ? '<button data-q="key" style="' + btn + 'background:#fff;color:#111;border:1px solid #bbb">' + (withKey ? 'Leave out the chat key' : 'Include the chat key') + '</button>' : '') +
         (connected ? '' : '<button data-q="connect" style="' + btn + 'background:#fff4c2;color:#3a2e00;border:1px solid #e0b400">Connect first</button>') +
@@ -552,10 +552,10 @@
       l.id = 'kitVersionLink'; l.href = href; l.textContent = text; l.title = title;
       l.style.cssText = 'position:fixed;z-index:2900;' + (phone ? 'left:10px;bottom:calc(78px + env(safe-area-inset-bottom))' : 'right:' + (opts.qrButton !== false ? '68px' : '14px') + ';top:18px') +
         ';font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;padding:9px 12px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.15);opacity:.85;' +
-        (a.isTest ? 'background:#fff;color:#1f2430;border:1px solid rgba(127,127,127,.35)' : 'background:#fff4c2;color:#3a2e00;border:1px solid #e0b400');
+        (a.isTest ? 'background:#1f2430;color:#fff;border:1px solid #1f2430;opacity:.95' : 'background:#fff4c2;color:#3a2e00;border:1px solid #e0b400');
       document.body.appendChild(l);
     }
-    if (a.isTest) return place(a.main, '↩ Main version', 'Go to the main version');
+    if (a.isTest) return place(a.main, '↩ Live version', 'Go to the live version, the one everyone uses');
     // Only offer the test version once it exists.
     fetch(a.test, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
       if (r.ok) place(a.test, '🧪 Test version', 'Go to the test version');

@@ -60,7 +60,7 @@ watching the conversation, so **be quick, be brief, and show progress, not code.
     - `Kit.showQr()`: a big QR code of the app with this computer's connection (main or test
       version), for a screen shared in a meeting. On computers a small 🔳 button at the top right
       (or the Q key) opens it by itself; do not add another one, and keep the top-right corner free.
-    - a small link to the other version ("🧪 Test version" / "↩ Main version"), added by itself (top right
+    - a small link to the other version ("🧪 Test version" / "↩ Live version"), added by itself (top right
       on computers, above the tab bar at the bottom left on phones); do not add another one.
     - helpers: `Kit.sheet(html)`, `Kit.closeSheet()`, `Kit.toast(text)`, `Kit.esc(text)`.
   - `kit/pdf.js`: `KitPdf.open('docs/user-manual.md', { title, subtitle, footer, accent })` turns
