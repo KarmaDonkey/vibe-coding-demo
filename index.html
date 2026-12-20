@@ -9,6 +9,8 @@
 <meta name="theme-color" content="#0c1524" media="(prefers-color-scheme: dark)">
 <script src="kit/core.js"></script>
 <script src="kit/store.js"></script>
+<script src="kit/pdf.js"></script>
+<script src="kit/chat.js"></script>
 
 <!--
   ============================================================================
@@ -96,10 +98,28 @@ var CONFIG = {
     manager: 'Sees everything, all warnings and the full overview'
   },
 
-  // Role 8: built as the first quick step after version 1.
+  // Role 8: delight.
   delight: {
-    message: 'On track. Nice work!'
+    message: 'On track. Nice work!',
+    confettiOnTrack: true,                       // a small confetti burst when a booking is on track
+    confettiColours: ['#f08a24', '#1b3a6b', '#1f9d55', '#ffd166', '#7fa6e8'],
+    greetings: [                                 // a greeting that changes with the time of day
+      { from: 5, text: 'Good morning' },
+      { from: 12, text: 'Good afternoon' },
+      { from: 17, text: 'Good evening' },
+      { from: 22, text: 'Burning the midnight oil' }
+    ],
+    easterEggWord: 'utopia',                     // type it anywhere (outside a field): a little ship sails across
+    easterEggMessage: 'Land ahoy! Welcome to Utopia, where every paper reaches the Board on time.'
   },
+
+  // The four documents on the More page (managers), shown as PDF.
+  documents: [
+    { file: 'user-manual.md', icon: '📘', title: 'User manual', for: 'Everyone: how to log a paper and read the overview' },
+    { file: 'welcome-guide.md', icon: '👋', title: 'Welcome guide', for: 'New users: the app in five minutes' },
+    { file: 'internal-audit.md', icon: '🔍', title: 'System description for internal audit', for: 'Purpose, data, calculations, controls, tests, changes' },
+    { file: 'risk-function.md', icon: '🛡️', title: 'System description for the risk function', for: 'What can go wrong, controls and residual risk' }
+  ],
 
   sampleBookings: [
     // Role 4's touch: a made-up example with a story.
@@ -123,6 +143,8 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.1', date: '2026-12-20', notes: ['Reviewed by Ada Lind. More page for managers with the four documents as PDF, the Ask chat (questions and suggestions), a self-check, confetti, a time-of-day greeting and a hidden word to type.'] },
+  { version: '1.1-test.1', date: '2026-12-20', notes: ['More page for managers with the four documents as PDF, the Ask chat (questions and suggestions), confetti, a time-of-day greeting and a hidden word to type.'] },
   { version: '1.0', date: '2026-12-20', notes: ['First version, built live from the eight roles: log a paper, see every pre-read deadline, this week\'s to-dos, the radar and the timeline up to the Board.'] }
 ];
 </script>
@@ -499,6 +521,12 @@ var Core = (function () {
   .rd-dot { cursor: pointer; stroke: var(--surface); stroke-width: 2; }
   .due-day { font-size: 12px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: .04em; margin: 10px 0 4px; }
   .kind { font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 1px 6px; background: var(--navy-soft); color: var(--navy); }
+  .test-banner { background: #ffd84d; color: #3a2d00; text-align: center; font-size: 13px; font-weight: 600; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); }
+  .confetti { position: fixed; top: -12px; width: 9px; height: 14px; border-radius: 2px; z-index: 6000; pointer-events: none; animation: fall 1.4s ease-in forwards; }
+  @keyframes fall { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .9; } }
+  .ship { position: fixed; bottom: 22%; left: -90px; font-size: 64px; z-index: 6000; pointer-events: none; animation: sail 4.5s linear forwards; }
+  @keyframes sail { 0% { transform: translateX(0) rotate(-4deg); } 25% { transform: translateX(28vw) rotate(4deg); } 50% { transform: translateX(55vw) rotate(-4deg); } 75% { transform: translateX(80vw) rotate(4deg); } 100% { transform: translateX(calc(100vw + 120px)) rotate(0); } }
+  @media (prefers-reduced-motion: reduce) { .confetti, .ship { animation-duration: .01s; } }
   .kind.deadline { background: var(--accent-soft); color: var(--accent-ink); }
 .live{display:inline-flex;align-items:center;gap:6px;margin:-4px 0 14px;font-size:.85rem;font-weight:600;color:#1a7f4b}
 .live span{animation:livepulse 2s infinite}.live.off{color:#a15c00}.live.off span{animation:none}
@@ -528,6 +556,10 @@ var Core = (function () {
   document.documentElement.style.setProperty('--accent', C.theme.accent);
   if (!matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.style.setProperty('--navy', C.theme.navy);
   Kit.init({ name: C.app.name, icon: C.app.icon, colour: C.theme.accent });
+
+  var IS_TEST = location.pathname.indexOf('/test/') >= 0;
+  var SHOWN_VERSIONS = IS_TEST ? VERSIONS : VERSIONS.filter(function (v) { return !/-test/.test(v.version); });
+  if (IS_TEST) { var tb = document.createElement('div'); tb.className = 'test-banner'; tb.textContent = 'Test version: changes are tried here first. Not the version everyone uses.'; document.body.insertBefore(tb, document.body.firstChild); }
 
   // ---------- Data ----------
   function today() {
@@ -594,9 +626,9 @@ var Core = (function () {
     document.getElementById('side').innerHTML =
       '<div class="brand"><div class="icon">' + esc(C.app.icon) + '</div><div><b>' + esc(C.app.name) + '</b><span>' + esc(C.app.tagline) + '</span></div></div>' +
       NAV.map(function (n) { return '<button class="nav' + (view === n[0] || (view === 'edit' && n[0] === 'new') ? ' on' : '') + '" data-go="' + n[0] + '"><span>' + n[1] + '</span>' + n[2] + '</button>'; }).join('') +
-      '<button class="nav' + (view === 'about' ? ' on' : '') + '" data-go="about"><span>ℹ️</span>About</button>' +
+      '<button class="nav' + (view === 'about' ? ' on' : '') + '" data-go="about"><span>☰</span>More</button>' +
       '<div class="grow"></div><label class="who">Using the app as' + whoSelect('who') + '<span class="muted">' + esc(C.roles[me.role]) + '</span></label>' +
-      '<div class="foot">' + esc(C.app.bank) + ' · made-up data only<br>' + esc(C.app.credit) + ' · Version ' + esc(VERSIONS[0].version) + '</div>';
+      '<div class="foot">' + esc(C.app.bank) + ' · made-up data only<br>' + esc(C.app.credit) + ' · Version ' + esc(SHOWN_VERSIONS[0].version) + '</div>';
     document.getElementById('topbar').innerHTML =
       '<div class="icon">' + esc(C.app.icon) + '</div><div class="grow"><b>' + esc(C.app.name) + '</b><span>' + esc(me.name) + ' · ' + esc(me.role) + '</span></div>';
     var tabs = [['home', '✅', 'This week'], ['overview', '📡', 'Overview'], ['new', '＋', 'New'], ['more', '☰', 'More']];
@@ -612,7 +644,7 @@ var Core = (function () {
     var due = Core.dueSoon(mine, C, t);
     var attention = mine.map(function (b) { return { b: b, p: planOf(b) }; }).filter(function (r) { return r.p && r.p.status !== 'on-track'; })
       .sort(function (a, b) { return a.p.status === b.p.status ? 0 : a.p.status === 'late' ? -1 : 1; });
-    var h = '<h1 class="page-title">This week</h1><p class="lead">' + (isManager() ? 'Everything due in the department in the next ' + C.rules.dueThisWeekDays + ' days.' : 'Your pre-reads and meetings in the next ' + C.rules.dueThisWeekDays + ' days, ' + esc(me.name.split(' ')[0]) + '.') + '</p>' + liveBadge();
+    var h = '<h1 class="page-title">' + esc(greeting()) + ', ' + esc(me.name.split(' ')[0]) + '</h1><p class="lead"><b>This week.</b> ' + (isManager() ? 'Everything due in the department in the next ' + C.rules.dueThisWeekDays + ' days.' : 'Your pre-reads and meetings in the next ' + C.rules.dueThisWeekDays + ' days.') + '</p>' + liveBadge();
     h += '<div class="card"><h2>Due this week</h2>';
     if (!due.length) {
       var br = (C.breaks || []).filter(function (b) { return t >= b.from && t <= b.to; })[0];
@@ -631,6 +663,12 @@ var Core = (function () {
     h += renderBookings();
     h += '<button class="card only-phone" data-action="computer" style="width:100%;text-align:left;cursor:pointer;margin-top:14px">💻 <b>Use it on your computer too</b><br><span class="muted small">Send yourself a link and open it at home.</span></button>';
     return h;
+  }
+
+  function greeting() {
+    var h = new Date().getHours(), g = C.delight.greetings, out = g[g.length - 1].text;
+    g.forEach(function (x) { if (h >= x.from) out = x.text; });
+    return h < g[0].from ? g[g.length - 1].text : out;
   }
 
   // ---------- Overview (role 5): radar, timeline, next up ----------
@@ -829,22 +867,77 @@ var Core = (function () {
     bookings = store.items();
     var p = planOf(b);
     draft = null;
+    if (p.status === 'on-track') confetti();
     Kit.toast(p.status === 'on-track' ? C.delight.message : p.message);
     go('home');
   }
 
+  // ---------- Delight (role 8) ----------
+  function confetti() {
+    if (!C.delight.confettiOnTrack) return;
+    for (var i = 0; i < 40; i++) {
+      var el = document.createElement('div'); el.className = 'confetti';
+      el.style.left = (30 + Math.random() * 40) + 'vw';
+      el.style.background = C.delight.confettiColours[i % C.delight.confettiColours.length];
+      el.style.setProperty('--dx', (Math.random() * 40 - 20) + 'vw');
+      el.style.setProperty('--rot', (Math.random() * 900 - 450) + 'deg');
+      el.style.animationDelay = (Math.random() * .25) + 's';
+      document.body.appendChild(el);
+      setTimeout(function (x) { x.remove(); }.bind(null, el), 1900);
+    }
+  }
+  var typed = '';
+  document.addEventListener('keydown', function (e) {
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (!e.key || e.key.length !== 1) return;
+    typed = (typed + e.key.toLowerCase()).slice(-C.delight.easterEggWord.length);
+    if (typed === C.delight.easterEggWord) { typed = ''; easterEgg(); }
+  });
+  function easterEgg() {
+    var el = document.createElement('div'); el.className = 'ship'; el.textContent = '⛵';
+    document.body.appendChild(el); setTimeout(function () { el.remove(); }, 4700);
+    Kit.toast(C.delight.easterEggMessage);
+  }
+
+  // ---------- Documents (PDF) ----------
+  function docsCard() {
+    if (!isManager()) return '<div class="card"><h2>Documents</h2><p class="muted small" style="margin:0">The manual, the welcome guide and the system descriptions are for managers. Switch to a manager to see them.</p></div>';
+    return '<div class="card"><h2>Documents</h2><p class="muted small" style="margin-top:0">Written from the app itself and shown as PDF: share, download or print from the viewer.</p><div class="list">' + C.documents.map(function (d) {
+      return '<button class="item" data-doc="' + esc(d.file) + '"><div class="date" style="font-size:28px">' + esc(d.icon) + '</div><div class="what"><b>' + esc(d.title) + '</b><span class="muted small">' + esc(d.for) + '</span></div><span class="pill">PDF</span></button>';
+    }).join('') + '</div></div>';
+  }
+  function openDoc(file) {
+    var d = C.documents.filter(function (x) { return x.file === file; })[0]; if (!d) return;
+    Kit.toast('Making the PDF…');
+    KitPdf.open('docs/' + d.file, {
+      title: d.title, subtitle: C.app.name + ' · ' + C.app.bank + ' · version ' + SHOWN_VERSIONS[0].version,
+      footer: C.app.name + ' · ' + C.app.bank + ' (made up) · ' + fmt(today()), accent: C.theme.navy,
+      fileName: C.app.name + ' - ' + d.title + '.pdf'
+    }).catch(function (err) { Kit.toast(err.message); });
+  }
+
+  function selfCheckCard() {
+    var problems = [];
+    bookings.forEach(function (b) { var p = planOf(b); if (p) Core.checkPlan(p, b, C).forEach(function (x) { problems.push(b.title + ': ' + x); }); });
+    return '<div class="card"><h2>Self-check</h2>' + (problems.length
+      ? '<p style="color:var(--late);margin-top:0">⚠️ ' + problems.length + ' problem(s) found:</p><ul class="small">' + problems.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'
+      : '<p style="color:var(--ok);margin:0">✓ All ' + bookings.length + ' plans pass the output checks.</p><p class="muted small" style="margin:4px 0 0">Every deadline is the right number of days before a real meeting, the steps come in order with time to revise, and each status matches the days to spare.</p>') + '</div>';
+  }
+
   // ---------- About / More ----------
   function renderAbout() {
-    return '<h1 class="page-title">About ' + esc(C.app.name) + '</h1>' +
+    return '<h1 class="page-title">More</h1>' + docsCard() +
+      '<h2 class="page-title" style="font-size:19px;margin-top:18px">About ' + esc(C.app.name) + '</h2>' +
       '<div class="card"><p style="margin-top:0"><b>' + esc(C.app.tagline) + '</b> A new view of the committee booking log: log a paper once, and see every deadline on its way to the Executive Committee and the Board.</p>' +
       '<p class="muted small">' + esc(C.app.credit) + ' The log used to be an Excel table with a report on top: easy to log, hard to see the whole picture.</p>' +
       '<p class="muted small">' + esc(C.app.bank) + ' and everything in this app is made up. Never enter anything from work.</p></div>' +
       '<div class="card only-phone"><h2>Using the app as</h2>' + whoSelect('who2') + '<p class="muted small">' + esc(C.roles[me.role]) + (me.quirk ? '. ' + esc(me.quirk) : '') + '</p></div>' +
+      selfCheckCard() +
       '<div class="card"><h2>The team</h2><p class="muted small" style="margin-top:0">' + C.users.map(function (u) { return '<b>' + esc(u.name) + '</b>, ' + esc(u.role) + ', ' + esc(u.team) + (u.quirk ? ': ' + esc(u.quirk) : ''); }).join('<br>') + '</p></div>' +
       '<div class="card"><h2>On your devices</h2><div class="row">' +
       (Kit.isIOS() && !Kit.isStandalone() ? '<button class="btn quiet" data-action="install">📲 Add to the home screen</button>' : '') +
       '<button class="btn quiet" data-action="computer">💻 Use it on your computer</button></div></div>' +
-      '<div class="card"><h2>Versions</h2>' + VERSIONS.map(function (v) { return '<p style="margin:0 0 8px"><b>' + esc(v.version) + '</b> <span class="muted small">' + esc(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</div>' +
+      '<div class="card"><h2>Versions</h2>' + SHOWN_VERSIONS.map(function (v) { return '<p style="margin:0 0 8px"><b>' + esc(v.version) + '</b> <span class="muted small">' + esc(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</div>' +
       '<div class="card"><h2>Demo data</h2><p class="muted small" style="margin-top:0">' + esc(storeNote()) + '</p><button class="btn danger" data-action="reset">Start again with the sample bookings</button></div>';
   }
 
@@ -861,10 +954,11 @@ var Core = (function () {
 
   // ---------- Events ----------
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-go],[data-open],[data-filter],[data-action]');
+    var t = e.target.closest('[data-go],[data-open],[data-filter],[data-action],[data-doc]');
     if (!t || t.closest('.kit-sheet-back') && !t.dataset.open) return;
     if (t.dataset.go) { if (t.dataset.go === 'new') { draft = null; } go(t.dataset.go); }
     else if (t.dataset.open) openDetail(t.dataset.open);
+    else if (t.dataset.doc) openDoc(t.dataset.doc);
     else if (t.dataset.filter) { filter.status = t.dataset.filter; go('home'); var l = document.getElementById('bookingsList'); if (l) l.scrollIntoView(); }
     else if (t.dataset.action === 'computer') Kit.showComputerLink();
     else if (t.dataset.action === 'install') Kit.showInstallGuide();
@@ -886,6 +980,38 @@ var Core = (function () {
   });
   document.addEventListener('submit', function (e) { if (e.target.id === 'bookingForm') { e.preventDefault(); submitForm(); } });
   window.addEventListener('resize', (function () { var last = Kit.device(); return function () { if (Kit.device() !== last) { last = Kit.device(); render(); } }; })());
+
+  // ---------- The Ask chat: assistant and support desk ----------
+  function chatKnowledge() {
+    var R = C.rules;
+    return C.app.name + ' (' + C.app.tagline + ') is the committee booking log of the ' + C.app.department + ' in the ' + C.app.bank + ', a made-up bank. ' + C.app.credit + ' It replaces an Excel table with a report on top.\n' +
+      'Screens: This week (greeting, pre-reads and meetings due in the next ' + R.dueThisWeekDays + ' days, what needs attention, the list of bookings with search and filters); Overview (counts on track / tight / too late, a radar with rings from FDC in the middle to the Board outside where each dot is a paper at its next committee and the angle is how soon it meets, a timeline per committee, and what is next at ExCo and the Board); New booking (form with a live plan); More (documents as PDF for managers, versions, who you are, demo data).\n' +
+      'Fields: title (' + R.titleMin + '-' + R.titleMax + ' characters), owner, how far it goes (' + C.routes.map(function (r) { return r.label; }).join('; ') + '), paper ready from (at most ' + R.maxDaysInPast + ' days ago), decision needed by (after the ready date, at most about ' + Math.round(R.maxDaysAhead / 30) + ' months ahead), note (at most ' + R.noteMax + ' characters).\n' +
+      'Committees: ' + C.committees.map(function (c) { return c.name + ' (' + c.short + '), ' + (c.cadence.every === 'month' ? 'monthly on the ' + c.cadence.weekday + ' of week ' + c.cadence.week : 'every ' + c.cadence.weekday) + ', pre-read ' + c.leadDays + ' days before'; }).join('; ') + '. No meetings during ' + C.breaks.map(function (b) { return b.name + ' (' + b.from + ' to ' + b.to + ')'; }).join(' and ') + '.\n' +
+      'Rules: after a meeting the paper needs ' + R.reviseDays + ' days before the next level (7 before the Board). Too late = a step cannot be reached in time; the app says which step. Tight = fewer than ' + R.tightDays + ' days to spare at the final committee. Warnings: the summer break in the paper\'s window; Friday the 13th on its path (a joke). Errors stop saving: missing or too short title, decision before the ready date.\n' +
+      'Roles: a case handler sees their own bookings; a manager sees everything and the documents. Users: ' + C.users.map(function (u) { return u.name + ' (' + u.role + ', ' + u.team + (u.quirk ? '; ' + u.quirk : '') + ')'; }).join('; ') + '.\n' +
+      'Delight: confetti when a booking is on track, a greeting by time of day, and typing "' + C.delight.easterEggWord + '" outside a field sails a ship across the screen.';
+  }
+  function chatContext() {
+    var t = today(), list = visible().map(function (b) {
+      var p = planOf(b); if (!p) return '';
+      return '- ' + b.title + ' | owner ' + b.owner + ' | ' + Core.route(C, b.route).label + ' | ready ' + b.readyFrom + ' | needed by ' + b.neededBy + ' | ' + STATUS[p.status] + ': ' + p.message + ' | steps: ' + p.steps.map(function (s) { return s.short + ' pre-read ' + (s.deadline || '-') + ', meeting ' + (s.meeting || '-'); }).join('; ') + (b.note ? ' | note: ' + b.note : '');
+    });
+    var ctx = ['Today is ' + t + '. The user is ' + me.name + ', ' + me.role + '. They are on the "' + (view === 'about' ? 'More' : view) + '" screen.'];
+    ctx.push('\nThe bookings this user can see (' + list.length + '):\n' + (list.join('\n') || '(none)'));
+    if ((view === 'new' || view === 'edit') && draft) {
+      var v = Core.validate(draft, C, bookings, t);
+      ctx.push('\nForm messages: ' + (v.errors.concat(v.warnings).map(function (m) { return m.message; }).join(' ') || 'none') + '.');
+    }
+    return ctx.join(' ');
+  }
+  KitChat.mount({
+    appName: C.app.name,
+    knowledge: chatKnowledge(),
+    context: chatContext,
+    user: function () { return me.name; },
+    suggestions: ['What is due this week?', 'Which papers are too late, and at which step?', 'What does the radar show?', 'I have an idea for the app']
+  });
 
   render();
 })();

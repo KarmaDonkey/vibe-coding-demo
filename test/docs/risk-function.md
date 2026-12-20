@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | App | Committee Radar: Every paper on its way to the Board, at a glance. No VLOOKUP required. |
-| Version | 1.1 (test), 20 December 2026 |
+| Version | 1.1, 20 December 2026 |
 | Built by | The team, live, from eight roles' input |
 | Screens | This week, Overview, New booking, More |
 | Overview | A radar (rings from the department committee in the middle out to the Board), a timeline per committee coloured by status, and what is due this week |
