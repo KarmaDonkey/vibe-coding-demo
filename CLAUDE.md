@@ -178,7 +178,14 @@ The presenter types these few words instead of pasting long prompts. Each means 
   publish it, and end with the address, the "Next, if you like:" list, and one line per choice
   made where the input was thin or contradictory.
 - **"Build 2"**: create a test version and build version 2 there; **do not release it**. Version
-  2 adds a **More** page with the four documents as PDFs, **open to every user and role** (no
+  2 adds a **Report** page (📊, in the sidebar and on the More page): the committee calendar in the
+  layout of the old Excel report, so users see the view they know. One row per paper (title, owner),
+  one column per committee (FDC, GFC, ExCo, Board) with the meeting date in each cell, a
+  "Submission deadlines" box (each committee's `leadDays`), and the old legend: **red text** = not
+  yet booked with that committee (no document linked for it), **blue background** = tentative
+  (the paper is still a draft). Upcoming papers only, "Show finished papers too" on request. Copy
+  it from `oven/step-4-chat/test/index.html` (`renderReport`). Version
+  2 also adds a **More** page with the four documents as PDFs, **open to every user and role** (no
   role filter) (from `drafts/docs/`, see
   "Documents"), the **Ask** chat (the AI assistant and support desk, see "The chat"), and role 8's
   delight from the "Next, if you like" list. End with the test address.

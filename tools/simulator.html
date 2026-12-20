@@ -128,11 +128,11 @@
     build2: { label: 'Building version 2 in the test version', publish: true, lines: [
       [0.03, 'Created test/index.html'], [0.08, 'cp drafts/docs/*.md test/docs/'], [0.14, 'Filled in the user manual'],
       [0.22, 'Filled in the internal audit description'], [0.3, 'Filled in the risk description'], [0.36, 'Filled in the welcome guide'],
-      [0.44, 'Added the More page with the four documents (open to every role)'], [0.54, 'Added the Ask chat and the support desk'],
+      [0.4, 'Added the Report page: the committee calendar in the old report\'s layout'], [0.46, 'Added the More page with the four documents (open to every role)'], [0.54, 'Added the Ask chat and the support desk'],
       [0.62, 'Added role 8\'s delight'], [0.7, 'Wrote the tests'], [0.76, 'npm test: <b>32 pass</b>'],
       [0.82, 'git commit -m "1.1-test.1: documents, Ask, delight"'], [0.86, 'git push'], [0.88, 'Waiting for the site to publish']],
       done: function () { phase = 'test'; return '<p>Version 2 is ready in the test version, not released: ' + link(ADDR.test) + '</p>' +
-        '<ul><li>More page with the four documents as PDFs, for everyone</li><li>The 💬 Ask chat, also the support desk (💡)</li><li>Role 8\'s delight</li></ul>' +
+        '<ul><li>📊 Report: the committee calendar in the layout of the old report</li><li>More page with the four documents as PDFs, for everyone</li><li>The 💬 Ask chat, also the support desk (💡)</li><li>Role 8\'s delight</li></ul>' +
         '<p>The main version is unchanged until someone has reviewed it.</p>' +
         '<p class="tool">(Simulator: in the app, 🧪 Test version at the top right opens it, on phones above the tab bar. ↩ Live version goes back.)</p>'; } },
     release: { label: 'Releasing', publish: true, lines: [
