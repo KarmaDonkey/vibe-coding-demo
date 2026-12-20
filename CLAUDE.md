@@ -148,6 +148,10 @@ The audience writes one slide per role and the text is pasted in. Map it like th
   like `oven/step-1-base`. Everything else that was asked for (more screens, role 8's delight,
   extra themes) is **not built yet**: end the reply with a short list "Next, if you like:" with
   one ready-to-paste line per item. Each is then built as its own quick step.
+- **Default look and overview** (when roles 2 and 5 give no other design): copy them from
+  `oven/step-1-base`: the calm theme, **dark by default** (`CONFIG.theme.mode`), and the overview
+  with a timeline per committee (named bars from deadline to meeting), a committee radar and a
+  days-to-spare chart. Change only what the roles asked for.
 - Include **every role's personal touch** so each person can spot theirs in the app: in the first
   build as text, a colour or a setting (a name, a greeting, a rule); role 8's delight comes as
   the first quick step afterwards.

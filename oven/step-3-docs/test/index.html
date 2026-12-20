@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Committee Radar</title>
 <meta name="description" content="Committee bookings in the Bank of Utopia: what is on its way to the Executive Committee and the Board. Made-up data only.">
-<meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#12151c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0f141c">
 <script src="../kit/core.js"></script>
 <script src="../kit/store.js"></script>
 <script src="../kit/pdf.js"></script>
@@ -18,7 +17,7 @@
     2 Look & feel      -> CONFIG.theme (and the CSS variables below)
     3 Core function    -> CONFIG.rules.reviseDays, CONFIG.routes, Core.plan()
     4 Input            -> CONFIG.rules (limits), CONFIG.sampleBookings
-    5 Output & charts  -> renderRadar() / renderTimeline()
+    5 Output & charts  -> renderRadar(): timeline per committee, committee radar, days to spare
     6 Rules & checks   -> CONFIG.rules, Core.validate(), Core.checkPlan()
     7 Users & roles    -> CONFIG.users
     8 Delight          -> CONFIG.delight, celebrate()
@@ -36,8 +35,10 @@ var CONFIG = {
   },
 
   theme: {
-    accent: '#2f6df6',
-    mood: 'Calm and clear'
+    accent: '#2357d9',      // accent in light mode
+    accentDark: '#7aa2ff',  // accent in dark mode
+    mode: 'dark',           // 'dark' (default), 'light', or 'auto' (follow the device)
+    mood: 'Calm: blue, white and grey, airy and minimal'
   },
 
   rules: {
@@ -346,31 +347,35 @@ var Core = (function () {
 </script>
 
 <style>
+  /* Calm theme: dark by default (CONFIG.theme.mode), light on request */
   :root {
-    --accent: #2f6df6;
-    --accent-soft: rgba(47, 109, 246, .12);
-    --bg: #f5f7fb;
-    --surface: #ffffff;
-    --ink: #1b1f27;
-    --muted: #5d6573;
-    --line: #e3e7ef;
-    --ok: #1f9d55;
-    --tight: #c98200;
-    --late: #d93b3b;
+    --accent: #7aa2ff;
+    --accent-soft: #1c2740;
+    --on-accent: #0f141c;
+    --bg: #0f141c;
+    --surface: #151b25;
+    --soft: #1b2330;
+    --ink: #e6eaf1;
+    --muted: #8a94a6;
+    --line: #262f3d;
+    --ok: #5cc59a;
+    --tight: #e0b24f;
+    --late: #f07a6f;
     --radius: 14px;
     --kit-accent: var(--accent);
     --kit-surface: var(--surface);
     --kit-ink: var(--ink);
-    color-scheme: light dark;
+    color-scheme: dark;
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #12151c; --surface: #1b2029; --ink: #eef1f6; --muted: #a2aab8; --line: #2b3240; --accent-soft: rgba(47, 109, 246, .22); }
+  :root[data-mode=light] {
+    --accent: #2357d9; --accent-soft: #ecf1fd; --on-accent: #fff; --bg: #ffffff; --surface: #ffffff; --soft: #f4f6f9;
+    --ink: #1d2533; --muted: #6b7484; --line: #e6e8ec; --ok: #2f8f6b; --tight: #b7860f; --late: #c7473d; color-scheme: light;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
-  body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  body { font: 15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
   button, input, select, textarea { font: inherit; color: inherit; }
-  h1, h2, h3 { line-height: 1.2; }
+  h1, h2, h3 { line-height: 1.2; font-weight: 600; }
   .muted { color: var(--muted); }
   .small { font-size: 13px; }
 
@@ -388,8 +393,8 @@ var Core = (function () {
   .brand b { display: block; font-size: 16px; }
   .brand span { font-size: 12.5px; color: var(--muted); }
   .side button.nav { display: flex; gap: 10px; align-items: center; text-align: left; border: 0; background: transparent; padding: 10px 12px; border-radius: 10px; cursor: pointer; }
-  .side button.nav:hover { background: var(--accent-soft); }
-  .side button.nav.on { background: var(--accent); color: #fff; }
+  .side button.nav:hover { background: var(--soft); }
+  .side button.nav.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .side .grow { flex: 1; }
   .side .foot { font-size: 12px; color: var(--muted); padding: 8px; }
 
@@ -404,7 +409,7 @@ var Core = (function () {
   .tabs button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); padding: 4px 0; cursor: pointer; }
   .tabs button .ti { font-size: 21px; line-height: 1; }
   .tabs button.on { color: var(--accent); font-weight: 600; }
-  .tabs button.add .ti { background: var(--accent); color: #fff; width: 40px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; }
+  .tabs button.add .ti { background: var(--accent); color: var(--on-accent); width: 40px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; }
 
   /* ---------- Pieces ---------- */
   .page-title { margin: 0 0 4px; font-size: 24px; }
@@ -418,10 +423,10 @@ var Core = (function () {
   .kpi.ok b { color: var(--ok); } .kpi.tight b { color: var(--tight); } .kpi.late b { color: var(--late); }
   .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
   .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  .chip.on-track { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, transparent); }
-  .chip.tight { color: var(--tight); background: color-mix(in srgb, var(--tight) 14%, transparent); }
-  .chip.late { color: var(--late); background: color-mix(in srgb, var(--late) 13%, transparent); }
-  .btn { border: 0; border-radius: 999px; padding: 9px 16px; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
+  .chip.on-track { color: var(--ok); border: 1px solid currentColor; }
+  .chip.tight { color: var(--tight); border: 1px solid currentColor; }
+  .chip.late { color: var(--late); border: 1px solid currentColor; }
+  .btn { border: 0; border-radius: 999px; padding: 9px 16px; background: var(--accent); color: var(--on-accent); cursor: pointer; font-weight: 600; }
   .btn.quiet { background: var(--accent-soft); color: var(--accent); }
   .btn.danger { background: color-mix(in srgb, var(--late) 14%, transparent); color: var(--late); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -429,16 +434,41 @@ var Core = (function () {
 
   /* Timeline */
   .tl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .tl-wrap svg { display: block; }
-  .tl-row-label { font-size: 12px; font-weight: 600; fill: var(--ink); }
-  .tl-month { font-size: 11px; fill: var(--muted); }
-  .tl-grid { stroke: var(--line); }
-  .tl-meet { stroke: var(--muted); stroke-width: 1; opacity: .45; }
-  .tl-today { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
-  .tl-path { fill: none; stroke-width: 2; opacity: .55; }
-  .tl-dot { cursor: pointer; stroke: var(--surface); stroke-width: 2; }
-  .tl-dot:hover { r: 8; }
   .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  /* Timeline per committee: a bar from the pre-read deadline to the meeting, the title beside it */
+  .card > p.intro { font-size: 13px; color: var(--muted); margin: -4px 0 10px; }
+  .tlc { min-width: 680px; }
+  .tlc-axis { position: relative; height: 22px; margin-left: 64px; font-size: 12px; color: var(--muted); }
+  .tlc-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .tlc-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); border-top: 1px solid var(--line); }
+  .tlc-row > b { font-size: 13px; padding: 10px 8px 0 0; }
+  .tlc-track { position: relative; overflow: hidden; min-height: 44px; }
+  .tlc-today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); z-index: 1; }
+  .tlc-wk { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+  .tlc-brk { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, transparent 0 6px, color-mix(in srgb, var(--muted) 16%, transparent) 6px 12px); }
+  .tlc-i { position: absolute; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--ok) 35%, transparent); cursor: pointer; }
+  .tlc-i::after { content: ""; position: absolute; right: -7px; top: -3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ok); border: 2px solid var(--surface); }
+  .tlc-i span { position: absolute; left: calc(100% + 14px); top: -4px; font-size: 12.5px; white-space: nowrap; color: var(--ink); }
+  .tlc-i.tight { background: color-mix(in srgb, var(--tight) 35%, transparent); } .tlc-i.tight::after { background: var(--tight); }
+  .tlc-i.late { background: color-mix(in srgb, var(--late) 35%, transparent); } .tlc-i.late::after { background: var(--late); }
+  .key { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  .key i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .cgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  [data-device=phone] .cgrid { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 900px) { .cgrid { grid-template-columns: minmax(0, 1fr); } }
+  #radarSvg { width: 100%; display: block; }
+  #radarSvg text { font-family: inherit; }
+  #radarSvg g { cursor: pointer; }
+  /* Days to spare: a lollipop per booking */
+  .lolli { display: grid; gap: 6px; }
+  .lr { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 52px; gap: 10px; align-items: center; font-size: 13px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; width: 100%; }
+  .lr > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lr > b { text-align: right; }
+  .lt { position: relative; height: 22px; }
+  .lt .z { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--line); }
+  .lt .st { position: absolute; top: 10px; height: 2px; background: var(--muted); opacity: .5; }
+  .lt .dt { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ok); }
+  .lt .dt.tight { background: var(--tight); } .lt .dt.late { background: var(--late); }
 
   /* Lists and tables */
   .list { display: flex; flex-direction: column; gap: 8px; }
@@ -492,7 +522,7 @@ var Core = (function () {
   .test-banner { background: #ffd84d; color: #3a2d00; text-align: center; font-size: 13px; font-weight: 600; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); }
   [data-device=phone] .test-banner + .app .topbar { padding-top: 10px; }
   .who { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 10px 4px 4px; cursor: pointer; font-size: 13px; text-align: left; }
-  .who .av { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
+  .who .av { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none; }
   .who small { display: block; color: var(--muted); font-size: 11px; }
   .topbar .who { margin-left: auto; }
   .side .who { margin: 0 4px 10px; }
@@ -503,10 +533,9 @@ var Core = (function () {
   .sandbox-note { font-size: 12.5px; color: var(--muted); margin-top: 24px; }
   @keyframes pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
   .celebrate { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 64px; z-index: 6000; pointer-events: none; animation: pop .5s ease-out; }
-.live{display:inline-flex;align-items:center;gap:6px;margin:-4px 0 14px;font-size:.85rem;font-weight:600;color:#1a7f4b}
-.live span{animation:livepulse 2s infinite}.live.off{color:#a15c00}.live.off span{animation:none}
+.live{display:inline-flex;align-items:center;gap:6px;margin:-4px 0 14px;font-size:.85rem;font-weight:600;color:var(--ok)}
+.live span{animation:livepulse 2s infinite}.live.off{color:var(--tight)}.live.off span{animation:none}
 @keyframes livepulse{50%{opacity:.3}}
-@media (prefers-color-scheme:dark){.live{color:#5fd49a}.live.off{color:#f0b35a}}
 @media (prefers-reduced-motion:reduce){.live span{animation:none}}
 </style>
 </head>
@@ -532,7 +561,12 @@ var Core = (function () {
   if (IS_TEST) { var tb = document.createElement('div'); tb.className = 'test-banner'; tb.textContent = 'Test version: changes are tried here first. Not the version everyone uses.'; document.body.insertBefore(tb, document.body.firstChild); }
 
   document.title = C.app.name;
-  document.documentElement.style.setProperty('--accent', C.theme.accent);
+  (function () {
+    var mode = C.theme.mode || 'dark', root = document.documentElement;
+    if (mode === 'auto') mode = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    root.setAttribute('data-mode', mode);
+    root.style.setProperty('--accent', mode === 'light' ? C.theme.accent : (C.theme.accentDark || C.theme.accent));
+  })();
   Kit.init({ name: C.app.name, icon: C.app.icon, colour: C.theme.accent });
 
   // ---------- Data ----------
@@ -636,8 +670,11 @@ var Core = (function () {
       '<button class="kpi tight" data-filter="tight"><b>' + s.counts.tight + '</b>Tight</button>' +
       '<button class="kpi late" data-filter="late"><b>' + s.counts.late + '</b>Too late</button></div>' +
       roleCard() +
-      '<div class="card"><h2>Timeline</h2>' + renderTimeline() +
-      '<div class="legend small">' + chip('on-track') + chip('tight') + chip('late') + '<span class="muted">Tap a dot to see the booking. Grey ticks are meetings.</span></div></div>' +
+      '<div class="card"><h2>Timeline per committee</h2><p class="intro">Each bar runs from the pre-read deadline to the meeting. The blue line is today; striped areas are breaks. Tap a bar to open the booking.</p>' +
+      '<div class="tl-wrap"><div class="tlc">' + renderTimeline() + '</div></div>' +
+      '<div class="key"><span><i style="background:var(--ok)"></i>On track</span><span><i style="background:var(--tight)"></i>Tight</span><span><i style="background:var(--late)"></i>Too late</span></div></div>' +
+      '<div class="cgrid"><div class="card"><h2>Committee radar</h2><p class="intro">From the department committee in the middle out to the Board. Each dot sits at its next step.</p><svg id="radarSvg" role="img" aria-label="Radar of bookings by committee"></svg></div>' +
+      '<div class="card"><h2>Days to spare</h2><p class="intro">Days between the last meeting and the date the decision is needed. Below zero is too late.</p>' + renderLollipop() + '</div></div>' +
       '<div class="card"><h2>Next up at the Executive Committee and the Board</h2>' +
       (top.length ? '<div class="list">' + top.map(upcomingItem).join('') + '</div>' : '<p class="muted">Nothing booked yet.</p>') + '</div>' +
       '<button class="card only-phone" data-action="computer" style="width:100%;text-align:left;cursor:pointer">💻 <b>Use it on your computer too</b><br><span class="muted small">Send yourself a link and open it at home.</span></button>' +
@@ -666,34 +703,84 @@ var Core = (function () {
   }
 
   function renderTimeline() {
-    var rows = C.committees.slice().reverse();
-    var t0 = Core.addDays(today(), -7), days = 190;
-    var phone = Kit.device() === 'phone';
-    var W = phone ? 820 : 900, L = 64, R = 12, T = 24, RH = 42, H = T + rows.length * RH + 6;
-    function x(d) { return L + (Core.daysBetween(t0, d) / days) * (W - L - R); }
-    function y(id) { var i = rows.findIndex(function (c) { return c.id === id; }); return T + i * RH + RH / 2; }
-    var end = Core.addDays(t0, days), svg = '';
-    // Months
-    var d = t0.slice(0, 8) + '01';
-    while (d <= end) { if (d >= t0) { svg += '<line class="tl-grid" x1="' + x(d) + '" x2="' + x(d) + '" y1="' + (T - 6) + '" y2="' + (H - 4) + '"/><text class="tl-month" x="' + (x(d) + 4) + '" y="14">' + MONTHS[Number(d.slice(5, 7)) - 1] + ' ' + d.slice(2, 4) + '</text>'; } var m = Number(d.slice(5, 7)), yy = Number(d.slice(0, 4)); m++; if (m > 12) { m = 1; yy++; } d = yy + '-' + String(m).padStart(2, '0') + '-01'; }
-    rows.forEach(function (c, i) {
-      var yc = T + i * RH + RH / 2;
-      svg += '<line class="tl-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + yc + '" y2="' + yc + '" opacity=".6"/>';
-      svg += '<text class="tl-row-label" x="6" y="' + (yc + 4) + '">' + esc(c.short) + '</text>';
-      Core.meetingsBetween(c, t0, end, C).forEach(function (m) { if (true) svg += '<line class="tl-meet" x1="' + x(m) + '" x2="' + x(m) + '" y1="' + (yc - 9) + '" y2="' + (yc + 9) + '"/>'; });
+    var t = today(), start = Core.addDays(t, -7), end = Core.addDays(t, 84), span = Core.daysBetween(start, end);
+    function pos(d) { return Math.max(0, Math.min(100, Core.daysBetween(start, d) / span * 100)); }
+    var ax = ''; for (var i = 0; i <= span; i += 14) ax += '<span style="left:' + pos(Core.addDays(start, i)) + '%">' + fmtShort(Core.addDays(start, i)) + '</span>';
+    var brk = (C.breaks || []).filter(function (k) { return k.to >= start && k.from <= end; }).map(function (k) {
+      var a = pos(k.from > start ? k.from : start), z = pos(k.to < end ? k.to : end);
+      return '<i class="tlc-brk" style="left:' + a + '%;width:' + (z - a) + '%" title="' + esc(k.name) + '"></i>';
+    }).join('');
+    var wk = ''; for (var j = 7; j < span; j += 7) wk += '<i class="tlc-wk" style="left:' + pos(Core.addDays(start, j)) + '%"></i>';
+    var rows = C.committees.map(function (c) {
+      var it = [];
+      bookings.forEach(function (b) { var p = planOf(b); if (!p) return; p.steps.forEach(function (st) { if (st.committee === c.id && st.meeting && st.meeting >= start && st.deadline <= end) it.push({ b: b, s: st, st: p.status }); }); });
+      it.sort(function (x, y) { return x.s.deadline < y.s.deadline ? -1 : 1; });
+      var lanes = [];   // stack the bars so the titles do not overlap
+      it.forEach(function (x) {
+        var a = Core.daysBetween(start, x.s.deadline), z = Core.daysBetween(start, x.s.meeting) + Math.ceil(x.b.title.length * .6) + 5, l = -1;
+        for (var k = 0; k < lanes.length; k++) if (lanes[k] < a) { l = k; break; }
+        if (l < 0) { l = lanes.length; lanes.push(0); }
+        lanes[l] = z; x.l = l;
+      });
+      return '<div class="tlc-row"><b>' + esc(c.short) + '</b><div class="tlc-track" style="height:' + (Math.max(1, lanes.length) * 30 + 14) + 'px">' + wk + brk + '<i class="tlc-today" style="left:' + pos(t) + '%"></i>' +
+        it.map(function (x) {
+          return '<div class="tlc-i ' + x.st + '" data-open="' + esc(x.b.id) + '" style="left:' + pos(x.s.deadline) + '%;width:' + Math.max(.6, pos(x.s.meeting) - pos(x.s.deadline)) + '%;top:' + (x.l * 30 + 16) + 'px" title="' + esc(x.b.title) + ': pre-read ' + fmt(x.s.deadline) + ', meets ' + fmt(x.s.meeting) + '"><span>' + esc(x.b.title) + '</span></div>';
+        }).join('') + '</div></div>';
+    }).join('');
+    return '<div class="tlc-axis">' + ax + '</div>' + rows;
+  }
+
+  function renderLollipop() {
+    var lo = -21, hi = 42, X = function (v) { return (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100; }, z = X(0);
+    var list = visible().map(function (b) { return { b: b, p: planOf(b) }; }).filter(function (r) { return r.p; })
+      .sort(function (a, c) { return (a.p.slackDays == null ? -99 : a.p.slackDays) - (c.p.slackDays == null ? -99 : c.p.slackDays); });
+    if (!list.length) return '<p class="muted">Nothing booked yet.</p>';
+    return '<div class="lolli">' + list.map(function (r) {
+      var v = r.p.slackDays, x = X(v == null ? lo : v);
+      return '<button class="lr" data-open="' + esc(r.b.id) + '"><span title="' + esc(r.b.title) + '">' + esc(r.b.title) + '</span><div class="lt"><i class="z" style="left:' + z + '%"></i><i class="st" style="left:' + Math.min(z, x) + '%;width:' + Math.abs(x - z) + '%"></i><i class="dt ' + r.p.status + '" style="left:' + x + '%"></i></div><b>' + (v == null ? 'none' : (v > 0 ? '+' : '') + v + ' d') + '</b></button>';
+    }).join('') +
+      '<div class="lr muted small" style="cursor:default"><span></span><div class="lt" style="height:18px"><span style="position:absolute;left:0">' + lo + ' d</span><span style="position:absolute;left:' + z + '%;transform:translateX(-50%)">0</span><span style="position:absolute;right:0">+' + hi + ' d</span></div><span></span></div></div>';
+  }
+
+  function drawRadar() {
+    var svg = document.getElementById('radarSvg'); if (!svg) return;
+    var w = svg.clientWidth || 320, h = Math.min(w, 420); svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.style.height = h + 'px';
+    var cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 12, rr = [.4, .6, .8, 1].map(function (f) { return f * R; }), t = today();
+    var list = visible().map(function (b) { return { b: b, p: planOf(b) }; }).filter(function (r) { return r.p; });
+    var o = rr.slice().reverse().map(function (r, i) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + (i % 2 ? 'var(--surface)' : 'var(--bg)') + '" stroke="var(--line)"/>'; }).join('');
+    o += C.committees.map(function (c, i) { return '<text x="' + cx + '" y="' + (cy - (i ? (rr[i - 1] + rr[i]) / 2 : 0) + 5) + '" text-anchor="middle" font-size="13" fill="var(--muted)">' + esc(c.short) + '</text>'; }).join('');
+    var ring = {}; C.committees.forEach(function (c, i) { ring[c.id] = i; });
+    var groups = {};
+    list.forEach(function (r) {
+      r.next = r.p.steps.filter(function (s) { return s.meeting && s.meeting >= t; })[0];
+      r.ri = r.next ? ring[r.next.committee] : C.committees.length - 1;
+      (groups[r.ri] = groups[r.ri] || []).push(r);
     });
-    svg += '<line class="tl-today" x1="' + x(today()) + '" x2="' + x(today()) + '" y1="' + (T - 6) + '" y2="' + (H - 4) + '"/>';
-    var colour = { 'on-track': 'var(--ok)', tight: 'var(--tight)', late: 'var(--late)' };
-    visible().forEach(function (b) {
-      var p = planOf(b); if (!p) return;
-      var pts = p.steps.filter(function (s) { return s.meeting && s.meeting <= end; });
-      if (pts.length > 1) svg += '<polyline class="tl-path" stroke="' + colour[p.status] + '" points="' + pts.map(function (s) { return x(s.meeting) + ',' + y(s.committee); }).join(' ') + '"/>';
-      pts.forEach(function (s) {
-        svg += '<circle class="tl-dot" data-open="' + esc(b.id) + '" cx="' + x(s.meeting) + '" cy="' + y(s.committee) + '" r="6" fill="' + colour[p.status] + '"><title>' + esc(b.title + ' · ' + s.short + ' ' + fmt(s.meeting) + ' · ' + STATUS[p.status]) + '</title></circle>';
+    var labels = { L: [], R: [] }, dots = '';
+    Object.keys(groups).forEach(function (ri) {
+      var g = groups[ri], rad = +ri ? (rr[ri - 1] + rr[ri]) / 2 : rr[0] * .62;
+      g.forEach(function (r, k) {
+        var a = (-90 + 360 * (k + .5) / g.length + (+ri) * 17) * Math.PI / 180;
+        r.x = cx + rad * Math.cos(a); r.y = cy + rad * Math.sin(a);
+        labels[Math.cos(a) >= 0 ? 'R' : 'L'].push(r);
       });
     });
-    return '<div class="tl-wrap"><svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Timeline of committee bookings">' + svg + '</svg></div>';
+    ['L', 'R'].forEach(function (side) {
+      var arr = labels[side].sort(function (a, b) { return a.y - b.y; }), gap = 17, prev = -1e9;
+      arr.forEach(function (r) { r.ly = Math.max(r.y, prev + gap); prev = r.ly; });
+      var over = arr.length ? arr[arr.length - 1].ly - (h - 8) : 0;
+      if (over > 0) { prev = 1e9; for (var i = arr.length - 1; i >= 0; i--) { arr[i].ly = Math.min(arr[i].ly - over, prev - gap); prev = arr[i].ly; } }
+    });
+    list.forEach(function (r) {
+      var right = r.x >= cx, title = r.b.title.length > 18 ? r.b.title.slice(0, 17) + '…' : r.b.title;
+      var col = r.p.status === 'on-track' ? 'ok' : r.p.status, lx = r.x + (right ? 14 : -14);
+      var lbl = w > 380 ? (Math.abs(r.ly - r.y) > 3 ? '<line x1="' + r.x + '" y1="' + r.y + '" x2="' + (lx + (right ? -3 : 3)) + '" y2="' + r.ly + '" stroke="var(--muted)" stroke-width="1"/>' : '') +
+        '<text x="' + lx + '" y="' + (r.ly + 4) + '" font-size="12.5" text-anchor="' + (right ? 'start' : 'end') + '" fill="var(--ink)" paint-order="stroke" stroke="var(--surface)" stroke-width="3">' + esc(title) + '</text>' : '';
+      o += '<g data-open="' + esc(r.b.id) + '" style="cursor:pointer"><title>' + esc(r.b.title) + ': ' + STATUS[r.p.status] + (r.next ? ', next: ' + esc(r.next.short) + ' ' + fmt(r.next.meeting) : '') + '</title>' + lbl + '<circle cx="' + r.x + '" cy="' + r.y + '" r="7" fill="var(--' + col + ')" stroke="var(--surface)" stroke-width="2"/></g>';
+    });
+    svg.innerHTML = o;
   }
+  var radarSize = window.ResizeObserver ? new ResizeObserver(function () { drawRadar(); }) : null;
 
   // ---------- Bookings ----------
   function renderBookings() {
@@ -890,6 +977,9 @@ var Core = (function () {
       : view === 'docs' ? renderDocs()
       : view === 'about' ? renderAbout()
       : renderRadar();
+    if (radarSize) radarSize.disconnect();
+    var rs = document.getElementById('radarSvg');
+    if (rs) { drawRadar(); if (radarSize) radarSize.observe(rs); }
   }
 
   // ---------- Events ----------
