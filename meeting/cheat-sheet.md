@@ -11,6 +11,9 @@ minute after each push.
 - Prepared steps: `https://karmadonkey.github.io/vibe-coding-demo/oven/step-1-base/` (and the
   other steps)
 
+**Presenter console:** `https://karmadonkey.github.io/vibe-coding-demo/tools/presenter.html` has
+this plan as buttons: each prompt one click away, the speaking notes, a timer and the QR code.
+
 **The plan: two builds, and the waiting is hidden**
 
 1. **Build 1** (fast mode on): the roles' input becomes version 1. Three screens, small, quick.
