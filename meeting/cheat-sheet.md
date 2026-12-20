@@ -11,6 +11,15 @@ minute after each push.
 - Prepared steps: `https://karmadonkey.github.io/vibe-coding-demo/oven/step-1-base/` (and the
   other steps)
 
+**The plan: two builds, and the waiting is hidden**
+
+1. **Build 1** (fast mode on): the roles' input becomes version 1. Three screens, small, quick.
+2. **QR code:** everyone tries version 1 on their phone.
+3. **Build 2**, started right after the QR code: the managers' version (More page, documents,
+   the AI assistant, role 8's delight) is built **in the test version** while they explore.
+   The main address does not change, so nothing is overwritten while they look at it.
+4. **Review and release:** show the test version, then "Release it". Everyone reloads.
+
 **The golden rule:** if something has been stuck for more than 60 seconds, restore the prepared
 step (bottom of this page) and say: *"Just like on a cooking show, I have one ready in the oven."*
 
@@ -48,7 +57,7 @@ attach it and add:
 
 > Use this picture as a guide for how the overview should look. Use only the Utopia data.
 
-**Role 8's moment:** copy the delight line from "Next, if you like:" and let role 8 press Enter.
+**Role 8's moment:** the delight comes in build 2. In the reveal, let role 8 find theirs first.
 
 **Let someone from the team type the next one themselves.** Suggestions:
 
@@ -79,7 +88,53 @@ list shows a yellow "Only on this phone" bar: tap **Connect** and follow the thr
 
 ---
 
+## Build 2: the managers' version, built while they explore
+
+**Right after the QR code, paste:**
+
+> Create a test version and build version 2 there. Do not release it until I say so.
+> - Add a **More** page for managers, with the documents as PDFs: a user manual, a system
+>   description for internal audit, one for the risk function, and a welcome guide.
+> - Add the **Ask** chat, the AI assistant: it answers questions about the app and its bookings,
+>   reads screenshots, and works as the support desk that collects suggested improvements.
+> - Also build role 8's delight from the "Next, if you like" list.
+>
+> Tell me when the test version is ready.
+
+*While it builds, the room explores version 1. Say: "While you try it, I have asked for version 2.
+It is built on the side, in a test version. What you are using now does not change."*
+
+*The documents start from prepared drafts and are filled in from this build: the "About this
+build" table at the top of each one shows the team's name, screens, rules and touches. If the
+build differs a lot, a section ends with "To be complemented". If asked: "Just like at work, a
+documentation template, filled in from the app itself."*
+
+**Short on time?** Leave out the delight line, or ask for only the manual and the internal audit
+description.
+
+**The reveal (test version, yellow banner):**
+
+- Open `…/vibe-coding-demo/test/` on the big screen. *"Same app, version 2, not live yet."*
+- **More → Documents:** open the internal audit description. Scroll slowly. Point at "About this
+  build": *"This is about what you built twenty minutes ago."*
+- **💬 Ask:** "What does 'tight' mean?", then a screenshot: "Why is this booking red?"
+- **The support desk:** "It would be nice to see the Board date on each card." Then **💡**.
+- Role 8 finds their delight.
+
+**Release (the four-eyes moment):**
+
+> [Name] has reviewed the test version. Release it.
+
+*"Reload your phones." Everyone has version 2. Say: "Nothing went live until someone had looked
+at it. That is a control."*
+
+---
+
 ## Step 2: Now we do it for real (20–30 min)
+
+*With the two-build plan, the test version, documents and chat already came in build 2. Use the
+steps below for what is left (roles, tests, the alarm test, version history), or as the step-by-step
+route if build 2 is not used.*
 
 *"That was fun. But you are managers, and you are thinking: can anyone change it? What happens
 if something goes wrong?"*
