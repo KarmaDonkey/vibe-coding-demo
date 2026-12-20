@@ -44,7 +44,8 @@
 
   <section class="card" aria-labelledby="cTitle">
     <h2 id="cTitle">This device</h2>
-    <div class="row"><span>Shared booking list</span><span id="sDb"></span></div>
+    <div class="row"><span>Main version: shared booking list</span><span id="sDb"></span></div>
+    <div class="row"><span>Test version: shared booking list</span><span id="sDbT"></span></div>
     <div class="row"><span>Key for the Ask chat</span><span id="sKey"></span></div>
     <button id="connect" type="button">🔳 Connect with the QR code</button>
     <p class="note" id="cNote"></p>
@@ -69,13 +70,14 @@ Kit.init({ name: 'Utopia app', icon: '🏗️', colour: '#2f6df6', connectBar: f
   function status() {
     var db = !!Kit.getSetting('db'), key = !!Kit.getKey();
     $('#sDb').innerHTML = db ? '<span class="yes">✅ Connected</span>' : '<span class="no">Not yet</span>';
+    $('#sDbT').innerHTML = $('#sDb').innerHTML;
     $('#sKey').innerHTML = key ? '<span class="yes">✅ Ready</span>' : '<span class="no">Not yet</span>';
     $('#connect').textContent = db ? '🔳 Connect again' : '🔳 Connect with the QR code';
     $('#connect').className = db ? 'quiet' : '';
     $('#cNote').textContent = db
       ? 'Done. The app and its test version will open connected on this ' + (phone ? 'phone' : 'computer') + ': nothing more to do.'
       : phone ? 'Scan the QR code from the meeting with the camera to connect this phone.'
-              : 'Take a screenshot of the QR code and paste it. Once connected, the app opens connected here as soon as it is built.';
+              : 'Paste a screenshot of either QR code, for the main version or the test version: both carry the same list and key, so one connects both.';
   }
   $('#connect').addEventListener('click', Kit.showConnect);
   status();
