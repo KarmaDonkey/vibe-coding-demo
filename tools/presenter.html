@@ -101,7 +101,7 @@
     // Short commands: the build session knows what each one means from CLAUDE.md ("The live demo").
     start: 'Start the demo',
     build2: 'Build 2',
-    release: function () { return (name() || 'A colleague') + ' has reviewed it. Release it.'; },
+    release: 'A colleague has reviewed it. Release it.',
     address: 'Give me the address to open.',
     restore1: 'Restore the prepared step step-1-base, then put back our app\'s name, colours and personal touches from this conversation in one change, and publish.',
     restore4: 'Restore the prepared step step-4-chat and release it, then put back our app\'s name, colours and personal touches from this conversation in one change, and publish.',
@@ -191,10 +191,9 @@
             '<p>"Ideas go to the assistant. It logs them for the team. That is our support desk."</p>'] },
 
     { title: 'Release', kicker: 'Step 8 · the four-eyes moment', min: 2,
-      do: ['In the Claude chat, type <b class="cmd">Ada has reviewed it. Release it.</b> (with the name of the person from the room) and press <b>Enter</b>.',
-           'Or type the name below and use the button.',
+      do: ['Copy the release message below, paste it in the Claude chat and press <b>Enter</b>.',
            'When it has published: "Reload your phones."'],
-      actions: [['name'], ['copy', '📋 Copy the release message', 'release']],
+      actions: [['copy', '📋 Copy the release message', 'release']],
       say: ['<p>"Someone has looked at it. Only now does it go live. That is a control: four eyes before any change reaches users."</p>',
             '<p>"Reload your phones. Everyone has version 2."</p>',
             '<p>"Every change is recorded: who, when and why. Compare that with Budget_v3_FINAL_new2.xlsx."</p>'] },
@@ -405,7 +404,6 @@
     }
     else if (b.dataset.copy) {
       var id = b.dataset.copy;
-      if (id === 'release' && !name()) { var w = $('#who'); if (w) w.focus(); toast('Type the reviewer\'s name first.'); return; }
       copy(promptText(id)).then(function () {
         b.classList.add('copied'); var old = b.innerHTML; b.innerHTML = '✅ Copied: now Ctrl + V and Enter in Claude';
         setTimeout(function () { b.classList.remove('copied'); b.innerHTML = old; }, 4000);
