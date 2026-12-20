@@ -93,7 +93,7 @@
   var SITE = location.hostname.endsWith('github.io') ? location.origin + '/vibe-coding-demo/' : 'https://karmadonkey.github.io/vibe-coding-demo/';
   var ADDR = { v1: SITE + 'oven/step-1-base/', test: SITE + 'oven/step-4-chat/test/', main: SITE + 'oven/step-4-chat/' };
   var KEY = 'vibe-coding-demo.simulator.v1';
-  var DEF = { start: 1, build1: 9, build2: 10, release: 2, restore: 2, fastFactor: 0.55 };
+  var DEF = { start: 1, build1: 9, build2: 11, release: 2, restore: 2, fastFactor: 0.55 };
   var cfg; try { cfg = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { cfg = null; }
   cfg = Object.assign({ speed: 'normal', times: Object.assign({}, DEF) }, cfg || {});
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { /* fine */ } }
@@ -118,25 +118,26 @@
     build1: { label: 'Building version 1', publish: true, lines: [
       [0.04, 'Read the roles\' input'], [0.1, 'Wrote CONFIG: name, tagline, icon, colours'], [0.18, 'Wrote CONFIG: committees, rules, users, sample bookings'],
       [0.3, 'Wrote Core: deadlines, lead times, too late and tight'], [0.42, 'Built the start page (what needs action)'],
-      [0.55, 'Built the booking form with the checks'], [0.68, 'Built the overview'], [0.76, 'Checked the phone and desktop layouts'],
+      [0.5, 'Built the booking form with the checks'], [0.6, 'Built the overview: timeline per committee, committee radar, days to spare'], [0.7, 'Used the calm theme, dark by default'], [0.76, 'Checked the phone and desktop layouts'],
       [0.82, 'git commit -m "Version 1"'], [0.86, 'git push'], [0.88, 'Waiting for the site to publish']],
       done: function () { phase = 'v1'; announce(ADDR.v1); return '<p>Version 1 is live: ' + link(ADDR.v1) + '</p>' +
-        '<p>Three screens: the start page (what needs action), the booking form and the overview. Every role\'s personal touch is in, as text, a colour or a setting.</p>' +
+        '<p>Three screens: the start page (what needs action), the booking form and the overview (timeline per committee, committee radar, days to spare), in the calm theme, dark by default. Every role\'s personal touch is in, as text, a colour or a setting.</p>' +
         '<p><b>Next, if you like:</b></p><ul><li>Role 8\'s delight</li><li>A month calendar view</li><li>A second theme</li></ul>' +
         '<p>Role 4 gave no limit for the note, so I used 300 characters from the reference data.</p>' +
         '<p class="tool">(Simulator: this is the prepared version 1, not your team\'s app. The start page opens it by itself. Show the QR code with 🔳 at the top right of the app, or Q.)</p>'; } },
     build2: { label: 'Building version 2 in the test version', publish: true, lines: [
       [0.03, 'Created test/index.html'], [0.08, 'cp drafts/docs/*.md test/docs/'], [0.14, 'Filled in the user manual'],
       [0.22, 'Filled in the internal audit description'], [0.3, 'Filled in the risk description'], [0.36, 'Filled in the welcome guide'],
-      [0.44, 'Added the More page with the four documents (open to every role)'], [0.54, 'Added the Ask chat and the support desk'],
-      [0.62, 'Added role 8\'s delight'], [0.7, 'Wrote the tests'], [0.76, 'npm test: <b>32 pass</b>'],
-      [0.82, 'git commit -m "1.1-test.1: documents, Ask, delight"'], [0.86, 'git push'], [0.88, 'Waiting for the site to publish']],
+      [0.4, 'Added the Report page: the committee calendar in the old report\'s layout'], [0.46, 'Added the More page with the four documents (open to every role)'], [0.54, 'Added the Ask chat and the support desk'],
+      [0.62, 'Added role 8\'s delight'], [0.7, 'Wrote the tests'], [0.76, 'npm test: <b>70 pass</b>'],
+      [0.82, 'git commit -m "1.1-test.1: report, documents, Ask, delight"'], [0.86, 'git push'], [0.88, 'Waiting for the site to publish']],
       done: function () { phase = 'test'; return '<p>Version 2 is ready in the test version, not released: ' + link(ADDR.test) + '</p>' +
-        '<ul><li>More page with the four documents as PDFs, for everyone</li><li>The 💬 Ask chat, also the support desk (💡)</li><li>Role 8\'s delight</li></ul>' +
+        '<ul><li>📊 Report: the committee calendar in the layout of the old report</li><li>More page with the four documents as PDFs, for everyone</li><li>The 💬 Ask chat, also the support desk (💡)</li><li>Role 8\'s delight</li></ul>' +
         '<p>The main version is unchanged until someone has reviewed it.</p>' +
+        '<p>Open 📊 <b>Report</b> in the sidebar (on phones: More, then Report) to show the layout everyone knows from the Excel report.</p>' +
         '<p class="tool">(Simulator: in the app, 🧪 Test version at the top right opens it, on phones above the tab bar. ↩ Live version goes back.)</p>'; } },
     release: { label: 'Releasing', publish: true, lines: [
-      [0.1, 'Added version 1.1 to the version history'], [0.25, 'node tools/release.mjs: tests <b>32 pass</b>, copied test/ to the main version'],
+      [0.1, 'Added version 1.1 to the version history'], [0.25, 'node tools/release.mjs: tests <b>70 pass</b>, copied test/ to the main version'],
       [0.45, 'git commit -m "Release 1.1"'], [0.55, 'git push'], [0.65, 'Made main the same as the branch and pushed it'], [0.72, 'Waiting for the site to publish']],
       done: function () { phase = 'released'; return '<p>Released 1.1' + (/^a colleague$/i.test(reviewer) ? ' after the review' : ', reviewed by ' + esc(reviewer)) + '. The main version: ' + link(ADDR.main) + '</p><p>Reload your phones.</p>'; } },
     restore1: { label: 'Restoring step-1-base', publish: true, lines: [[0.15, 'tools/restore-step.sh step-1-base'], [0.4, 'Put back the name, colours and touches'], [0.6, 'git push'], [0.65, 'Waiting for the site to publish']],
