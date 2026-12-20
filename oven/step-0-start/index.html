@@ -85,7 +85,7 @@ Kit.init({ name: 'Utopia app', icon: '🏗️', colour: '#2f6df6', connectBar: f
   window.addEventListener('storage', status);
 
   // ---------- Open the app by itself once it is published ----------
-  var stayed = false, timer = null;
+  var stayed = false, timer = null, openApp = function () { location.reload(); };
   function isBuilt(html) { return html && html.indexOf('data-waiting-room') === -1 && /<html/i.test(html); }
   function check() {
     if (stayed) return;
@@ -98,16 +98,25 @@ Kit.init({ name: 'Utopia app', icon: '🏗️', colour: '#2f6df6', connectBar: f
     var n = 5; $('#ready').classList.add('on');
     timer = setInterval(function () {
       n--; $('#rText').textContent = 'Opening it in ' + n + ' second' + (n === 1 ? '' : 's') + '…';
-      if (n <= 0) { clearInterval(timer); location.reload(); }
+      if (n <= 0) { clearInterval(timer); openApp(); }
     }, 1000);
   }
-  $('#rOpen').addEventListener('click', function () { location.reload(); });
+  $('#rOpen').addEventListener('click', function () { openApp(); });
   $('#rStay').addEventListener('click', function () {
     stayed = true; clearInterval(timer); $('#ready').classList.remove('on');
     $('#watch').innerHTML = 'The app is published. <a href="' + location.pathname + '" onclick="location.reload();return false">Open it</a>.';
   });
   // Only where the site will change: the address of the main version, not the prepared copy.
   if (!/\/oven\//.test(location.pathname)) { check(); setInterval(check, 15000); }
+  else if (/practice=1/.test(location.search)) {
+    // Practice copy, opened from the build chat simulator: it opens the prepared version 1
+    // when the simulator says build 1 is published.
+    var READY = 'vibe-coding-demo.simulator.ready';
+    $('#watch').textContent = 'Practice: waiting for the simulator to finish build 1. It opens by itself.';
+    window.addEventListener('storage', function (e) {
+      if (e.key === READY && e.newValue && !stayed) { var url = e.newValue; openApp = function () { location.href = url; }; ready(); }
+    });
+  }
   else $('#watch').textContent = 'Prepared copy: it does not watch for the app.';
 })();
 </script>

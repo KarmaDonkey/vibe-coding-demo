@@ -8,7 +8,7 @@
 <!--
   Build chat simulator: practise the live demo without a real build session and without credits.
   Type the same short commands as in the real chat ("Start the demo", the roles' text, "Build 2",
-  "Ada has reviewed it. Release it.", "Where are you?"). It answers after the time a real build
+  "A colleague has reviewed it. Release it.", "Where are you?"). It answers after the time a real build
   is estimated to take, and points to the prepared steps in oven/ so there is a real app to open.
   Nothing is sent anywhere; settings are kept on this device.
 -->
@@ -62,6 +62,7 @@
   </select>
   <button id="setBtn" type="button">⏱ Times</button>
   <button id="resetBtn" type="button">↺ Start over</button>
+  <a id="wrLink" target="_blank" rel="noopener" style="font-size:14px">🏗️ Start page (practice copy)</a>
   <a href="presenter.html" target="_blank" rel="noopener" style="font-size:14px">🟡 Presenter console</a>
 </header>
 <div class="set" id="set">
@@ -81,7 +82,7 @@
     <button type="button" data-say="Start the demo">Start the demo</button>
     <button type="button" data-say="Build 2">Build 2</button>
     <button type="button" data-say="Where are you?">Where are you?</button>
-    <button type="button" data-say="Ada has reviewed it. Release it.">Ada has reviewed it. Release it.</button>
+    <button type="button" data-say="A colleague has reviewed it. Release it.">A colleague has reviewed it. Release it.</button>
     <button type="button" data-say="Give me the address to open.">Give me the address</button>
   </div>
   <form id="f"><textarea id="in" rows="1" placeholder="Type or paste, Enter to send (Shift+Enter for a new line)" aria-label="Message"></textarea><button>Send</button></form>
@@ -119,11 +120,11 @@
       [0.3, 'Wrote Core: deadlines, lead times, too late and tight'], [0.42, 'Built the start page (what needs action)'],
       [0.55, 'Built the booking form with the checks'], [0.68, 'Built the overview'], [0.76, 'Checked the phone and desktop layouts'],
       [0.82, 'git commit -m "Version 1"'], [0.86, 'git push'], [0.88, 'Waiting for the site to publish']],
-      done: function () { phase = 'v1'; return '<p>Version 1 is live: ' + link(ADDR.v1) + '</p>' +
+      done: function () { phase = 'v1'; announce(ADDR.v1); return '<p>Version 1 is live: ' + link(ADDR.v1) + '</p>' +
         '<p>Three screens: the start page (what needs action), the booking form and the overview. Every role\'s personal touch is in, as text, a colour or a setting.</p>' +
         '<p><b>Next, if you like:</b></p><ul><li>Role 8\'s delight</li><li>A month calendar view</li><li>A second theme</li></ul>' +
         '<p>Role 4 gave no limit for the note, so I used 300 characters from the reference data.</p>' +
-        '<p class="tool">(Simulator: this is the prepared version 1, not your team\'s app.)</p>'; } },
+        '<p class="tool">(Simulator: this is the prepared version 1, not your team\'s app. The start page opens it by itself. Show the QR code with 🔳 at the top right of the app, or Q.)</p>'; } },
     build2: { label: 'Building version 2 in the test version', publish: true, lines: [
       [0.03, 'Created test/index.html'], [0.08, 'cp drafts/docs/*.md test/docs/'], [0.14, 'Filled in the user manual'],
       [0.22, 'Filled in the internal audit description'], [0.3, 'Filled in the risk description'], [0.36, 'Filled in the welcome guide'],
@@ -132,11 +133,12 @@
       [0.82, 'git commit -m "1.1-test.1: documents, Ask, delight"'], [0.86, 'git push'], [0.88, 'Waiting for the site to publish']],
       done: function () { phase = 'test'; return '<p>Version 2 is ready in the test version, not released: ' + link(ADDR.test) + '</p>' +
         '<ul><li>More page with the four documents as PDFs, for everyone</li><li>The 💬 Ask chat, also the support desk (💡)</li><li>Role 8\'s delight</li></ul>' +
-        '<p>The main version is unchanged until someone has reviewed it.</p>'; } },
+        '<p>The main version is unchanged until someone has reviewed it.</p>' +
+        '<p class="tool">(Simulator: in the app, 🧪 Test version at the top right opens it, on phones above the tab bar. ↩ Main version goes back.)</p>'; } },
     release: { label: 'Releasing', publish: true, lines: [
       [0.1, 'Added version 1.1 to the version history'], [0.25, 'node tools/release.mjs: tests <b>32 pass</b>, copied test/ to the main version'],
       [0.45, 'git commit -m "Release 1.1"'], [0.55, 'git push'], [0.65, 'Made main the same as the branch and pushed it'], [0.72, 'Waiting for the site to publish']],
-      done: function () { phase = 'released'; return '<p>Released 1.1, reviewed by ' + esc(reviewer) + '. The main version: ' + link(ADDR.main) + '</p><p>Reload your phones.</p>'; } },
+      done: function () { phase = 'released'; return '<p>Released 1.1' + (/^a colleague$/i.test(reviewer) ? ' after the review' : ', reviewed by ' + esc(reviewer)) + '. The main version: ' + link(ADDR.main) + '</p><p>Reload your phones.</p>'; } },
     restore1: { label: 'Restoring step-1-base', publish: true, lines: [[0.15, 'tools/restore-step.sh step-1-base'], [0.4, 'Put back the name, colours and touches'], [0.6, 'git push'], [0.65, 'Waiting for the site to publish']],
       done: function () { phase = 'v1'; return 'Restored and published: ' + link(ADDR.v1); } },
     restore4: { label: 'Restoring step-4-chat', publish: true, lines: [[0.15, 'tools/restore-step.sh step-4-chat'], [0.35, 'node tools/release.mjs'], [0.5, 'Put back the name, colours and touches'], [0.6, 'git push'], [0.65, 'Waiting for the site to publish']],
@@ -217,7 +219,13 @@
     i.value = cfg.times[i.dataset.k];
     i.addEventListener('change', function () { var v = parseFloat(i.value); if (v > 0) { cfg.times[i.dataset.k] = v; save(); } else i.value = cfg.times[i.dataset.k]; });
   });
+  // The practice copy of the start page listens for this and opens version 1 by itself.
+  var READY = 'vibe-coding-demo.simulator.ready';
+  function announce(url) { try { localStorage.setItem(READY, url); } catch (e) { /* fine */ } }
+  try { localStorage.removeItem(READY); } catch (e) { /* fine */ }
+  $('#wrLink').href = SITE + 'oven/step-0-start/?practice=1';
   $('#resetBtn').addEventListener('click', function () {
+    try { localStorage.removeItem(READY); } catch (e) { /* fine */ }
     if (job && !confirm('Something is still running. Start over?')) return;
     job = null; queue = []; phase = 'idle'; $('#log').innerHTML = ''; $('#bar i').style.width = '0';
     $('#stText').textContent = 'Idle. Type "Start the demo" to begin.'; $('#stTime').textContent = '';
