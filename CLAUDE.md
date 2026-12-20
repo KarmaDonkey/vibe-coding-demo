@@ -193,6 +193,17 @@ access would come from the organisation's permissions; here it is a demo switch.
   for internal audit), `risk-function.md` (system description for the risk function),
   `welcome-guide.md` (for new users). Plain Markdown: `#`, `##`, lists, tables, `>` notes.
 - The app's Documents page lists them and opens each with `KitPdf.open(...)`.
+- **Start from the drafts (fast).** `drafts/docs/` holds ready drafts of the four documents.
+  Copy them with `cp` into `test/docs/`, then edit only what this build needs; do not write the
+  documents from scratch:
+  1. Fill every `{{…}}` marker (the "About this build" table at the top, the screens table,
+     the app name) from `CONFIG` and the roles' input, so a reader sees it is their build.
+  2. Check every number and rule in the text against `CONFIG` (deadlines, revise days, tight,
+     cadence, breaks, input limits, users) and correct any that differ.
+  3. Only where the build **materially** differs from what a section describes (another
+     calculation, a screen or control that does not exist, a new rule): rewrite that section,
+     and end that document with a note: `> To be complemented: …` (what is still to be
+     described). Leave the rest as it is.
 - Write for the reader: the manual explains tasks step by step; the audit description covers
   purpose, owner, data, calculations, controls and tests, change management (test version,
   release, version history), access, known limits; the risk description covers what can go wrong,
@@ -253,6 +264,7 @@ data/utopia.json       made-up reference data
 tests/                 npm test
 tools/                 release.mjs, restore-step.sh, reset-to-start.sh, make-qr.html, rehearsal-timer.html, firestore.rules
 oven/                  the prepared steps, one folder each
+drafts/docs/           ready drafts of the four documents, filled in per build
 meeting/               presenter material (cheat sheet, role slide template, pre-dry run, sample role input)
 OPEN-QUESTIONS.md      questions waiting for an answer
 ```
