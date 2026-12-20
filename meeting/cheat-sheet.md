@@ -17,7 +17,7 @@ this plan as buttons: each prompt one click away, the speaking notes, a timer an
 **The plan: two builds, and the waiting is hidden**
 
 1. **Build 1** (fast mode on): the roles' input becomes version 1. Three screens, small, quick.
-2. **QR code:** everyone tries version 1 on their phone.
+2. **QR code (🔳 in the app):** everyone tries version 1 on their phone.
 3. **Build 2**, started right after the QR code: version 2 (More page, documents for everyone,
    the AI assistant, role 8's delight) is built **in the test version** while they explore.
    The main address does not change, so nothing is overwritten while they look at it.
@@ -32,14 +32,15 @@ step (bottom of this page) and say: *"Just like on a cooking show, I have one re
 
 - [ ] In the old session, say: **"Reset to the start. The Firebase project ID is …"**
   (the site shows "coming soon", `main` is back at zero, the shared list is emptied)
-- On the presenter computer, open the site and connect it on the "coming soon" page (paste a
-  screenshot of the QR code) until it says ✅ Connected. Leave it open on the big screen: it opens the
-  app by itself when build 1 is published, already connected. The test version is connected too.
+- [ ] On the presenter computer, open the site and connect it on the "coming soon" page (paste a
+  screenshot of the QR code made with `tools/make-qr.html`, with the shared bookings **and** the
+  chat key) until both lines say ✅. Leave it open on the big screen: it opens the app by itself
+  when build 1 is published, already connected. The test version is connected too.
+- **QR codes during the meeting: the 🔳 button** at the top right of the app (or the **Q** key).
+  It shows a full-screen QR code with this computer's connection, ready to share in Teams. **Esc**
+  closes it. On that screen: **Main version / Test version**, and **Leave out the chat key**.
 - [ ] A new, empty session on the repository, on a fresh branch, with **fast mode on** (model
   menu on the message box, before anything is pasted; needs usage credits on Pro)
-- [ ] QR code 1, the main address with the shared bookings (Firebase project ID, no chat key): for step 1
-- [ ] QR code 2, made with `tools/make-qr.html` on your own computer, with the chat key and the
-  shared bookings: for step 4
 - [ ] Shared presentation ready; View → Outline, Ctrl+A, Ctrl+C tested
 - [ ] This sheet on a second screen or printed
 
@@ -77,9 +78,9 @@ attach it and add:
 
 > Give me the address to open.
 
-*Show QR code 1: "Take out your phone and scan." Give it time. This is the aha moment.*
+*Click 🔳 in the app (choose **Leave out the chat key**, or keep it so they only scan once): "Take out your phone and scan." Give it time. This is the aha moment. Esc closes it.*
 
-**One list for everyone** (QR code 1 includes the shared bookings): ask someone to add a booking
+**One list for everyone** (the QR code includes the shared bookings): ask someone to add a booking
 on their phone, and show it appear on the big screen a few seconds later.
 
 *Say: "Same list for everyone. At work, this would be a SharePoint list that IT runs for us."*
@@ -123,7 +124,9 @@ description.
 
 **The reveal (test version, yellow banner):**
 
-- Open `…/vibe-coding-demo/test/` on the big screen. *"Same app, version 2, not live yet."*
+- Click **🧪 Test version** at the top right of the app on the big screen. *"Same app, version 2,
+  not live yet."* On their phones: tap **🧪 Test version** above the tab bar (no new scan needed).
+  **↩ Main version** goes back.
 - **More → Documents:** open the internal audit description. Scroll slowly. Point at "About this
   build": *"This is about what you built twenty minutes ago."*
 - **💬 Ask:** "What does 'tight' mean?", then a screenshot: "Why is this booking red?"
@@ -211,7 +214,7 @@ One at a time. Open each one on screen as it arrives.
 *No paperclip or mascot helper: the round 💬 Ask button is the helper. If a role asked for one,
 Claude leaves it out and says so.*
 
-*Show QR code 2 (with the key). Ask them to scan it again and try:*
+*If you left out the key earlier: click 🔳, choose **Include the chat key**, and ask them to scan again. Then try:*
 
 - "What does 'tight' mean?"
 - *A screenshot of the overview:* "Why is this booking red?"
@@ -251,7 +254,7 @@ has Browse; on a phone it is under **More**):
 
 *Say: "Same data, new view. Four views, no new data entered."*
 
-Ask the chat, with QR code 2:
+Ask the chat (the QR code from 🔳 with the chat key):
 
 - "What has the Funding department delivered this autumn?"
 - "Which capital papers are going to the Board?"
