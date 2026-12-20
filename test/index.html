@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Committee Radar</title>
+<meta name="description" content="Committee bookings in the Bank of Utopia: what is on its way to the Executive Committee and the Board. Made-up data only.">
+<meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1524" media="(prefers-color-scheme: dark)">
+<script src="../kit/core.js"></script>
+<script src="../kit/store.js"></script>
+<script src="../kit/pdf.js"></script>
+<script src="../kit/chat.js"></script>
+
+<!--
+  ============================================================================
+  CONFIG: everything the eight roles decide lives here.
+    1 Name & identity  -> CONFIG.app
+    2 Look & feel      -> CONFIG.theme (and the CSS variables below)
+    3 Core function    -> CONFIG.rules.reviseDays, CONFIG.routes, Core.plan()
+    4 Input            -> CONFIG.rules (limits), CONFIG.sampleBookings
+    5 Output & charts  -> renderOverview(): renderRadarChart() / renderTimeline()
+    6 Rules & checks   -> CONFIG.rules, Core.validate(), Core.checkPlan()
+    7 Users & roles    -> CONFIG.users
+    8 Delight          -> CONFIG.delight (next quick step)
+  All committees, people and bookings are made up (the Bank of Utopia).
+  ============================================================================
+-->
+<script id="config">
+var CONFIG = {
+  app: {
+    name: 'Committee Radar',
+    tagline: 'Every paper on its way to the Board, at a glance. No VLOOKUP required.',   // role 1: the in-joke
+    credit: 'Same data, new view.',
+    icon: '📡',
+    bank: 'Bank of Utopia',
+    department: 'Finance Department'
+  },
+
+  theme: {
+    accent: '#f08a24',        // role 2: warm orange accent
+    navy: '#1b3a6b',          // role 2: deep blue
+    mood: 'Confident and friendly, not corporate',
+    style: 'Like a sailing chart: calm rounded cards, fine grid lines, plenty of white space'   // role 2's touch
+  },
+
+  rules: {
+    reviseDays: 3,        // calendar days after a meeting before the paper can go to the next committee
+                          // (a committee can ask for more with its own reviseDays: the Board wants 7)
+    tightDays: 7,         // fewer days than this between the final meeting and the date needed = "tight"
+    titleMin: 4,
+    titleMax: 120,
+    maxDaysInPast: 30,    // "ready from" may be at most this many days ago
+    maxDaysAhead: 550,    // "needed by" may be at most this many days ahead (about 18 months)
+    noteMax: 500,
+    warnBreaks: ['Summer break'],   // role 6: warn when a paper's window falls in these breaks
+    fridayThe13th: true,            // role 6's touch: warn about Friday the 13th
+    dueThisWeekDays: 7              // role 3's touch: "This week" = today and the next 6 days
+  },
+
+  // The committee path: our committee first, then the levels above, up to the Board.
+  // Default cadence (used when the workshop gives none):
+  //   the first three levels meet every week (Wednesday, Tuesday, Monday), pre-read 3 days before;
+  //   the Board meets every month on the Wednesday of the third week, pre-read 7 days before.
+  // A committee can instead list its own dates: meetings: ['2027-01-13', ...].
+  committees: [
+    { id: 'fdc', short: 'FDC', name: 'Finance Department Committee', leadDays: 3, cadence: { every: 'week', weekday: 'Wednesday' } },
+    { id: 'gfc', short: 'GFC', name: 'Group Finance Committee', leadDays: 3, cadence: { every: 'week', weekday: 'Tuesday' } },
+    { id: 'exco', short: 'ExCo', name: 'Executive Committee', leadDays: 3, cadence: { every: 'week', weekday: 'Monday' } },
+    { id: 'board', short: 'Board', name: 'Board of Directors', leadDays: 7, reviseDays: 7, cadence: { every: 'month', weekday: 'Wednesday', week: 3 } }
+  ],
+
+  // No meetings in these periods.
+  breaks: [
+    { from: '2026-12-21', to: '2027-01-03', name: 'Christmas and New Year' },
+    { from: '2027-07-05', to: '2027-08-08', name: 'Summer break' }
+  ],
+
+  // How far a paper goes. Some stop at our committee, others go all the way to the Board.
+  routes: [
+    { id: 'fdc', label: 'Finance Department Committee only', steps: ['fdc'] },
+    { id: 'gfc', label: 'Up to the Group Finance Committee', steps: ['fdc', 'gfc'] },
+    { id: 'exco', label: 'Up to the Executive Committee', steps: ['fdc', 'gfc', 'exco'] },
+    { id: 'board', label: 'All the way to the Board', steps: ['fdc', 'gfc', 'exco', 'board'] }
+  ],
+
+  // Role 7. A case handler sees their own bookings; a manager sees everything.
+  users: [
+    { id: 'ada', name: 'Ada Lind', team: 'Treasury', role: 'case handler' },
+    { id: 'dev', name: 'Dev Raman', team: 'Head of the Finance Department', role: 'manager' },
+    { id: 'ben', name: 'Ben Okafor', team: 'Financial Control', role: 'case handler' },
+    { id: 'chloe', name: 'Chloé Martin', team: 'Risk Analytics', role: 'case handler' },
+    // Role 7's touch: a made-up user with a quirk.
+    { id: 'otto', name: 'Otto Quill', team: 'Treasury', role: 'case handler', quirk: 'Books every paper exactly 100 days ahead, "for luck".' }
+  ],
+  roles: {
+    'case handler': 'Sees their own bookings and what they need to do',
+    manager: 'Sees everything, all warnings and the full overview'
+  },
+
+  // Role 8: delight.
+  delight: {
+    message: 'On track. Nice work!',
+    confettiOnTrack: true,                       // a small confetti burst when a booking is on track
+    confettiColours: ['#f08a24', '#1b3a6b', '#1f9d55', '#ffd166', '#7fa6e8'],
+    greetings: [                                 // a greeting that changes with the time of day
+      { from: 5, text: 'Good morning' },
+      { from: 12, text: 'Good afternoon' },
+      { from: 17, text: 'Good evening' },
+      { from: 22, text: 'Burning the midnight oil' }
+    ],
+    easterEggWord: 'utopia',                     // type it anywhere (outside a field): a little ship sails across
+    easterEggMessage: 'Land ahoy! Welcome to Utopia, where every paper reaches the Board on time.'
+  },
+
+  // The four documents on the More page (managers), shown as PDF.
+  documents: [
+    { file: 'user-manual.md', icon: '📘', title: 'User manual', for: 'Everyone: how to log a paper and read the overview' },
+    { file: 'welcome-guide.md', icon: '👋', title: 'Welcome guide', for: 'New users: the app in five minutes' },
+    { file: 'internal-audit.md', icon: '🔍', title: 'System description for internal audit', for: 'Purpose, data, calculations, controls, tests, changes' },
+    { file: 'risk-function.md', icon: '🛡️', title: 'System description for the risk function', for: 'What can go wrong, controls and residual risk' }
+  ],
+
+  sampleBookings: [
+    // Role 4's touch: a made-up example with a story.
+    { id: 's0', title: 'Utopian Lighthouse Fund: annual review', owner: 'Ada Lind', route: 'board', readyFrom: '2027-01-11', neededBy: '2027-03-31', note: 'The fund keeps the seven lighthouses of Cape Utopia lit. The keepers vote on the colour of the lamps each year (it is always orange).' },
+    { id: 's1', title: 'Liquidity stress test: Q4 results', owner: 'Ada Lind', route: 'board', readyFrom: '2027-01-11', neededBy: '2027-02-28', note: 'Includes the new outflow scenario for digital deposits.' },
+    { id: 's2', title: 'Updated FX hedging policy', owner: 'Ada Lind', route: 'exco', readyFrom: '2027-01-15', neededBy: '2027-02-05', note: '' },
+    { id: 's3', title: 'Capital plan 2027-2029', owner: 'Dev Raman', route: 'board', readyFrom: '2027-01-18', neededBy: '2027-03-19', note: 'Board approval needed before the Utopian regulator deadline.' },
+    { id: 's4', title: 'Interest rate risk limits: annual review', owner: 'Chloé Martin', route: 'board', readyFrom: '2027-02-15', neededBy: '2027-04-30', note: '' },
+    { id: 's5', title: 'Cost allocation model change', owner: 'Ben Okafor', route: 'gfc', readyFrom: '2027-01-11', neededBy: '2027-01-26', note: '' },
+    { id: 's6', title: 'Register of end-user tools: annual review', owner: 'Ben Okafor', route: 'fdc', readyFrom: '2027-01-04', neededBy: '2027-01-31', note: 'Every spreadsheet tool and app in the department, with an owner.' },
+    { id: 's7', title: 'Recovery plan update', owner: 'Chloé Martin', route: 'board', readyFrom: '2027-03-01', neededBy: '2027-03-19', note: 'The Board must see it in March.' },
+    { id: 's8', title: 'Funding plan H1 2027', owner: 'Ada Lind', route: 'exco', readyFrom: '2027-01-04', neededBy: '2027-01-20', note: '' },
+    { id: 's9', title: 'Model validation: deposit pricing', owner: 'Chloé Martin', route: 'gfc', readyFrom: '2027-01-20', neededBy: '2027-02-12', note: '' },
+    { id: 's10', title: 'Climate risk scenario pilot', owner: 'Chloé Martin', route: 'exco', readyFrom: '2027-03-15', neededBy: '2027-05-31', note: 'Pilot with three made-up scenarios.' },
+    { id: 's11', title: 'Dividend forecast: new method', owner: 'Ben Okafor', route: 'board', readyFrom: '2027-02-01', neededBy: '2027-04-23', note: '' },
+    { id: 's12', title: 'Audit finding 2026-07: action status', owner: 'Ben Okafor', route: 'gfc', readyFrom: '2027-01-25', neededBy: '2027-02-02', note: 'Internal audit asked for a status before February.' },
+    { id: 's13', title: 'Petty cash for the lighthouse keepers', owner: 'Otto Quill', route: 'fdc', readyFrom: '2027-06-28', neededBy: '2027-08-13', note: 'Booked exactly 100 days ahead, for luck. Lands in the summer break, and on a Friday the 13th.' }
+  ]
+};
+</script>
+
+<script id="versions">
+var VERSIONS = [
+  { version: '1.1-test.1', date: '2026-12-20', notes: ['More page for managers with the four documents as PDF, the Ask chat (questions and suggestions), confetti, a time-of-day greeting and a hidden word to type.'] },
+  { version: '1.0', date: '2026-12-20', notes: ['First version, built live from the eight roles: log a paper, see every pre-read deadline, this week\'s to-dos, the radar and the timeline up to the Board.'] }
+];
+</script>
+
+<!--
+  CORE: the calculations, kept apart from the screens. Pure functions, no screen code,
+  so they can be tested on their own.
+-->
+<script id="core">
+var Core = (function () {
+  'use strict';
+  var DAY = 864e5;
+
+  function parse(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    var d = new Date(s + 'T00:00:00Z');
+    return isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s ? null : d;
+  }
+  function isDate(s) { return !!parse(s); }
+  function addDays(s, n) { return new Date(parse(s).getTime() + n * DAY).toISOString().slice(0, 10); }
+  function daysBetween(a, b) { return Math.round((parse(b) - parse(a)) / DAY); }
+  function maxDate(a, b) { return a > b ? a : b; }
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function nice(s) { var p = s.split('-'); return Number(p[2]) + ' ' + MON[Number(p[1]) - 1] + ' ' + p[0]; }
+
+  var WEEKDAYS = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
+  function inBreak(d, cfg) { return (cfg.breaks || []).some(function (b) { return d >= b.from && d <= b.to; }); }
+
+  // The meeting days of a committee between two dates (both included), from its cadence
+  // (every week on a weekday, or every month on the weekday of a given week) or its own list.
+  function meetingsBetween(c, from, to, cfg) {
+    if (from > to) return [];
+    if (Array.isArray(c.meetings)) return c.meetings.filter(function (d) { return d >= from && d <= to && !inBreak(d, cfg); });
+    var cad = c.cadence || {}, wd = WEEKDAYS[cad.weekday], out = [];
+    var d = from, first = parse(from).getUTCDay();
+    d = addDays(from, (wd - first + 7) % 7);           // the first matching weekday
+    for (; d <= to; d = addDays(d, 7)) {
+      if (cad.every === 'month') {
+        var dom = parse(d).getUTCDate(), w = cad.week || 1;
+        if (dom < (w - 1) * 7 + 1 || dom > w * 7) continue;
+      }
+      if (!inBreak(d, cfg)) out.push(d);
+    }
+    return out;
+  }
+  var SEARCH_DAYS = 400;
+
+  function committee(cfg, id) { return cfg.committees.filter(function (c) { return c.id === id; })[0] || null; }
+  function route(cfg, id) { return cfg.routes.filter(function (r) { return r.id === id; })[0] || null; }
+  function deadlineFor(c, meeting) { return addDays(meeting, -c.leadDays); }
+  // Days to revise after the previous meeting before the paper can go to committee c.
+  function reviseFor(c, cfg) { return c && c.reviseDays != null ? c.reviseDays : cfg.rules.reviseDays; }
+
+  // Earliest possible meeting at each step, starting from the day the paper is ready.
+  function forward(cfg, steps, start) {
+    var ready = start, out = [], stuck = false, prevMeeting = null;
+    steps.forEach(function (id) {
+      var c = committee(cfg, id);
+      if (prevMeeting) ready = addDays(prevMeeting, reviseFor(c, cfg));
+      if (stuck) { out.push({ committee: id, meeting: null, deadline: null }); return; }
+      var m = meetingsBetween(c, addDays(ready, c.leadDays), addDays(ready, SEARCH_DAYS), cfg)[0] || null;
+      if (!m) { stuck = true; out.push({ committee: id, meeting: null, deadline: null }); return; }
+      out.push({ committee: id, meeting: m, deadline: deadlineFor(c, m) });
+      prevMeeting = m;
+    });
+    return out;
+  }
+
+  // Latest possible meeting at each step that still reaches the final committee in time.
+  function backward(cfg, steps, neededBy) {
+    var latest = neededBy, out = new Array(steps.length), stuck = false;
+    for (var i = steps.length - 1; i >= 0; i--) {
+      var c = committee(cfg, steps[i]);
+      if (stuck) { out[i] = { latestMeeting: null, latestDeadline: null }; continue; }
+      var ok = meetingsBetween(c, addDays(latest, -SEARCH_DAYS), latest, cfg);
+      var m = ok.length ? ok[ok.length - 1] : null;
+      if (!m) { stuck = true; out[i] = { latestMeeting: null, latestDeadline: null }; continue; }
+      out[i] = { latestMeeting: m, latestDeadline: deadlineFor(c, m) };
+      latest = addDays(deadlineFor(c, m), -reviseFor(c, cfg));
+    }
+    return out;
+  }
+
+  // The plan for one booking: every step, its deadline and meeting, and a status.
+  function plan(b, cfg, today) {
+    var r = route(cfg, b.route);
+    if (!r) return null;
+    var start = maxDate(b.readyFrom, today);
+    var f = forward(cfg, r.steps, start), back = backward(cfg, r.steps, b.neededBy);
+    var steps = r.steps.map(function (id, i) {
+      var c = committee(cfg, id);
+      return {
+        committee: id, short: c.short, name: c.name,
+        deadline: f[i].deadline, meeting: f[i].meeting,
+        latestDeadline: back[i].latestDeadline, latestMeeting: back[i].latestMeeting,
+        ok: !!(f[i].meeting && back[i].latestMeeting && f[i].meeting <= back[i].latestMeeting)
+      };
+    });
+    var last = steps[steps.length - 1];
+    var finalMeeting = last.meeting;
+    var slack = finalMeeting ? daysBetween(finalMeeting, b.neededBy) : null;
+    var status = !finalMeeting || slack < 0 ? 'late' : slack < cfg.rules.tightDays ? 'tight' : 'on-track';
+    var breakAt = null;
+    for (var i = 0; i < steps.length; i++) if (!steps[i].ok) { breakAt = i; break; }
+    if (status !== 'late') breakAt = null;
+    var message;
+    if (status === 'late') {
+      var s = steps[breakAt == null ? steps.length - 1 : breakAt];
+      if (!s.meeting) message = 'Too late: there is no ' + s.short + ' meeting in the calendar in time.';
+      else if (!s.latestMeeting) message = 'Too late for ' + s.short + ': no meeting is early enough to reach ' + last.short + ' by ' + nice(b.neededBy) + '.';
+      else message = 'Too late for ' + s.short + ': the earliest meeting is ' + nice(s.meeting) + ', but ' + nice(s.latestMeeting) + ' is the latest that works.';
+    } else {
+      message = 'Reaches ' + last.short + ' on ' + nice(finalMeeting) + ', ' + slack + (slack === 1 ? ' day' : ' days') + ' before it is needed' + (status === 'tight' ? ' (tight).' : '.');
+    }
+    return {
+      start: start, steps: steps, finalMeeting: finalMeeting, slackDays: slack, status: status,
+      breakAt: breakAt, latestSubmit: steps[0].latestDeadline, message: message
+    };
+  }
+
+  // Is the input reasonable? Errors stop saving; warnings are shown but allowed.
+  function validate(b, cfg, others, today) {
+    var R = cfg.rules, errors = [], warnings = [];
+    var title = String(b.title || '').trim();
+    if (!title) errors.push({ field: 'title', message: 'Give the booking a title.' });
+    else if (title.length < R.titleMin) errors.push({ field: 'title', message: 'The title is too short (at least ' + R.titleMin + ' characters).' });
+    else if (title.length > R.titleMax) errors.push({ field: 'title', message: 'The title is too long (at most ' + R.titleMax + ' characters).' });
+    if (!String(b.owner || '').trim()) errors.push({ field: 'owner', message: 'Who owns the paper?' });
+    if (!route(cfg, b.route)) errors.push({ field: 'route', message: 'Choose how far the paper goes.' });
+    if (!isDate(b.readyFrom)) errors.push({ field: 'readyFrom', message: 'Enter the date the paper is ready.' });
+    if (!isDate(b.neededBy)) errors.push({ field: 'neededBy', message: 'Enter the date the decision is needed.' });
+    if (String(b.note || '').length > R.noteMax) errors.push({ field: 'note', message: 'The note is too long (at most ' + R.noteMax + ' characters).' });
+    if (isDate(b.readyFrom) && isDate(b.neededBy) && b.neededBy < b.readyFrom)
+      errors.push({ field: 'neededBy', message: 'The decision cannot be needed before the paper is ready.' });
+    if (isDate(b.readyFrom) && daysBetween(b.readyFrom, today) > R.maxDaysInPast)
+      errors.push({ field: 'readyFrom', message: 'The ready date is more than ' + R.maxDaysInPast + ' days ago. Use today or a later date.' });
+    if (isDate(b.neededBy) && daysBetween(today, b.neededBy) > R.maxDaysAhead)
+      errors.push({ field: 'neededBy', message: 'That is too far ahead (at most ' + Math.round(R.maxDaysAhead / 30) + ' months).' });
+    if (title && (others || []).some(function (o) { return o.id !== b.id && String(o.title).trim().toLowerCase() === title.toLowerCase(); }))
+      warnings.push({ field: 'title', message: 'Another booking already has this title.' });
+    if (!errors.length) {
+      var p = plan(b, cfg, today);
+      if (p && p.status === 'late') warnings.push({ field: 'neededBy', message: p.message });
+      if (p && p.status === 'tight') warnings.push({ field: 'neededBy', message: 'Tight: only ' + p.slackDays + ' days to spare at the final committee.' });
+      var end = p && p.finalMeeting && p.finalMeeting > b.neededBy ? p.finalMeeting : b.neededBy, from = maxDate(b.readyFrom, today);
+      (cfg.breaks || []).forEach(function (br) {
+        if ((R.warnBreaks || []).indexOf(br.name) >= 0 && br.from <= end && br.to >= from)
+          warnings.push({ field: 'neededBy', message: 'This paper needs a meeting around the ' + br.name.toLowerCase() + ' (' + nice(br.from) + ' to ' + nice(br.to) + '): no committee meets then.' });
+      });
+      if (R.fridayThe13th) {
+        var dates = [b.readyFrom, b.neededBy].concat(p ? p.steps.map(function (s) { return s.deadline; }).filter(Boolean) : []);
+        if (dates.some(isFriday13)) warnings.push({ field: 'readyFrom', message: 'Friday the 13th is on this paper\'s path. Nothing is wrong, but keep a lucky pen nearby. 🍀' });
+      }
+    }
+    return { errors: errors, warnings: warnings, ok: errors.length === 0 };
+  }
+
+  function isFriday13(s) { var d = parse(s); return !!d && d.getUTCDay() === 5 && d.getUTCDate() === 13; }
+
+  // What is due in the next few days: pre-read deadlines and meetings, soonest first.
+  function dueSoon(bookings, cfg, today) {
+    var until = addDays(today, (cfg.rules.dueThisWeekDays || 7) - 1), out = [];
+    bookings.forEach(function (b) {
+      var p = plan(b, cfg, today); if (!p) return;
+      p.steps.forEach(function (s) {
+        if (s.deadline && s.deadline >= today && s.deadline <= until) out.push({ booking: b, status: p.status, kind: 'deadline', date: s.deadline, short: s.short });
+        if (s.meeting && s.meeting >= today && s.meeting <= until) out.push({ booking: b, status: p.status, kind: 'meeting', date: s.meeting, short: s.short });
+      });
+    });
+    return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  }
+
+  // Is the output reasonable? Returns a list of problems (empty = all good).
+  function checkPlan(p, b, cfg) {
+    var problems = [];
+    if (!p) return ['No plan could be made.'];
+    var prev = null;
+    p.steps.forEach(function (s, i) {
+      var c = committee(cfg, s.committee);
+      if (!s.meeting) return;
+      if (meetingsBetween(c, s.meeting, s.meeting, cfg).length !== 1) problems.push(s.short + ': ' + s.meeting + ' is not a meeting day.');
+      if (s.deadline !== addDays(s.meeting, -c.leadDays)) problems.push(s.short + ': the deadline is not ' + c.leadDays + ' days before the meeting.');
+      if (i === 0 && s.deadline < p.start) problems.push(s.short + ': the deadline is before the paper is ready.');
+      if (prev && s.deadline < addDays(prev.meeting, reviseFor(c, cfg))) problems.push(s.short + ': too little time after ' + prev.short + '.');
+      if (prev && s.meeting <= prev.meeting) problems.push(s.short + ': meets before ' + prev.short + '.');
+      prev = s;
+    });
+    if (p.status === 'on-track' && !(p.slackDays >= cfg.rules.tightDays)) problems.push('Status "on track" does not match the days to spare.');
+    if (p.status === 'tight' && !(p.slackDays >= 0 && p.slackDays < cfg.rules.tightDays)) problems.push('Status "tight" does not match the days to spare.');
+    if (p.status === 'late' && p.finalMeeting && p.finalMeeting <= b.neededBy) problems.push('Status "late" but the final meeting is in time.');
+    return problems;
+  }
+
+  // Counts and what is coming up, for the overview.
+  function summary(bookings, cfg, today) {
+    var counts = { 'on-track': 0, tight: 0, late: 0 }, upcoming = [];
+    bookings.forEach(function (b) {
+      var p = plan(b, cfg, today);
+      if (!p) return;
+      counts[p.status]++;
+      p.steps.forEach(function (s) { if (s.meeting) upcoming.push({ booking: b, status: p.status, committee: s.committee, short: s.short, meeting: s.meeting, deadline: s.deadline }); });
+    });
+    upcoming.sort(function (a, b) { return a.meeting < b.meeting ? -1 : a.meeting > b.meeting ? 1 : 0; });
+    return { counts: counts, upcoming: upcoming, total: bookings.length };
+  }
+
+  return {
+    isDate: isDate, addDays: addDays, daysBetween: daysBetween,
+    meetingsBetween: meetingsBetween, committee: committee, route: route, forward: forward, backward: backward,
+    plan: plan, validate: validate, checkPlan: checkPlan, summary: summary, dueSoon: dueSoon, isFriday13: isFriday13
+  };
+})();
+</script>
+
+<style>
+  :root {
+    --accent: #f08a24;
+    --accent-ink: #b85d00;
+    --navy: #1b3a6b;
+    --accent-soft: rgba(240, 138, 36, .14);
+    --navy-soft: rgba(27, 58, 107, .09);
+    --bg: #f4f7fb;
+    --surface: #ffffff;
+    --ink: #1b1f27;
+    --muted: #5d6573;
+    --line: #e3e7ef;
+    --ok: #1f9d55;
+    --tight: #c98200;
+    --late: #d93b3b;
+    --radius: 18px;
+    --kit-accent: var(--accent);
+    --kit-surface: var(--surface);
+    --kit-ink: var(--ink);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0c1524; --surface: #14213a; --ink: #eef2f8; --muted: #a5b1c6; --line: #24365a; --accent-soft: rgba(240, 138, 36, .2); --accent-ink: #ffb066; --navy: #7fa6e8; --navy-soft: rgba(127, 166, 232, .14); }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg) linear-gradient(var(--navy-soft) 1px, transparent 1px) 0 0 / 100% 48px, var(--bg) linear-gradient(90deg, var(--navy-soft) 1px, transparent 1px) 0 0 / 48px 100%; background-attachment: fixed; color: var(--ink); -webkit-text-size-adjust: 100%; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  h1, h2, h3 { line-height: 1.2; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+
+  /* ---------- Layout: desktop has a sidebar, phone has a bottom tab bar ---------- */
+  .app { min-height: 100vh; }
+  .side { display: none; }
+  .tabs { display: none; }
+  main { padding: 20px; max-width: 1200px; }
+
+  [data-device=desktop] .app, [data-device=tablet] .app { display: grid; grid-template-columns: 240px 1fr; }
+  [data-device=desktop] .side, [data-device=tablet] .side { display: flex; flex-direction: column; gap: 4px; padding: 20px 14px; background: var(--surface); border-right: 1px solid var(--line); position: sticky; top: 0; height: 100vh; }
+  [data-device=desktop] main, [data-device=tablet] main { padding: 28px 32px 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; }
+  .brand .icon { font-size: 28px; width: 44px; height: 44px; display: grid; place-items: center; background: var(--accent-soft); border-radius: 12px; }
+  .brand b { display: block; font-size: 16px; }
+  .brand span { font-size: 12.5px; color: var(--muted); }
+  .side button.nav { display: flex; gap: 10px; align-items: center; text-align: left; border: 0; background: transparent; padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+  .side button.nav:hover { background: var(--accent-soft); }
+  .side button.nav.on { background: var(--navy); color: #fff; }
+  @media (prefers-color-scheme: dark) { .side button.nav.on { color: #0c1524; } }
+  .side .grow { flex: 1; }
+  .side .foot { font-size: 12px; color: var(--muted); padding: 8px; }
+
+  [data-device=phone] .topbar { display: flex; }
+  .topbar { display: none; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .topbar .icon { font-size: 24px; }
+  .topbar b { font-size: 17px; }
+  .topbar span { font-size: 12px; color: var(--muted); display: block; }
+  [data-device=phone] main { padding: 14px 14px calc(96px + env(safe-area-inset-bottom)); }
+  [data-device=phone] .tabs { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+  [data-device=phone] { --kc-offset: 64px; }
+  .tabs button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); padding: 4px 0; cursor: pointer; }
+  .tabs button .ti { font-size: 21px; line-height: 1; }
+  .tabs button.on { color: var(--accent-ink); font-weight: 600; }
+  .tabs button.add .ti { background: var(--accent); color: #fff; width: 40px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; }
+
+  /* ---------- Pieces ---------- */
+  .page-title { margin: 0 0 4px; font-size: 24px; }
+  [data-device=phone] .page-title { font-size: 21px; }
+  .lead { margin: 0 0 18px; color: var(--muted); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 16px; margin: 0 0 10px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; cursor: pointer; text-align: left; }
+  .kpi b { font-size: 28px; display: block; line-height: 1.1; }
+  .kpi.ok b { color: var(--ok); } .kpi.tight b { color: var(--tight); } .kpi.late b { color: var(--late); }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .chip.on-track { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, transparent); }
+  .chip.tight { color: var(--tight); background: color-mix(in srgb, var(--tight) 14%, transparent); }
+  .chip.late { color: var(--late); background: color-mix(in srgb, var(--late) 13%, transparent); }
+  .btn { border: 0; border-radius: 999px; padding: 10px 18px; background: var(--accent); color: #1b1206; cursor: pointer; font-weight: 600; }
+  .btn.quiet { background: var(--accent-soft); color: var(--accent-ink); }
+  .btn.danger { background: color-mix(in srgb, var(--late) 14%, transparent); color: var(--late); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .spacer { flex: 1; }
+
+  /* Timeline */
+  .tl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tl-wrap svg { display: block; }
+  .tl-row-label { font-size: 12px; font-weight: 600; fill: var(--ink); }
+  .tl-month { font-size: 11px; fill: var(--muted); }
+  .tl-grid { stroke: var(--line); }
+  .tl-meet { stroke: var(--muted); stroke-width: 1; opacity: .45; }
+  .tl-today { stroke: var(--accent-ink); stroke-width: 1.5; stroke-dasharray: 3 3; }
+  .tl-path { fill: none; stroke-width: 2; opacity: .55; }
+  .tl-dot { cursor: pointer; stroke: var(--surface); stroke-width: 2; }
+  .tl-dot:hover { r: 8; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+
+  /* Lists and tables */
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .item { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; text-align: left; width: 100%; }
+  .item:hover { border-color: var(--accent); }
+  .item .date { min-width: 56px; text-align: center; }
+  .item .date b { display: block; font-size: 18px; }
+  .item .date span { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .item .what { flex: 1; min-width: 0; }
+  .item .what b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.grid { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
+  table.grid th, table.grid td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.grid th { font-size: 12.5px; color: var(--muted); font-weight: 600; background: var(--bg); }
+  table.grid tr.click { cursor: pointer; }
+  table.grid tr.click:hover td { background: var(--accent-soft); }
+  .route { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; font-size: 12.5px; }
+  .route span { background: var(--accent-soft); border-radius: 6px; padding: 1px 6px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filters input, .filters select { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 10px; }
+  .filters input { flex: 1; min-width: 160px; }
+  .only-desktop { display: none; }
+  [data-device=desktop] .only-desktop, [data-device=tablet] .only-desktop { display: initial; }
+  [data-device=desktop] .only-phone, [data-device=tablet] .only-phone { display: none !important; }
+
+  /* Form */
+  .form { display: grid; gap: 14px; max-width: 640px; }
+  [data-device=desktop] .form .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form .pair { display: grid; gap: 14px; }
+  .field label { display: block; font-weight: 600; margin-bottom: 5px; }
+  .field .hint { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .field input, .field select, .field textarea { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 12px; font-size: 16px; }
+  .field.bad input, .field.bad select, .field.bad textarea { border-color: var(--late); }
+  .msg { font-size: 13px; margin-top: 4px; }
+  .msg.err { color: var(--late); } .msg.warn { color: var(--tight); }
+  .preview { border-left: 4px solid var(--accent); }
+
+  /* Steps in the detail sheet */
+  .steps { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+  .steps td, .steps th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+  .steps th { font-size: 12px; color: var(--muted); }
+  .steps .bad { color: var(--late); font-weight: 600; }
+
+  .cal { display: grid; gap: 12px; }
+  [data-device=desktop] .cal { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .cal ul { list-style: none; padding: 0; margin: 0; }
+  .cal li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .cal li:last-child { border-bottom: 0; }
+  .cal li.past { opacity: .45; }
+  .pill { font-size: 12px; background: var(--accent-soft); color: var(--accent-ink); border-radius: 999px; padding: 1px 8px; font-weight: 600; }
+
+  .sandbox-note { font-size: 12.5px; color: var(--muted); margin-top: 24px; }
+  .page-title { color: var(--navy); }
+  .who { display: flex; flex-direction: column; gap: 4px; padding: 8px; font-size: 12.5px; }
+  .who select, .topbar select { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 8px; font-size: 14px; max-width: 100%; }
+  .topbar .grow { flex: 1; }
+  .radar-wrap { display: grid; gap: 16px; align-items: center; }
+  [data-device=desktop] .radar-wrap { grid-template-columns: minmax(300px, 420px) 1fr; }
+  .radar-wrap svg { width: 100%; height: auto; max-width: 420px; display: block; margin: 0 auto; }
+  .rd-ring { fill: none; stroke: var(--navy); opacity: .28; }
+  .rd-ring-label { font-size: 11px; fill: var(--navy); font-weight: 600; }
+  .rd-spoke { stroke: var(--navy); opacity: .12; }
+  .rd-dot { cursor: pointer; stroke: var(--surface); stroke-width: 2; }
+  .due-day { font-size: 12px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: .04em; margin: 10px 0 4px; }
+  .kind { font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 1px 6px; background: var(--navy-soft); color: var(--navy); }
+  .test-banner { background: #ffd84d; color: #3a2d00; text-align: center; font-size: 13px; font-weight: 600; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); }
+  .confetti { position: fixed; top: -12px; width: 9px; height: 14px; border-radius: 2px; z-index: 6000; pointer-events: none; animation: fall 1.4s ease-in forwards; }
+  @keyframes fall { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: .9; } }
+  .ship { position: fixed; bottom: 22%; left: -90px; font-size: 64px; z-index: 6000; pointer-events: none; animation: sail 4.5s linear forwards; }
+  @keyframes sail { 0% { transform: translateX(0) rotate(-4deg); } 25% { transform: translateX(28vw) rotate(4deg); } 50% { transform: translateX(55vw) rotate(-4deg); } 75% { transform: translateX(80vw) rotate(4deg); } 100% { transform: translateX(calc(100vw + 120px)) rotate(0); } }
+  @media (prefers-reduced-motion: reduce) { .confetti, .ship { animation-duration: .01s; } }
+  .kind.deadline { background: var(--accent-soft); color: var(--accent-ink); }
+.live{display:inline-flex;align-items:center;gap:6px;margin:-4px 0 14px;font-size:.85rem;font-weight:600;color:#1a7f4b}
+.live span{animation:livepulse 2s infinite}.live.off{color:#a15c00}.live.off span{animation:none}
+@keyframes livepulse{50%{opacity:.3}}
+@media (prefers-color-scheme:dark){.live{color:#5fd49a}.live.off{color:#f0b35a}}
+@media (prefers-reduced-motion:reduce){.live span{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <div>
+    <header class="topbar" id="topbar"></header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<nav class="tabs" id="tabs" aria-label="Sections"></nav>
+
+<script id="ui">
+(function () {
+  'use strict';
+  var C = CONFIG, esc = Kit.esc;
+  var STORE = 'committee-radar' + (location.pathname.indexOf('/test/') >= 0 ? '-test' : '') + '.bookings';
+  var view = 'home', param = null, filter = { q: '', status: '', committee: '' };
+
+  document.title = C.app.name;
+  document.documentElement.style.setProperty('--accent', C.theme.accent);
+  if (!matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.style.setProperty('--navy', C.theme.navy);
+  Kit.init({ name: C.app.name, icon: C.app.icon, colour: C.theme.accent });
+
+  var IS_TEST = location.pathname.indexOf('/test/') >= 0;
+  var SHOWN_VERSIONS = IS_TEST ? VERSIONS : VERSIONS.filter(function (v) { return !/-test/.test(v.version); });
+  if (IS_TEST) { var tb = document.createElement('div'); tb.className = 'test-banner'; tb.textContent = 'Test version: changes are tried here first. Not the version everyone uses.'; document.body.insertBefore(tb, document.body.firstChild); }
+
+  // ---------- Data ----------
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  // Bookings: shared with everyone who has the app when the QR code set up the shared store,
+  // otherwise saved on this device only (kit/store.js).
+  var store = KitStore.list({
+    name: STORE.replace('.bookings', ''),
+    localSlot: STORE,
+    seed: function () { return C.sampleBookings; },
+    onChange: function (items) {
+      bookings = items;
+      if (view !== 'new' && view !== 'edit') render(); else renderChrome();
+    }
+  });
+  var bookings = store.items();
+  function liveBadge() {
+    var st = store.status();
+    return st === 'device' ? '' : '<p class="live' + (st === 'offline' ? ' off' : '') + '"><span aria-hidden="true">●</span> ' +
+      (st === 'shared' ? 'Live: everyone sees the same bookings' : 'No connection: showing this device\'s copy') + '</p>';
+  }
+  function storeNote() {
+    var st = store.status();
+    return st === 'shared' ? 'Bookings are shared: everyone with the app sees the same list. Made-up data only.'
+      : st === 'offline' ? 'Shared bookings, but no connection right now: showing the copy on this device.'
+      : 'Bookings are saved on this device only.';
+  }
+  // Who is using the app (a demo switch; at work, access would come from the organisation's permissions).
+  var USER_SLOT = 'committee-radar.user';
+  var me = C.users.filter(function (u) { return u.id === localStorage.getItem(USER_SLOT); })[0] || C.users[0];
+  function isManager() { return me.role === 'manager'; }
+  function visible() { return isManager() ? bookings : bookings.filter(function (b) { return b.owner === me.name; }); }
+  function whoSelect(id) {
+    return '<select id="' + id + '" aria-label="Who is using the app">' + C.users.map(function (u) {
+      return '<option value="' + u.id + '"' + (u.id === me.id ? ' selected' : '') + '>' + esc(u.name) + ' (' + esc(u.role) + ')</option>';
+    }).join('') + '</select>';
+  }
+  function byId(id) { return bookings.filter(function (b) { return b.id === id; })[0]; }
+  function planOf(b) { return Core.plan(b, C, today()); }
+
+  // ---------- Formatting ----------
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function fmt(s) { if (!s) return '–'; var p = s.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1] + ' ' + p[0]; }
+  var WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function fmtShort(s) { if (!s) return '–'; var p = s.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1]; }
+  var STATUS = { 'on-track': 'On track', tight: 'Tight', late: 'Too late' };
+  function chip(st) { return '<span class="chip ' + st + '">' + STATUS[st] + '</span>'; }
+  function routeHtml(id) {
+    var r = Core.route(C, id); if (!r) return '';
+    return '<span class="route">' + r.steps.map(function (s) { return '<span>' + esc(Core.committee(C, s).short) + '</span>'; }).join('→') + '</span>';
+  }
+
+  // ---------- Navigation ----------
+  var NAV = [
+    ['home', '✅', 'This week'],
+    ['overview', '📡', 'Overview'],
+    ['new', '＋', 'New booking']
+  ];
+  function go(v, p) { view = v; param = p || null; render(); window.scrollTo(0, 0); }
+
+  function renderChrome() {
+    document.getElementById('side').innerHTML =
+      '<div class="brand"><div class="icon">' + esc(C.app.icon) + '</div><div><b>' + esc(C.app.name) + '</b><span>' + esc(C.app.tagline) + '</span></div></div>' +
+      NAV.map(function (n) { return '<button class="nav' + (view === n[0] || (view === 'edit' && n[0] === 'new') ? ' on' : '') + '" data-go="' + n[0] + '"><span>' + n[1] + '</span>' + n[2] + '</button>'; }).join('') +
+      '<button class="nav' + (view === 'about' ? ' on' : '') + '" data-go="about"><span>☰</span>More</button>' +
+      '<div class="grow"></div><label class="who">Using the app as' + whoSelect('who') + '<span class="muted">' + esc(C.roles[me.role]) + '</span></label>' +
+      '<div class="foot">' + esc(C.app.bank) + ' · made-up data only<br>' + esc(C.app.credit) + ' · Version ' + esc(SHOWN_VERSIONS[0].version) + '</div>';
+    document.getElementById('topbar').innerHTML =
+      '<div class="icon">' + esc(C.app.icon) + '</div><div class="grow"><b>' + esc(C.app.name) + '</b><span>' + esc(me.name) + ' · ' + esc(me.role) + '</span></div>';
+    var tabs = [['home', '✅', 'This week'], ['overview', '📡', 'Overview'], ['new', '＋', 'New'], ['more', '☰', 'More']];
+    document.getElementById('tabs').innerHTML = tabs.map(function (t) {
+      return '<button class="' + (t[0] === 'new' ? 'add ' : '') + (view === t[0] || (view === 'about' && t[0] === 'more') ? 'on' : '') + '" data-go="' + t[0] + '"><span class="ti">' + t[1] + '</span>' + t[2] + '</button>';
+    }).join('');
+  }
+
+  // ---------- Start page: what needs action (role 3's touch: one tap to see what is due this week) ----------
+  var WD_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function renderHome() {
+    var t = today(), mine = visible();
+    var due = Core.dueSoon(mine, C, t);
+    var attention = mine.map(function (b) { return { b: b, p: planOf(b) }; }).filter(function (r) { return r.p && r.p.status !== 'on-track'; })
+      .sort(function (a, b) { return a.p.status === b.p.status ? 0 : a.p.status === 'late' ? -1 : 1; });
+    var h = '<h1 class="page-title">' + esc(greeting()) + ', ' + esc(me.name.split(' ')[0]) + '</h1><p class="lead"><b>This week.</b> ' + (isManager() ? 'Everything due in the department in the next ' + C.rules.dueThisWeekDays + ' days.' : 'Your pre-reads and meetings in the next ' + C.rules.dueThisWeekDays + ' days.') + '</p>' + liveBadge();
+    h += '<div class="card"><h2>Due this week</h2>';
+    if (!due.length) {
+      var br = (C.breaks || []).filter(function (b) { return t >= b.from && t <= b.to; })[0];
+      h += '<p class="muted" style="margin:0">Nothing due this week.' + (br ? ' It is the ' + esc(br.name) + ': no committee meets until ' + fmt(Core.addDays(br.to, 1)) + '.' : '') + '</p>';
+    } else {
+      var day = '';
+      h += due.map(function (d) {
+        var head = d.date !== day ? '<div class="due-day">' + WD_LONG[new Date(d.date + 'T00:00:00Z').getUTCDay()] + ' ' + fmtShort(d.date) + '</div>' : ''; day = d.date;
+        return head + '<button class="item" data-open="' + esc(d.booking.id) + '"><div class="what"><b>' + esc(d.booking.title) + '</b><span class="muted small">' + esc(d.booking.owner) + '</span></div><span class="kind ' + d.kind + '">' + (d.kind === 'deadline' ? 'Pre-read to ' : 'Meeting: ') + esc(d.short) + '</span></button>';
+      }).join('');
+    }
+    h += '</div>';
+    h += '<div class="card"><h2>Needs attention</h2>' + (attention.length ? '<div class="list">' + attention.map(function (r) {
+      return '<button class="item" data-open="' + esc(r.b.id) + '"><div class="what"><b>' + esc(r.b.title) + '</b><span class="muted small">' + esc(r.p.message) + '</span></div>' + chip(r.p.status) + '</button>';
+    }).join('') + '</div>' : '<p class="muted" style="margin:0">All papers are on track. ⛵</p>') + '</div>';
+    h += renderBookings();
+    h += '<button class="card only-phone" data-action="computer" style="width:100%;text-align:left;cursor:pointer;margin-top:14px">💻 <b>Use it on your computer too</b><br><span class="muted small">Send yourself a link and open it at home.</span></button>';
+    return h;
+  }
+
+  function greeting() {
+    var h = new Date().getHours(), g = C.delight.greetings, out = g[g.length - 1].text;
+    g.forEach(function (x) { if (h >= x.from) out = x.text; });
+    return h < g[0].from ? g[g.length - 1].text : out;
+  }
+
+  // ---------- Overview (role 5): radar, timeline, next up ----------
+  function renderOverview() {
+    var mine = visible(), s = Core.summary(mine, C, today());
+    var top = s.upcoming.filter(function (u) { return u.meeting >= today() && (u.committee === 'board' || u.committee === 'exco'); }).slice(0, 8);
+    return '<h1 class="page-title">What is on its way up</h1>' +
+      '<p class="lead">' + (isManager() ? 'Every booking' : 'Your bookings') + ', every step, all the way to the Executive Committee and the Board.</p>' +
+      liveBadge() +
+      '<div class="kpis">' +
+      '<button class="kpi ok" data-filter="on-track"><b>' + s.counts['on-track'] + '</b>On track</button>' +
+      '<button class="kpi tight" data-filter="tight"><b>' + s.counts.tight + '</b>Tight</button>' +
+      '<button class="kpi late" data-filter="late"><b>' + s.counts.late + '</b>Too late</button></div>' +
+      '<div class="card"><h2>Radar</h2><div class="radar-wrap">' + renderRadarChart(mine) +
+      '<div class="small muted"><p style="margin-top:0">Each dot is a paper at its <b>next</b> committee: the department committee in the middle, the Board on the outer ring. Clockwise from the top is how soon it meets: a full turn is ' + RADAR_DAYS + ' days.</p><div class="legend">' + chip('on-track') + chip('tight') + chip('late') + '</div></div></div></div>' +
+      '<div class="card"><h2>Timeline per committee</h2>' + renderTimeline(mine) +
+      '<div class="legend small">' + chip('on-track') + chip('tight') + chip('late') + '<span class="muted">Tap a dot to see the booking. Grey ticks are meetings.</span></div></div>' +
+      '<div class="card"><h2>Next up at the Executive Committee and the Board</h2>' +
+      (top.length ? '<div class="list">' + top.map(upcomingItem).join('') + '</div>' : '<p class="muted">Nothing booked yet.</p>') + '</div>' +
+      '<p class="sandbox-note">' + esc(C.app.bank) + ' is made up. All committees, people and bookings are invented.</p>';
+  }
+  function upcomingItem(u) {
+    var p = u.meeting.split('-');
+    return '<button class="item" data-open="' + esc(u.booking.id) + '"><div class="date"><b>' + Number(p[2]) + '</b><span>' + MONTHS[Number(p[1]) - 1] + '</span></div>' +
+      '<div class="what"><b>' + esc(u.booking.title) + '</b><span class="muted small">' + esc(u.short) + ' · ' + esc(u.booking.owner) + '</span></div>' + chip(u.status) + '</button>';
+  }
+
+  var RADAR_DAYS = 120;
+  var COLOUR = { 'on-track': 'var(--ok)', tight: 'var(--tight)', late: 'var(--late)' };
+  function renderRadarChart(list) {
+    var S = 400, c = S / 2, n = C.committees.length, R0 = 34, step = (c - 30 - R0) / (n - 1), t = today(), svg = '';
+    for (var k = 0; k < 12; k++) { var a = k / 12 * 2 * Math.PI; svg += '<line class="rd-spoke" x1="' + c + '" y1="' + c + '" x2="' + (c + Math.sin(a) * (c - 12)) + '" y2="' + (c - Math.cos(a) * (c - 12)) + '"/>'; }
+    C.committees.forEach(function (cm, i) {
+      var r = R0 + i * step;
+      svg += '<circle class="rd-ring" cx="' + c + '" cy="' + c + '" r="' + r + '"/><text class="rd-ring-label" x="' + (c + 4) + '" y="' + (c - r - 4) + '">' + esc(cm.short) + '</text>';
+    });
+    list.forEach(function (b, j) {
+      var p = planOf(b); if (!p) return;
+      var nx = p.steps.filter(function (s) { return s.meeting && s.meeting >= t; })[0]; if (!nx) return;
+      var i = C.committees.findIndex(function (cm) { return cm.id === nx.committee; });
+      var days = Math.min(Core.daysBetween(t, nx.meeting), RADAR_DAYS - 1);
+      var a = days / RADAR_DAYS * 2 * Math.PI + (j % 3 - 1) * 0.03, r = R0 + i * step;
+      svg += '<circle class="rd-dot" data-open="' + esc(b.id) + '" cx="' + (c + Math.sin(a) * r).toFixed(1) + '" cy="' + (c - Math.cos(a) * r).toFixed(1) + '" r="8" fill="' + COLOUR[p.status] + '"><title>' + esc(b.title + ' · ' + nx.short + ' ' + fmt(nx.meeting) + ' · ' + STATUS[p.status]) + '</title></circle>';
+    });
+    return '<svg viewBox="0 0 ' + S + ' ' + S + '" role="img" aria-label="Radar: each paper at its next committee, from the department committee in the middle to the Board outside">' + svg + '</svg>';
+  }
+
+  function renderTimeline(list) {
+    var rows = C.committees.slice().reverse();
+    var t0 = Core.addDays(today(), -7), days = 190;
+    var phone = Kit.device() === 'phone';
+    var W = phone ? 820 : 900, L = 64, R = 12, T = 24, RH = 42, H = T + rows.length * RH + 6;
+    function x(d) { return L + (Core.daysBetween(t0, d) / days) * (W - L - R); }
+    function y(id) { var i = rows.findIndex(function (c) { return c.id === id; }); return T + i * RH + RH / 2; }
+    var end = Core.addDays(t0, days), svg = '';
+    // Months
+    var d = t0.slice(0, 8) + '01';
+    while (d <= end) { if (d >= t0) { svg += '<line class="tl-grid" x1="' + x(d) + '" x2="' + x(d) + '" y1="' + (T - 6) + '" y2="' + (H - 4) + '"/><text class="tl-month" x="' + (x(d) + 4) + '" y="14">' + MONTHS[Number(d.slice(5, 7)) - 1] + ' ' + d.slice(2, 4) + '</text>'; } var m = Number(d.slice(5, 7)), yy = Number(d.slice(0, 4)); m++; if (m > 12) { m = 1; yy++; } d = yy + '-' + String(m).padStart(2, '0') + '-01'; }
+    rows.forEach(function (c, i) {
+      var yc = T + i * RH + RH / 2;
+      svg += '<line class="tl-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + yc + '" y2="' + yc + '" opacity=".6"/>';
+      svg += '<text class="tl-row-label" x="6" y="' + (yc + 4) + '">' + esc(c.short) + '</text>';
+      Core.meetingsBetween(c, t0, end, C).forEach(function (m) { if (true) svg += '<line class="tl-meet" x1="' + x(m) + '" x2="' + x(m) + '" y1="' + (yc - 9) + '" y2="' + (yc + 9) + '"/>'; });
+    });
+    svg += '<line class="tl-today" x1="' + x(today()) + '" x2="' + x(today()) + '" y1="' + (T - 6) + '" y2="' + (H - 4) + '"/>';
+    var colour = COLOUR;
+    list.forEach(function (b) {
+      var p = planOf(b); if (!p) return;
+      var pts = p.steps.filter(function (s) { return s.meeting && s.meeting <= end; });
+      if (pts.length > 1) svg += '<polyline class="tl-path" stroke="' + colour[p.status] + '" points="' + pts.map(function (s) { return x(s.meeting) + ',' + y(s.committee); }).join(' ') + '"/>';
+      pts.forEach(function (s) {
+        svg += '<circle class="tl-dot" data-open="' + esc(b.id) + '" cx="' + x(s.meeting) + '" cy="' + y(s.committee) + '" r="6" fill="' + colour[p.status] + '"><title>' + esc(b.title + ' · ' + s.short + ' ' + fmt(s.meeting) + ' · ' + STATUS[p.status]) + '</title></circle>';
+      });
+    });
+    return '<div class="tl-wrap"><svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Timeline of committee bookings">' + svg + '</svg></div>';
+  }
+
+  // ---------- Bookings ----------
+  function renderBookings() {
+    var q = filter.q.toLowerCase();
+    var all = visible();
+    var rows = all.map(function (b) { return { b: b, p: planOf(b) }; }).filter(function (r) {
+      if (!r.p) return false;
+      if (filter.status && r.p.status !== filter.status) return false;
+      if (filter.committee && Core.route(C, r.b.route).steps.indexOf(filter.committee) < 0) return false;
+      if (q && (r.b.title + ' ' + r.b.owner).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).sort(function (a, b) { return (a.p.finalMeeting || '9') < (b.p.finalMeeting || '9') ? -1 : 1; });
+    var h = '<div class="row" id="bookingsList"><h2 class="page-title" style="font-size:19px;margin-top:10px">' + (isManager() ? 'All bookings' : 'My bookings') + '</h2><span class="spacer"></span><button class="btn only-desktop" data-go="new">＋ New booking</button></div>' +
+      '<p class="lead">' + all.length + ' bookings in the log.</p>' +
+      '<div class="filters"><input id="fq" type="search" placeholder="Search title or owner" value="' + esc(filter.q) + '">' +
+      '<select id="fs"><option value="">All statuses</option>' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (filter.status === k ? ' selected' : '') + '>' + STATUS[k] + '</option>'; }).join('') + '</select>' +
+      '<select id="fc"><option value="">All committees</option>' + C.committees.map(function (c) { return '<option value="' + c.id + '"' + (filter.committee === c.id ? ' selected' : '') + '>' + esc(c.short) + '</option>'; }).join('') + '</select></div>';
+    if (!rows.length) return h + '<p class="muted">No bookings match.</p>';
+    if (Kit.device() === 'phone') {
+      h += '<div class="list">' + rows.map(function (r) {
+        return '<button class="item" data-open="' + esc(r.b.id) + '"><div class="what"><b>' + esc(r.b.title) + '</b><span class="muted small">' + esc(r.b.owner) + ' · ' + fmtShort(r.p.finalMeeting) + '</span><div style="margin-top:4px">' + routeHtml(r.b.route) + '</div></div>' + chip(r.p.status) + '</button>';
+      }).join('') + '</div>';
+    } else {
+      h += '<table class="grid"><thead><tr><th>Booking</th><th>Owner</th><th>Path</th><th>Next pre-read</th><th>Final meeting</th><th>Needed by</th><th>Status</th></tr></thead><tbody>' +
+        rows.map(function (r) {
+          return '<tr class="click" data-open="' + esc(r.b.id) + '"><td><b>' + esc(r.b.title) + '</b></td><td>' + esc(r.b.owner) + '</td><td>' + routeHtml(r.b.route) + '</td><td>' + nextPreRead(r.p) + '</td><td>' + fmt(r.p.finalMeeting) + '</td><td>' + fmt(r.b.neededBy) + '</td><td>' + chip(r.p.status) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+    return h;
+  }
+
+  function nextPreRead(p) { var s = p.steps.filter(function (x) { return x.deadline && x.deadline >= today(); })[0]; return s ? esc(s.short) + ' ' + fmtShort(s.deadline) : '–'; }
+  function openDetail(id) {
+    var b = byId(id); if (!b) return;
+    var p = planOf(b);
+    var el = Kit.sheet(
+      '<h2>' + esc(b.title) + '</h2><p class="muted small" style="margin:0 0 8px">' + esc(b.owner) + ' · ' + esc(Core.route(C, b.route).label) + '</p>' +
+      '<p>' + chip(p.status) + ' ' + esc(p.message) + '</p>' +
+      '<table class="steps"><thead><tr><th>Committee</th><th>Pre-read due</th><th>Meeting</th><th>Latest that works</th></tr></thead><tbody>' +
+      p.steps.map(function (s, i) {
+        return '<tr' + (p.breakAt === i ? ' class="bad"' : '') + '><td>' + esc(s.short) + '</td><td>' + fmtShort(s.deadline) + '</td><td>' + fmtShort(s.meeting) + '</td><td>' + fmtShort(s.latestMeeting) + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<p class="small muted">Ready from ' + fmt(b.readyFrom) + ' · needed by ' + fmt(b.neededBy) + (p.latestSubmit ? ' · last day to send it to ' + esc(p.steps[0].short) + ': ' + fmt(p.latestSubmit) : '') + '</p>' +
+      (b.note ? '<p>' + esc(b.note) + '</p>' : '') +
+      '<div class="kit-row"><button data-edit="' + esc(b.id) + '">Edit</button><button class="kit-quiet" data-delete="' + esc(b.id) + '">Delete</button><button class="kit-quiet" data-kit="close">Close</button></div>');
+    el.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-edit],[data-delete]'); if (!t) return;
+      if (t.dataset.edit) { Kit.closeSheet(); go('edit', t.dataset.edit); }
+      else if (confirm('Delete "' + b.title + '"?')) { store.remove(b.id); bookings = store.items(); Kit.closeSheet(); render(); }
+    });
+  }
+
+  // ---------- New / edit ----------
+  var draft = null;
+  function blankDraft() {
+    return { id: null, title: '', owner: me.name, route: 'fdc', readyFrom: today(), neededBy: Core.addDays(today(), 56), note: '' };
+  }
+  function feedback() {
+    var v = Core.validate(draft, C, bookings, today());
+    var p = v.ok ? planOf(draft) : null;
+    return { v: v, p: p };
+  }
+  function msgsHtml(v, f) {
+    return v.errors.concat(v.warnings).filter(function (m) { return m.field === f; }).map(function (m) {
+      return '<div class="msg ' + (v.errors.indexOf(m) >= 0 ? 'err' : 'warn') + '">' + esc(m.message) + '</div>';
+    }).join('');
+  }
+  function previewHtml(p) {
+    return p ? '<div class="card preview"><b>Plan</b> ' + chip(p.status) + '<p style="margin:6px 0">' + esc(p.message) + '</p><div class="small muted">' +
+      p.steps.map(function (s) { return esc(s.short) + ': pre-read due ' + fmtShort(s.deadline) + ', meeting ' + fmtShort(s.meeting); }).join('<br>') + '</div></div>' : '';
+  }
+  var FIELDS = ['title', 'owner', 'route', 'readyFrom', 'neededBy', 'note'];
+  // Update the messages and the plan while the user types, without redrawing the form.
+  function updateFeedback(touchedOnly) {
+    var fb = feedback();
+    FIELDS.forEach(function (f) {
+      var box = document.getElementById('m-' + f); if (!box) return;
+      var show = !touchedOnly || !!touched[f];
+      box.innerHTML = show ? msgsHtml(fb.v, f) : '';
+      box.parentNode.classList.toggle('bad', show && fb.v.errors.some(function (m) { return m.field === f; }));
+    });
+    var pv = document.getElementById('planPreview'); if (pv) pv.innerHTML = previewHtml(fb.p);
+    var sb = document.getElementById('saveBtn'); if (sb) { sb.disabled = !fb.v.ok; sb.style.opacity = fb.v.ok ? '' : '.5'; }
+  }
+  var touched = {};
+  function renderForm() {
+    if (!draft || draft._for !== (param || 'new')) {
+      draft = param && byId(param) ? Object.assign({}, byId(param)) : blankDraft();
+      draft._for = param || 'new';
+      touched = {};
+      if (draft.id) FIELDS.forEach(function (f) { touched[f] = true; });
+    }
+    function field(f, label, input) { return '<div class="field"><label for="f-' + f + '">' + label + '</label>' + input + '<div id="m-' + f + '"></div></div>'; }
+    setTimeout(function () { updateFeedback(true); }, 0);
+    return '<h1 class="page-title">' + (draft.id ? 'Edit booking' : 'New booking') + '</h1><p class="lead">Log the paper once. The app works out every deadline on the way up.</p>' +
+      '<form class="form" id="bookingForm" novalidate>' +
+      field('title', 'Title', '<input id="f-title" name="title" maxlength="' + (C.rules.titleMax + 20) + '" value="' + esc(draft.title) + '" placeholder="e.g. Liquidity stress test: Q1 results">') +
+      '<div class="pair">' +
+      field('owner', 'Owner', '<input id="f-owner" name="owner" list="people" value="' + esc(draft.owner) + '" placeholder="Who writes the paper?"><datalist id="people">' + C.users.map(function (u) { return '<option value="' + esc(u.name) + '">'; }).join('') + '</datalist>') +
+      field('route', 'How far it goes', '<select id="f-route" name="route">' + C.routes.map(function (r) { return '<option value="' + r.id + '"' + (draft.route === r.id ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select>') +
+      '</div><div class="pair">' +
+      field('readyFrom', 'Paper ready from', '<input id="f-readyFrom" type="date" name="readyFrom" value="' + esc(draft.readyFrom) + '">') +
+      field('neededBy', 'Decision needed by', '<input id="f-neededBy" type="date" name="neededBy" value="' + esc(draft.neededBy) + '">') +
+      '</div>' +
+      field('note', 'Note <span class="muted small">(optional)</span>', '<textarea id="f-note" name="note" rows="3">' + esc(draft.note) + '</textarea>') +
+      '<div id="planPreview"></div>' +
+      '<div class="row"><button class="btn" id="saveBtn" type="submit">' + (draft.id ? 'Save changes' : 'Save booking') + '</button><button class="btn quiet" type="button" data-go="home">Cancel</button></div>' +
+      '</form>';
+  }
+  function readForm() {
+    var f = document.getElementById('bookingForm'); if (!f) return;
+    FIELDS.forEach(function (k) { draft[k] = f.elements[k].value; });
+  }
+  function submitForm() {
+    readForm();
+    var v = Core.validate(draft, C, bookings, today());
+    if (!v.ok) { FIELDS.forEach(function (f) { touched[f] = true; }); updateFeedback(true); return; }
+    var b = { id: draft.id || ('b' + Date.now().toString(36)), title: draft.title.trim(), owner: draft.owner.trim(), route: draft.route, readyFrom: draft.readyFrom, neededBy: draft.neededBy, note: draft.note.trim() };
+    if (!store.put(b)) return;
+    bookings = store.items();
+    var p = planOf(b);
+    draft = null;
+    if (p.status === 'on-track') confetti();
+    Kit.toast(p.status === 'on-track' ? C.delight.message : p.message);
+    go('home');
+  }
+
+  // ---------- Delight (role 8) ----------
+  function confetti() {
+    if (!C.delight.confettiOnTrack) return;
+    for (var i = 0; i < 40; i++) {
+      var el = document.createElement('div'); el.className = 'confetti';
+      el.style.left = (30 + Math.random() * 40) + 'vw';
+      el.style.background = C.delight.confettiColours[i % C.delight.confettiColours.length];
+      el.style.setProperty('--dx', (Math.random() * 40 - 20) + 'vw');
+      el.style.setProperty('--rot', (Math.random() * 900 - 450) + 'deg');
+      el.style.animationDelay = (Math.random() * .25) + 's';
+      document.body.appendChild(el);
+      setTimeout(function (x) { x.remove(); }.bind(null, el), 1900);
+    }
+  }
+  var typed = '';
+  document.addEventListener('keydown', function (e) {
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (!e.key || e.key.length !== 1) return;
+    typed = (typed + e.key.toLowerCase()).slice(-C.delight.easterEggWord.length);
+    if (typed === C.delight.easterEggWord) { typed = ''; easterEgg(); }
+  });
+  function easterEgg() {
+    var el = document.createElement('div'); el.className = 'ship'; el.textContent = '⛵';
+    document.body.appendChild(el); setTimeout(function () { el.remove(); }, 4700);
+    Kit.toast(C.delight.easterEggMessage);
+  }
+
+  // ---------- Documents (PDF) ----------
+  function docsCard() {
+    if (!isManager()) return '<div class="card"><h2>Documents</h2><p class="muted small" style="margin:0">The manual, the welcome guide and the system descriptions are for managers. Switch to a manager to see them.</p></div>';
+    return '<div class="card"><h2>Documents</h2><p class="muted small" style="margin-top:0">Written from the app itself and shown as PDF: share, download or print from the viewer.</p><div class="list">' + C.documents.map(function (d) {
+      return '<button class="item" data-doc="' + esc(d.file) + '"><div class="date" style="font-size:28px">' + esc(d.icon) + '</div><div class="what"><b>' + esc(d.title) + '</b><span class="muted small">' + esc(d.for) + '</span></div><span class="pill">PDF</span></button>';
+    }).join('') + '</div></div>';
+  }
+  function openDoc(file) {
+    var d = C.documents.filter(function (x) { return x.file === file; })[0]; if (!d) return;
+    Kit.toast('Making the PDF…');
+    KitPdf.open('docs/' + d.file, {
+      title: d.title, subtitle: C.app.name + ' · ' + C.app.bank + ' · version ' + SHOWN_VERSIONS[0].version,
+      footer: C.app.name + ' · ' + C.app.bank + ' (made up) · ' + fmt(today()), accent: C.theme.navy,
+      fileName: C.app.name + ' - ' + d.title + '.pdf'
+    }).catch(function (err) { Kit.toast(err.message); });
+  }
+
+  function selfCheckCard() {
+    var problems = [];
+    bookings.forEach(function (b) { var p = planOf(b); if (p) Core.checkPlan(p, b, C).forEach(function (x) { problems.push(b.title + ': ' + x); }); });
+    return '<div class="card"><h2>Self-check</h2>' + (problems.length
+      ? '<p style="color:var(--late);margin-top:0">⚠️ ' + problems.length + ' problem(s) found:</p><ul class="small">' + problems.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'
+      : '<p style="color:var(--ok);margin:0">✓ All ' + bookings.length + ' plans pass the output checks.</p><p class="muted small" style="margin:4px 0 0">Every deadline is the right number of days before a real meeting, the steps come in order with time to revise, and each status matches the days to spare.</p>') + '</div>';
+  }
+
+  // ---------- About / More ----------
+  function renderAbout() {
+    return '<h1 class="page-title">More</h1>' + docsCard() +
+      '<h2 class="page-title" style="font-size:19px;margin-top:18px">About ' + esc(C.app.name) + '</h2>' +
+      '<div class="card"><p style="margin-top:0"><b>' + esc(C.app.tagline) + '</b> A new view of the committee booking log: log a paper once, and see every deadline on its way to the Executive Committee and the Board.</p>' +
+      '<p class="muted small">' + esc(C.app.credit) + ' The log used to be an Excel table with a report on top: easy to log, hard to see the whole picture.</p>' +
+      '<p class="muted small">' + esc(C.app.bank) + ' and everything in this app is made up. Never enter anything from work.</p></div>' +
+      '<div class="card only-phone"><h2>Using the app as</h2>' + whoSelect('who2') + '<p class="muted small">' + esc(C.roles[me.role]) + (me.quirk ? '. ' + esc(me.quirk) : '') + '</p></div>' +
+      selfCheckCard() +
+      '<div class="card"><h2>The team</h2><p class="muted small" style="margin-top:0">' + C.users.map(function (u) { return '<b>' + esc(u.name) + '</b>, ' + esc(u.role) + ', ' + esc(u.team) + (u.quirk ? ': ' + esc(u.quirk) : ''); }).join('<br>') + '</p></div>' +
+      '<div class="card"><h2>On your devices</h2><div class="row">' +
+      (Kit.isIOS() && !Kit.isStandalone() ? '<button class="btn quiet" data-action="install">📲 Add to the home screen</button>' : '') +
+      '<button class="btn quiet" data-action="computer">💻 Use it on your computer</button></div></div>' +
+      '<div class="card"><h2>Versions</h2>' + SHOWN_VERSIONS.map(function (v) { return '<p style="margin:0 0 8px"><b>' + esc(v.version) + '</b> <span class="muted small">' + esc(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</div>' +
+      '<div class="card"><h2>Demo data</h2><p class="muted small" style="margin-top:0">' + esc(storeNote()) + '</p><button class="btn danger" data-action="reset">Start again with the sample bookings</button></div>';
+  }
+
+  // ---------- Render ----------
+  function render() {
+    if (view === 'more') view = 'about';
+    renderChrome();
+    var m = document.getElementById('main');
+    m.innerHTML = view === 'new' || view === 'edit' ? renderForm()
+      : view === 'overview' ? renderOverview()
+      : view === 'about' ? renderAbout()
+      : renderHome();
+  }
+
+  // ---------- Events ----------
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-go],[data-open],[data-filter],[data-action],[data-doc]');
+    if (!t || t.closest('.kit-sheet-back') && !t.dataset.open) return;
+    if (t.dataset.go) { if (t.dataset.go === 'new') { draft = null; } go(t.dataset.go); }
+    else if (t.dataset.open) openDetail(t.dataset.open);
+    else if (t.dataset.doc) openDoc(t.dataset.doc);
+    else if (t.dataset.filter) { filter.status = t.dataset.filter; go('home'); var l = document.getElementById('bookingsList'); if (l) l.scrollIntoView(); }
+    else if (t.dataset.action === 'computer') Kit.showComputerLink();
+    else if (t.dataset.action === 'install') Kit.showInstallGuide();
+    else if (t.dataset.action === 'reset' && confirm(store.shared ? 'This puts the shared list back to the sample bookings, for everyone. Continue?' : 'Remove your changes and start again with the sample bookings?')) {
+      store.reset(); bookings = store.items(); go('home');
+    }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'fq') { filter.q = e.target.value; var pos = e.target.selectionStart; render(); var q = document.getElementById('fq'); q.focus(); q.setSelectionRange(pos, pos); }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'who' || e.target.id === 'who2') { me = C.users.filter(function (u) { return u.id === e.target.value; })[0]; localStorage.setItem(USER_SLOT, me.id); draft = null; render(); Kit.toast('Now using the app as ' + me.name + ', ' + me.role + '.'); }
+    else if (e.target.id === 'fs') { filter.status = e.target.value; render(); }
+    else if (e.target.id === 'fc') { filter.committee = e.target.value; render(); }
+    else if (e.target.closest('#bookingForm')) { readForm(); if (e.target.name) touched[e.target.name] = true; updateFeedback(true); }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.closest && e.target.closest('#bookingForm')) { readForm(); updateFeedback(true); }
+  });
+  document.addEventListener('submit', function (e) { if (e.target.id === 'bookingForm') { e.preventDefault(); submitForm(); } });
+  window.addEventListener('resize', (function () { var last = Kit.device(); return function () { if (Kit.device() !== last) { last = Kit.device(); render(); } }; })());
+
+  // ---------- The Ask chat: assistant and support desk ----------
+  function chatKnowledge() {
+    var R = C.rules;
+    return C.app.name + ' (' + C.app.tagline + ') is the committee booking log of the ' + C.app.department + ' in the ' + C.app.bank + ', a made-up bank. ' + C.app.credit + ' It replaces an Excel table with a report on top.\n' +
+      'Screens: This week (greeting, pre-reads and meetings due in the next ' + R.dueThisWeekDays + ' days, what needs attention, the list of bookings with search and filters); Overview (counts on track / tight / too late, a radar with rings from FDC in the middle to the Board outside where each dot is a paper at its next committee and the angle is how soon it meets, a timeline per committee, and what is next at ExCo and the Board); New booking (form with a live plan); More (documents as PDF for managers, versions, who you are, demo data).\n' +
+      'Fields: title (' + R.titleMin + '-' + R.titleMax + ' characters), owner, how far it goes (' + C.routes.map(function (r) { return r.label; }).join('; ') + '), paper ready from (at most ' + R.maxDaysInPast + ' days ago), decision needed by (after the ready date, at most about ' + Math.round(R.maxDaysAhead / 30) + ' months ahead), note (at most ' + R.noteMax + ' characters).\n' +
+      'Committees: ' + C.committees.map(function (c) { return c.name + ' (' + c.short + '), ' + (c.cadence.every === 'month' ? 'monthly on the ' + c.cadence.weekday + ' of week ' + c.cadence.week : 'every ' + c.cadence.weekday) + ', pre-read ' + c.leadDays + ' days before'; }).join('; ') + '. No meetings during ' + C.breaks.map(function (b) { return b.name + ' (' + b.from + ' to ' + b.to + ')'; }).join(' and ') + '.\n' +
+      'Rules: after a meeting the paper needs ' + R.reviseDays + ' days before the next level (7 before the Board). Too late = a step cannot be reached in time; the app says which step. Tight = fewer than ' + R.tightDays + ' days to spare at the final committee. Warnings: the summer break in the paper\'s window; Friday the 13th on its path (a joke). Errors stop saving: missing or too short title, decision before the ready date.\n' +
+      'Roles: a case handler sees their own bookings; a manager sees everything and the documents. Users: ' + C.users.map(function (u) { return u.name + ' (' + u.role + ', ' + u.team + (u.quirk ? '; ' + u.quirk : '') + ')'; }).join('; ') + '.\n' +
+      'Delight: confetti when a booking is on track, a greeting by time of day, and typing "' + C.delight.easterEggWord + '" outside a field sails a ship across the screen.';
+  }
+  function chatContext() {
+    var t = today(), list = visible().map(function (b) {
+      var p = planOf(b); if (!p) return '';
+      return '- ' + b.title + ' | owner ' + b.owner + ' | ' + Core.route(C, b.route).label + ' | ready ' + b.readyFrom + ' | needed by ' + b.neededBy + ' | ' + STATUS[p.status] + ': ' + p.message + ' | steps: ' + p.steps.map(function (s) { return s.short + ' pre-read ' + (s.deadline || '-') + ', meeting ' + (s.meeting || '-'); }).join('; ') + (b.note ? ' | note: ' + b.note : '');
+    });
+    var ctx = ['Today is ' + t + '. The user is ' + me.name + ', ' + me.role + '. They are on the "' + (view === 'about' ? 'More' : view) + '" screen.'];
+    ctx.push('\nThe bookings this user can see (' + list.length + '):\n' + (list.join('\n') || '(none)'));
+    if ((view === 'new' || view === 'edit') && draft) {
+      var v = Core.validate(draft, C, bookings, t);
+      ctx.push('\nForm messages: ' + (v.errors.concat(v.warnings).map(function (m) { return m.message; }).join(' ') || 'none') + '.');
+    }
+    return ctx.join(' ');
+  }
+  KitChat.mount({
+    appName: C.app.name,
+    knowledge: chatKnowledge(),
+    context: chatContext,
+    user: function () { return me.name; },
+    suggestions: ['What is due this week?', 'Which papers are too late, and at which step?', 'What does the radar show?', 'I have an idea for the app']
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

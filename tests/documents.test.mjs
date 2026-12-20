@@ -1,0 +1,36 @@
+// The documents: every one the app lists exists, has content, and turns into PDF blocks cleanly.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import { loadApp } from './load-app.mjs';
+
+const { CONFIG } = loadApp();
+const ctx = vm.createContext({ window: {} });
+vm.runInContext(readFileSync(fileURLToPath(new URL('../kit/pdf.js', import.meta.url)), 'utf8'), ctx);
+const KitPdf = vm.runInContext('window.KitPdf', ctx);
+const docs = CONFIG.documents || [];
+
+test('the app lists the four documents', () => {
+  assert.equal(docs.length, 4);
+});
+
+for (const d of docs) {
+  test(`${d.title}: exists, has a title and sections, and converts to PDF blocks`, () => {
+    const url = new URL(`../test/docs/${d.file}`, import.meta.url);
+    assert.ok(existsSync(url), d.file);
+    const md = readFileSync(url, 'utf8');
+    const blocks = KitPdf.parse(md);
+    assert.equal(blocks[0].type, 'h1');
+    assert.ok(blocks.filter((b) => b.type === 'h2').length >= 3, 'at least three sections');
+    assert.ok(md.length > 1000, 'has real content');
+    assert.match(md, /made up/i, 'says that the data is made up');
+  });
+}
+
+test('numbered lists keep counting when an item wraps onto the next line', () => {
+  const b = KitPdf.parse('1. One\n   more\n2. Two');
+  assert.equal(b.length, 1);
+  assert.deepEqual([...b[0].items], ['One more', 'Two']);
+});
