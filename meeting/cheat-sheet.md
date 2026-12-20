@@ -38,7 +38,7 @@ step (bottom of this page) and say: *"Just like on a cooking show, I have one re
   when build 1 is published, already connected. The test version is connected too.
 - **QR codes during the meeting: the 🔳 button** at the top right of the app (or the **Q** key).
   It shows a full-screen QR code with this computer's connection, ready to share in Teams. **Esc**
-  closes it. On that screen: **Main version / Test version**, and **Leave out the chat key**.
+  closes it. On that screen: **Live version / Test version**, and **Leave out the chat key**.
 - [ ] A new, empty session on the repository, on a fresh branch, with **fast mode on** (model
   menu on the message box, before anything is pasted; needs usage credits on Pro)
 - [ ] Shared presentation ready; View → Outline, Ctrl+A, Ctrl+C tested
@@ -126,7 +126,7 @@ description.
 
 - Click **🧪 Test version** at the top right of the app on the big screen. *"Same app, version 2,
   not live yet."* On their phones: tap **🧪 Test version** above the tab bar (no new scan needed).
-  **↩ Main version** goes back.
+  **↩ Live version** goes back.
 - **More → Documents:** open the internal audit description. Scroll slowly. Point at "About this
   build": *"This is about what you built twenty minutes ago."*
 - **💬 Ask:** "What does 'tight' mean?", then a screenshot: "Why is this booking red?"
