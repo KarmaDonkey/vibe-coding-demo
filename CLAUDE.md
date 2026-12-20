@@ -169,7 +169,8 @@ The presenter types these few words instead of pasting long prompts. Each means 
   publish it, and end with the address, the "Next, if you like:" list, and one line per choice
   made where the input was thin or contradictory.
 - **"Build 2"**: create a test version and build version 2 there; **do not release it**. Version
-  2 adds a **More** page for managers with the four documents as PDFs (from `drafts/docs/`, see
+  2 adds a **More** page with the four documents as PDFs, **open to every user and role** (no
+  role filter) (from `drafts/docs/`, see
   "Documents"), the **Ask** chat (the AI assistant and support desk, see "The chat"), and role 8's
   delight from the "Next, if you like" list. End with the test address.
 - **"Where are you?"**: one line: what you are doing now and how long it will take.
@@ -211,7 +212,9 @@ access would come from the organisation's permissions; here it is a demo switch.
 - In `test/docs/` (released to `docs/`): `user-manual.md`, `internal-audit.md` (system description
   for internal audit), `risk-function.md` (system description for the risk function),
   `welcome-guide.md` (for new users). Plain Markdown: `#`, `##`, lists, tables, `>` notes.
-- The app's Documents page lists them and opens each with `KitPdf.open(...)`.
+- The app's Documents page lists them and opens each with `KitPdf.open(...)`. **Everyone sees the
+  documents, in any role:** never hide them behind the role switch (the presenter must not have to
+  switch to a manager to show them).
 - **Start from the drafts (fast).** `drafts/docs/` holds ready drafts of the four documents.
   Copy them with `cp` into `test/docs/`, then edit only what this build needs; do not write the
   documents from scratch:
