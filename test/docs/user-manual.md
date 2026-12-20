@@ -26,7 +26,7 @@ Executive Committee and the Board.
 | This week | A greeting, every pre-read deadline and meeting in the next 7 days, the papers that need attention, and the list of bookings with search and filters |
 | Overview | Counts (on track, tight, too late), the radar, the timeline per committee, and what is next at the Executive Committee and the Board |
 | New booking | The form, with the plan worked out while you type |
-| More | The documents (managers), who you are, the self-check, versions and the demo data |
+| More | The documents, who you are, the self-check, versions and the demo data |
 
 On a phone the screens are in the tab bar at the bottom. On a computer they are in the sidebar.
 

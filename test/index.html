@@ -113,7 +113,7 @@ var CONFIG = {
     easterEggMessage: 'Land ahoy! Welcome to Utopia, where every paper reaches the Board on time.'
   },
 
-  // The four documents on the More page (managers), shown as PDF.
+  // The four documents on the More page (everyone can open them), shown as PDF.
   documents: [
     { file: 'user-manual.md', icon: '📘', title: 'User manual', for: 'Everyone: how to log a paper and read the overview' },
     { file: 'welcome-guide.md', icon: '👋', title: 'Welcome guide', for: 'New users: the app in five minutes' },
@@ -143,6 +143,8 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.2', date: '2026-12-20', notes: ['The documents on the More page are open to everyone, in any role.'] },
+  { version: '1.2-test.1', date: '2026-12-20', notes: ['Everyone can open the documents, not only managers.'] },
   { version: '1.1', date: '2026-12-20', notes: ['Reviewed by Ada Lind. More page for managers with the four documents as PDF, the Ask chat (questions and suggestions), a self-check, confetti, a time-of-day greeting and a hidden word to type.'] },
   { version: '1.1-test.1', date: '2026-12-20', notes: ['More page for managers with the four documents as PDF, the Ask chat (questions and suggestions), confetti, a time-of-day greeting and a hidden word to type.'] },
   { version: '1.0', date: '2026-12-20', notes: ['First version, built live from the eight roles: log a paper, see every pre-read deadline, this week\'s to-dos, the radar and the timeline up to the Board.'] }
@@ -901,7 +903,6 @@ var Core = (function () {
 
   // ---------- Documents (PDF) ----------
   function docsCard() {
-    if (!isManager()) return '<div class="card"><h2>Documents</h2><p class="muted small" style="margin:0">The manual, the welcome guide and the system descriptions are for managers. Switch to a manager to see them.</p></div>';
     return '<div class="card"><h2>Documents</h2><p class="muted small" style="margin-top:0">Written from the app itself and shown as PDF: share, download or print from the viewer.</p><div class="list">' + C.documents.map(function (d) {
       return '<button class="item" data-doc="' + esc(d.file) + '"><div class="date" style="font-size:28px">' + esc(d.icon) + '</div><div class="what"><b>' + esc(d.title) + '</b><span class="muted small">' + esc(d.for) + '</span></div><span class="pill">PDF</span></button>';
     }).join('') + '</div></div>';
@@ -985,11 +986,11 @@ var Core = (function () {
   function chatKnowledge() {
     var R = C.rules;
     return C.app.name + ' (' + C.app.tagline + ') is the committee booking log of the ' + C.app.department + ' in the ' + C.app.bank + ', a made-up bank. ' + C.app.credit + ' It replaces an Excel table with a report on top.\n' +
-      'Screens: This week (greeting, pre-reads and meetings due in the next ' + R.dueThisWeekDays + ' days, what needs attention, the list of bookings with search and filters); Overview (counts on track / tight / too late, a radar with rings from FDC in the middle to the Board outside where each dot is a paper at its next committee and the angle is how soon it meets, a timeline per committee, and what is next at ExCo and the Board); New booking (form with a live plan); More (documents as PDF for managers, versions, who you are, demo data).\n' +
+      'Screens: This week (greeting, pre-reads and meetings due in the next ' + R.dueThisWeekDays + ' days, what needs attention, the list of bookings with search and filters); Overview (counts on track / tight / too late, a radar with rings from FDC in the middle to the Board outside where each dot is a paper at its next committee and the angle is how soon it meets, a timeline per committee, and what is next at ExCo and the Board); New booking (form with a live plan); More (documents as PDF for everyone, versions, who you are, demo data).\n' +
       'Fields: title (' + R.titleMin + '-' + R.titleMax + ' characters), owner, how far it goes (' + C.routes.map(function (r) { return r.label; }).join('; ') + '), paper ready from (at most ' + R.maxDaysInPast + ' days ago), decision needed by (after the ready date, at most about ' + Math.round(R.maxDaysAhead / 30) + ' months ahead), note (at most ' + R.noteMax + ' characters).\n' +
       'Committees: ' + C.committees.map(function (c) { return c.name + ' (' + c.short + '), ' + (c.cadence.every === 'month' ? 'monthly on the ' + c.cadence.weekday + ' of week ' + c.cadence.week : 'every ' + c.cadence.weekday) + ', pre-read ' + c.leadDays + ' days before'; }).join('; ') + '. No meetings during ' + C.breaks.map(function (b) { return b.name + ' (' + b.from + ' to ' + b.to + ')'; }).join(' and ') + '.\n' +
       'Rules: after a meeting the paper needs ' + R.reviseDays + ' days before the next level (7 before the Board). Too late = a step cannot be reached in time; the app says which step. Tight = fewer than ' + R.tightDays + ' days to spare at the final committee. Warnings: the summer break in the paper\'s window; Friday the 13th on its path (a joke). Errors stop saving: missing or too short title, decision before the ready date.\n' +
-      'Roles: a case handler sees their own bookings; a manager sees everything and the documents. Users: ' + C.users.map(function (u) { return u.name + ' (' + u.role + ', ' + u.team + (u.quirk ? '; ' + u.quirk : '') + ')'; }).join('; ') + '.\n' +
+      'Roles: a case handler sees their own bookings; a manager sees everything. Everyone, in any role, can open the documents. Users: ' + C.users.map(function (u) { return u.name + ' (' + u.role + ', ' + u.team + (u.quirk ? '; ' + u.quirk : '') + ')'; }).join('; ') + '.\n' +
       'Delight: confetti when a booking is on track, a greeting by time of day, and typing "' + C.delight.easterEggWord + '" outside a field sails a ship across the screen.';
   }
   function chatContext() {

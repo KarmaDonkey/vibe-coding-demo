@@ -18,7 +18,7 @@ this plan as buttons: each prompt one click away, the speaking notes, a timer an
 
 1. **Build 1** (fast mode on): the roles' input becomes version 1. Three screens, small, quick.
 2. **QR code:** everyone tries version 1 on their phone.
-3. **Build 2**, started right after the QR code: the managers' version (More page, documents,
+3. **Build 2**, started right after the QR code: version 2 (More page, documents for everyone,
    the AI assistant, role 8's delight) is built **in the test version** while they explore.
    The main address does not change, so nothing is overwritten while they look at it.
 4. **Review and release:** show the test version, then "Release it". Everyone reloads.
@@ -93,13 +93,13 @@ list shows a yellow "Only on this phone" bar: tap **Connect** and follow the thr
 
 ---
 
-## Build 2: the managers' version, built while they explore
+## Build 2: version 2, built while they explore
 
 **Right after the QR code, type `Build 2`.** The session knows what it means (CLAUDE.md, "The
 live demo"). The long version, if you ever need it:
 
 > Create a test version and build version 2 there. Do not release it until I say so.
-> - Add a **More** page for managers, with the documents as PDFs: a user manual, a system
+> - Add a **More** page, open to everyone in any role, with the documents as PDFs: a user manual, a system
 >   description for internal audit, one for the risk function, and a welcome guide.
 > - Add the **Ask** chat, the AI assistant: it answers questions about the app and its bookings,
 >   reads screenshots, and works as the support desk that collects suggested improvements.
