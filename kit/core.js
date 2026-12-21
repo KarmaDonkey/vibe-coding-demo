@@ -549,9 +549,11 @@
     var a = appAddresses(), phone = deviceType() === 'phone';
     function place(href, text, title) {
       var l = document.createElement('a');
-      l.id = 'kitVersionLink'; l.href = href; l.textContent = text; l.title = title;
-      l.style.cssText = 'position:fixed;z-index:2900;' + (phone ? 'left:10px;bottom:calc(78px + env(safe-area-inset-bottom))' : 'right:' + (opts.qrButton !== false ? '68px' : '14px') + ';top:18px') +
-        ';font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;padding:9px 12px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.15);opacity:.85;' +
+      l.id = 'kitVersionLink'; l.href = href; l.title = title; l.setAttribute('aria-label', title);
+      // On a phone only a small round icon (🧪 or ↩), so it never covers the content.
+      l.textContent = phone ? text.split(' ')[0] : text;
+      l.style.cssText = 'position:fixed;z-index:2900;' + (phone ? 'left:12px;bottom:calc(80px + env(safe-area-inset-bottom));width:40px;height:40px;padding:0;display:grid;place-items:center;font:600 18px/1 system-ui,-apple-system,sans-serif' : 'right:' + (opts.qrButton !== false ? '68px' : '14px') + ';top:18px;font:600 13px/1 system-ui,-apple-system,sans-serif;padding:9px 12px') +
+        ';text-decoration:none;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.15);opacity:.85;' +
         (a.isTest ? 'background:#1f2430;color:#fff;border:1px solid #1f2430;opacity:.95' : 'background:#fff4c2;color:#3a2e00;border:1px solid #e0b400');
       document.body.appendChild(l);
     }

@@ -71,6 +71,7 @@
   var CSS = '' +
     '.kc-btn{position:fixed;right:16px;bottom:calc(16px + var(--kc-offset,0px) + env(safe-area-inset-bottom));z-index:3000;border:0;border-radius:999px;padding:12px 18px;font:600 15px system-ui,-apple-system,sans-serif;background:var(--kit-accent,#2f6df6);color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}' +
     '.kc{position:fixed;z-index:3100;display:flex;flex-direction:column;background:var(--kit-surface,#fff);color:var(--kit-ink,#1b1f27);font:15px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.3)}' +
+    '[data-device=phone] .kc-btn{width:52px;height:52px;padding:0;font-size:22px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom))}[data-device=phone] .kc-btn .kc-lbl{display:none}' +
     '[data-device=desktop] .kc,[data-device=tablet] .kc{right:20px;bottom:20px;width:380px;height:min(600px,calc(100vh - 40px));border-radius:16px;overflow:hidden}' +
     '[data-device=phone] .kc{inset:0;padding-top:env(safe-area-inset-top)}' +
     '.kc[hidden],.kc-btn[hidden]{display:none!important}' +
@@ -350,7 +351,7 @@
     if (document.getElementById('kc')) { draw(); return; }
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     var btn = document.createElement('button');
-    btn.className = 'kc-btn'; btn.id = 'kcBtn'; btn.textContent = '💬 Ask';
+    btn.className = 'kc-btn'; btn.id = 'kcBtn'; btn.setAttribute('aria-label', 'Ask'); btn.innerHTML = '💬<span class="kc-lbl"> Ask</span>';
     btn.setAttribute('aria-label', 'Ask a question about the app');
     var el = document.createElement('div');
     el.className = 'kc'; el.id = 'kc'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Ask ' + (o.appName || 'the app'));
