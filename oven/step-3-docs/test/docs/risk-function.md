@@ -36,6 +36,21 @@ spreadsheet log it replaces.
 | Help chat gives a wrong answer | Confusion | Short answers about the app only; labelled as AI; manual available | Low |
 | Work data typed into the demo | Information leaves the bank | Clear notice in the app and chat: made-up data only; names of real organisations are refused | Low |
 
+### Where each risk is stopped
+
+```diagram
+row: Wrong deadline | Pre-reads planned too late ; Unreviewed change | An error reaches every user ; Work data typed in | Information leaves the bank
+row: *Tests and self-check | Every calculation tested ; *Test version, four eyes | Tests and a review first ; *Made-up data only | Real names are refused
+row: Dates: low | Residual risk ; Changes: low | Residual risk ; Data: low | Residual risk in the demo
+arrow: Wrong deadline -> Tests and self-check : stopped by
+arrow: Unreviewed change -> Test version, four eyes : stopped by
+arrow: Work data typed in -> Made-up data only : stopped by
+arrow: Tests and self-check -> Dates: low : leaves
+arrow: Test version, four eyes -> Changes: low : leaves
+arrow: Made-up data only -> Data: low : leaves
+caption: Three of the risks in the table above: the risk, the control that stops it, what is left.
+```
+
 ## Compared with the spreadsheet log
 
 | | Spreadsheet log | Committee Radar |

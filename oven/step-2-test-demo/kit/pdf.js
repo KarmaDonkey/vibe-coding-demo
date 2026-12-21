@@ -12,7 +12,8 @@
  *   row: *The app | one web page ; GitHub | the code    (Title | short line; boxes split by ;
  *                                                         a * in front fills the box orange;
  *                                                         a - alone is an empty place, to line up)
- *   arrow: The app -> GitHub : label                     (-> one way, <-> both ways)
+ *   arrow: The app -> GitHub : label                     (-> one way, <-> both ways; the label
+ *                                                         comes after a spaced " : ")
  *   caption: A line under the drawing
  * Colours: always the Warm palette (orange accent, soft sand and peach, charcoal text; no deep
  * brown), whatever theme the app uses. The accent option is kept for old calls but not used.
@@ -80,7 +81,7 @@
               if (ti === '-') return { spacer: true, title: '' };   // an empty place, to line boxes up
               return { title: plain(ti), sub: plain((parts[1] || '').trim()), hot: hot };
             }).filter(function (bx) { return bx.title || bx.spacer; }));
-          } else if ((dm = dl.match(/^arrow:\s*(.+?)\s*(<->|->)\s*(.+?)\s*(?::\s*(.*))?$/i))) {
+          } else if ((dm = dl.match(/^arrow:\s*(.+?)\s*(<->|->)\s*(.+?)(?:\s+:\s+(.*))?\s*$/i))) {
             dg.arrows.push({ from: plain(dm[1]), to: plain(dm[3]), both: dm[2] === '<->', label: plain(dm[4] || '') });
           } else if ((dm = dl.match(/^caption:\s*(.*)$/i))) dg.caption = plain(dm[1]);
           i++;
@@ -260,7 +261,11 @@
       if (o.subtitle) { doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.text(plain(o.subtitle), M, 27); }
       y = 46;
 
-      blocks.forEach(function (b) {
+      // A heading stays on the same page as a drawing that follows it.
+      function diagramHeight(d) { return d.rows.length * 22 + (d.rows.length - 1) * 19 + 14; }
+      blocks.forEach(function (b, bi) {
+        var nx = blocks[bi + 1];
+        if (/^h[123]$/.test(b.type) && nx && nx.type === 'diagram') need(12 + diagramHeight(nx));
         if (b.type === 'h1') { y += 4; need(14); text(b.text, 16, 'bold', 0, head); y += 2; }
         else if (b.type === 'h2') { y += 4; need(12); text(b.text, 13.5, 'bold', 0, head); y += 1.5; }
         else if (b.type === 'h3') { y += 2; need(10); text(b.text, 11.5, 'bold'); y += 1; }
