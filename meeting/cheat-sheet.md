@@ -85,6 +85,9 @@ on their phone, and show it appear on the big screen a few seconds later.
 
 *Say: "Same list for everyone. At work, this would be a SharePoint list that IT runs for us."*
 
+*Point at **🧪 Test version** (top right; on phones the small 🧪 bottom left): "When I say version 2
+is ready, tap this. No new scan needed." Before then, a tap just says it is not ready yet.*
+
 *The phone version is calm on purpose, whatever the roles asked for: a short start page, one line
 per card, details on tap. The computer shows more. Role 2's look is the app's own theme;
 **About → Theme** switches to Warm (and back), kept on each device.*
