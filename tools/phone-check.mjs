@@ -31,8 +31,8 @@ if (!target || !/^https?:/.test(target)) {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.md': 'text/markdown', '.png': 'image/png', '.svg': 'image/svg+xml' };
   server = createServer(async (req, res) => {
     let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
-    try { res.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream' }); res.end(await readFile(join(root, p))); }
-    catch { res.writeHead(404); res.end(); }
+    let body; try { body = await readFile(join(root, p)); } catch { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'content-type': types[extname(p)] || 'application/octet-stream' }); res.end(body);
   });
   await new Promise(r => server.listen(0, r));
   target = 'http://localhost:' + server.address().port + '/' + (dir === root ? '' : dir.slice(root.length + 1).replace(/\\/g, '/') + '/');

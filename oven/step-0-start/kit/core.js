@@ -20,12 +20,46 @@
  *   - A small link to the other version (top right on computers, bottom left on phones): "🧪 Test version" in the main version (once test/ exists),
  *     "↩ Live version" in the test version. Kit.init({ versionLink: false }) hides it.
  *
+ *   - Themes (kit/theme.css, loaded by itself): the "Warm" theme is always in the package and the
+ *     calm phone basics apply to every app. The default is <html data-theme="…">: "warm", or
+ *     "own" for the app's own look (also when the attribute is missing). Kit.init({ themes: [{ id: 'own', name: '…' }] }) names the
+ *     app's looks; Kit.themeButtons() gives the buttons for the More page; Kit.setTheme(id).
+ *
  * The key is never written into the repository. It only lives on the person's device.
  * Usage: <script src="kit/core.js"></script> then Kit.init({ name, icon, colour }).
  */
 (function () {
   'use strict';
   var KIT_SRC = (document.currentScript && document.currentScript.src) || '';
+
+  // ---------- Themes: kit/theme.css, the default from <html data-theme>, the choice on the device ----------
+  var THEME_SLOT = 'vibe-coding-demo.theme', HTML_THEME = document.documentElement.getAttribute('data-theme') || 'own';
+  try {
+    var themeCss = document.createElement('link'); themeCss.rel = 'stylesheet'; themeCss.id = 'kitThemeCss';
+    themeCss.href = new URL('theme.css', KIT_SRC || location.href).href; document.head.appendChild(themeCss);
+  } catch (e) { /* no theme file: the app's own look */ }
+  (function () { var t = null; try { t = localStorage.getItem(THEME_SLOT); } catch (e) { /* none */ } document.documentElement.setAttribute('data-theme', t || HTML_THEME); })();
+  function themeList() {
+    var l = (opts.themes || []).slice();
+    if (!l.some(function (t) { return t.id === 'own'; }) && HTML_THEME === 'own') l.unshift({ id: 'own', name: 'Own' });
+    if (!l.some(function (t) { return t.id === 'warm'; })) l.push({ id: 'warm', name: 'Warm' });
+    return l;
+  }
+  function setTheme(id) {
+    document.documentElement.setAttribute('data-theme', id);
+    try { localStorage.setItem(THEME_SLOT, id); } catch (e) { /* this visit only */ }
+    document.querySelectorAll('[data-theme-pick]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-theme-pick') === id)); });
+  }
+  function themeButtons() {
+    var cur = document.documentElement.getAttribute('data-theme');
+    return '<div class="kit-themes" role="group" aria-label="Theme">' + themeList().map(function (t) {
+      return '<button type="button" data-theme-pick="' + esc(t.id) + '" aria-pressed="' + (t.id === cur) + '">' + esc(t.name) + (t.id === HTML_THEME ? ' (default)' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-theme-pick]');
+    if (b) setTheme(b.getAttribute('data-theme-pick'));
+  });
 
   // One storage slot for the whole demo site, so the test and main versions share the key.
   // Named clearly: every app under the same github.io address shares the browser's storage.
@@ -588,6 +622,9 @@
 
   function init(o) {
     Object.keys(o || {}).forEach(function (k) { if (o[k] != null) opts[k] = o[k]; });
+    // A theme chosen in another app on this site that this app does not have: back to the default.
+    var cur = document.documentElement.getAttribute('data-theme');
+    if (!themeList().some(function (t) { return t.id === cur; }) && cur !== HTML_THEME) document.documentElement.setAttribute('data-theme', HTML_THEME);
     injectCss();
     setTouchIcon();
     if (!document.querySelector('meta[name="apple-mobile-web-app-capable"]')) {
@@ -626,6 +663,9 @@
     showConnect: showConnect,
     showQr: showQr,
     showComputerLink: showComputerLink,
+    setTheme: setTheme,
+    theme: function () { return document.documentElement.getAttribute('data-theme'); },
+    themeButtons: themeButtons,
     sheet: sheet,
     closeSheet: closeSheet,
     toast: toast,
