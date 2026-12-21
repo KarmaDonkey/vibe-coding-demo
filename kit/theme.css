@@ -1,0 +1,59 @@
+/* The theme package and the calm phone basics. Loaded by kit/core.js for every app; do not copy it
+ * into an app and do not edit it for one build.
+ *
+ * "Warm" is always in the package, so people can always switch to it: a white page with soft sand
+ * cards, deep-brown text and an orange accent, low contrast between page and cards on purpose.
+ * The app's OWN look (what the users asked for, e.g. a cat café) is the app's base CSS variables
+ * and can be the default. The default is set in the HTML: <html data-theme="own"> (the app's look)
+ * or <html data-theme="warm"> (when the users said nothing about the look). No attribute = "own". List the app's look in Kit.init({ themes: [{ id: 'own', name: 'Cat café' }] });
+ * more looks are blocks  :root[data-theme=<id>] { --accent: …; --bg: …; }  in the app's <style>.
+ * People switch on the More page with Kit.themeButtons(); the choice is kept on the device.
+ *
+ * The variables every app uses: --accent --accent-soft --on-accent --bg --surface --soft --ink
+ * --muted --line --ok --tight --late (and --tent, --brown where needed).
+ */
+:root[data-theme=warm] {
+  --accent: #d4520f; --accent-soft: #fde7d8; --on-accent: #fff;
+  --bg: #fffcf9; --surface: #faf2ea; --soft: #f5e9de;
+  --ink: #3b211d; --muted: #7d6159; --line: #f0e2d5;
+  --ok: #2b7a4b; --tight: #a8660b; --late: #c0322b;
+  --brown: #512f2a; --tent: #cfe8ec;
+  --kit-accent: var(--accent); --kit-surface: #fff; --kit-ink: var(--ink);
+  color-scheme: light;
+}
+[data-theme=warm] .page-title { color: var(--accent); font-weight: 700; }
+[data-theme=warm] .card h2 { color: var(--brown); }
+[data-theme=warm] .card, [data-theme=warm] .item, [data-theme=warm] .kpi, [data-theme=warm] .unit,
+[data-theme=warm] .rp-wrap, [data-theme=warm] .rp-box, [data-theme=warm] table.grid { border-color: transparent; box-shadow: none; }
+[data-theme=warm] .card .item, [data-theme=warm] .card .unit { background: var(--bg); }
+[data-theme=warm] .topbar, [data-theme=warm] .tabs { background: var(--bg); }
+[data-theme=warm][data-device=desktop] .side, [data-theme=warm][data-device=tablet] .side { background: var(--surface); border-color: transparent; }
+[data-theme=warm] input, [data-theme=warm] select, [data-theme=warm] textarea { background: #fff; }
+[data-theme=warm] .rp-subj { background: var(--surface) !important; }
+
+/* ---------- The phone: calm on purpose ----------
+ * One idea per screen, one or two lines per card, nothing sideways, no long texts.
+ * tools/phone-check.mjs measures it. */
+[data-device=phone] .lead, [data-device=phone] .card > p.intro, [data-device=phone] .sandbox-note { display: none; }
+[data-device=phone] .topbar > div > span { display: none; }
+[data-device=phone] .topbar .who > span:last-child { display: none; }
+[data-device=phone] .topbar .who { padding: 3px; border-radius: 999px; }
+[data-device=phone] .page-title { font-size: 26px; margin: 6px 0 14px; }
+[data-device=phone] .item .what b, [data-device=phone] .item .what .small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-device=phone] .item { min-height: 60px; }
+[data-device=phone] .lolli .lr { min-height: 36px; }
+[data-device=phone] .lolli > .lr:last-child { display: none; }
+.ph-h { font-size: 15px; font-weight: 600; color: var(--muted); margin: 22px 2px 8px; }
+.ph-more { display: block; width: 100%; margin: 8px 0 0; padding: 12px; border: 0; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font: inherit; font-weight: 600; text-align: center; cursor: pointer; }
+.ph-search { display: flex; gap: 8px; margin-bottom: 12px; }
+.ph-search input { flex: 1; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 12px; font-size: 16px; }
+.ph-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.ph-filters[hidden] { display: none; }
+.ph-filters select { width: 100%; }
+.ph-done summary { list-style: none; } .ph-done summary::-webkit-details-marker { display: none; }
+.ph-done[open] summary { margin-bottom: 8px; }
+
+/* Theme buttons on the More page (Kit.themeButtons) */
+.kit-themes { display: flex; flex-wrap: wrap; gap: 8px; }
+.kit-themes button { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 9px 14px; font: inherit; cursor: pointer; min-height: 40px; }
+.kit-themes button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }

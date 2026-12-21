@@ -63,6 +63,8 @@ watching the conversation, so **be quick, be brief, and show progress, not code.
     - a small link to the other version ("🧪 Test version" / "↩ Live version"), added by itself (top right
       on computers, above the tab bar at the bottom left on phones); do not add another one.
     - helpers: `Kit.sheet(html)`, `Kit.closeSheet()`, `Kit.toast(text)`, `Kit.esc(text)`.
+  - `kit/theme.css`, loaded by `kit/core.js` by itself: the **theme package** and the calm phone
+    basics (see "Themes" and "The phone version"). Never copy or edit it for one build.
   - `kit/pdf.js`: `KitPdf.open('docs/user-manual.md', { title, subtitle, footer, accent })` turns
     a Markdown file into a real A4 PDF and shows it in a built-in viewer (zoom, share, download,
     print). **Only the Markdown content has to be written.**
@@ -87,6 +89,43 @@ watching the conversation, so **be quick, be brief, and show progress, not code.
   app, plus `-test` in the test version. Start with the sample data so the app is never empty. Offer "Start again with the
   sample bookings".
 - Accessible and calm: real buttons, labels on fields, good contrast, light and dark mode.
+
+## Themes
+
+- **The theme package is part of every build.** `kit/theme.css` holds the **Warm** theme (a white
+  page with soft sand cards, deep-brown text, an orange accent) and the kit always offers it.
+- **What the roles ask for about the look is the app's own theme**, not a change to Warm: the
+  app's base CSS variables, called `own` (for example a cat café), listed in
+  `Kit.init({ themes: [{ id: 'own', name: 'Cat café' }] })`. More looks: a block
+  `:root[data-theme=<id>] { --accent: …; --bg: …; }` per look, listed the same way.
+- **The default** is set on the `<html>` tag: `data-theme="own"` when the roles asked for a look,
+  `data-theme="warm"` when they did not. Never set `--accent` or other theme variables from
+  JavaScript (it would override every theme).
+- The More/About page has a **Theme** card with `Kit.themeButtons()`, so anyone can switch, for
+  example to Warm. The choice is kept on the device.
+- Every theme uses the same variables: `--accent --accent-soft --on-accent --bg --surface --soft
+  --ink --muted --line --ok --tight --late`. Keep the contrast between page and cards low.
+
+## The phone version
+
+People judge the app on their phone first. A cluttered phone screen looks like a weakness of
+AI-built apps, not of the design choices, so **the phone version is calm whatever the roles ask
+for**. The computer version can show more. Copy the phone screens from `oven/step-4-chat/test`
+(`renderRadarPhone`, the one-line booking cards, the More menu, the report as cards).
+
+- **Start page:** the three numbers, at most 3 things that need action (with "See all"), the next
+  3 meetings, at most one small chart. At most 3.5 screens long.
+- **Cards:** two lines at most: the title and one short line, plus the status. Paths, stages,
+  documents and topics go in the detail that opens on tap.
+- **Nothing sideways:** no wide tables or charts on a phone; turn them into cards.
+- **No long texts:** introductions (`.lead`, `p.intro`) are hidden on phones by the kit; keep any
+  other text under 160 characters. Version history: the latest 3, the rest folded away.
+- **Filters:** a search box and one "Filter" button; at most 3 controls on show.
+- **More** is a menu: one line per page or action, with an icon.
+- The kit makes the Ask button and the version link small round icons on phones.
+- **Run `node tools/phone-check.mjs` before every push that changes a screen** (it checks the
+  test version, else the main one; pass a folder to check another). Fix every problem it lists.
+  It runs here, not in the publish workflow.
 
 ## The app: the committee booking log
 
@@ -134,7 +173,7 @@ The audience writes one slide per role and the text is pasted in. Map it like th
 | # | Role | Goes into |
 |---|---|---|
 | 1 | Name & identity | `CONFIG.app` name, tagline, icon (an emoji) |
-| 2 | Look & feel | `CONFIG.theme` and the CSS variables |
+| 2 | Look & feel | the app's own theme (`own`, the default) in the CSS variables; Warm stays in the package |
 | 3 | Core function | the booking and lead-time calculation in `Core` |
 | 4 | Input | the fields, limits in `CONFIG.rules`, a sample booking with their story |
 | 5 | Output & charts | the overview (timeline or radar) |
@@ -144,13 +183,12 @@ The audience writes one slide per role and the text is pasted in. Map it like th
 
 - **First-build budget (speed matters: the audience is waiting).** The first build has at most
   **three screens**: the start page (what needs action), the booking form and the overview (role
-  5). One theme, light and dark, no drawings or animations. Keep the file small: about 50 KB,
+  5). One own theme (see "Themes"), no drawings or animations. Keep the file small: about 50 KB,
   like `oven/step-1-base`. Everything else that was asked for (more screens, role 8's delight,
   extra themes) is **not built yet**: end the reply with a short list "Next, if you like:" with
   one ready-to-paste line per item. Each is then built as its own quick step.
-- **Default look and overview** (when roles 2 and 5 give no other design): copy them from
-  `oven/step-1-base`: the calm theme, **dark by default** (`CONFIG.theme.mode`), and the overview
-  with a timeline per committee (named bars from deadline to meeting), a committee radar and a
+- **Default overview** (when role 5 gives no other design): copy it from `oven/step-1-base`: a
+  timeline per committee (named bars from deadline to meeting), a committee radar and a
   days-to-spare chart. Change only what the roles asked for.
 - Include **every role's personal touch** so each person can spot theirs in the app: in the first
   build as text, a colour or a setting (a name, a greeting, a rule); role 8's delight comes as
@@ -297,10 +335,10 @@ write it into a file. Back to the full app afterwards: restore `step-4-chat` and
 index.html             the app (main version)
 test/index.html        the test version (from step 2)
 test/docs/, docs/      documents as Markdown (from step 3)
-kit/                   shared platform layer: core.js, store.js, pdf.js, chat.js, docx.js, qrcode.js
+kit/                   shared platform layer: core.js, theme.css, store.js, pdf.js, chat.js, docx.js, qrcode.js
 data/utopia.json       made-up reference data
 tests/                 npm test
-tools/                 release.mjs, restore-step.sh, reset-to-start.sh, make-qr.html, rehearsal-timer.html, presenter.html, simulator.html, firestore.rules
+tools/                 phone-check.mjs, release.mjs, restore-step.sh, reset-to-start.sh, make-qr.html, rehearsal-timer.html, presenter.html, simulator.html, firestore.rules
 oven/                  the prepared steps, one folder each
 drafts/docs/           ready drafts of the four documents, filled in per build
 meeting/               presenter material (cheat sheet, role slide template, pre-dry run, sample role input)
