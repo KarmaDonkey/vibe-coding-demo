@@ -157,6 +157,19 @@ description.
 *"Reload your phones." Everyone has version 2. Say: "Nothing went live until someone had looked
 at it. That is a control."*
 
+**Then the slides (back in our own bank).** Two of them carry the new points:
+
+- **"What we do need: one shared path":** name the two mirrored roles. *"On the business side, a
+  **Business App Steward** owns the patterns, standards and reviewer checklists every app
+  follows. On the release train, an **App Platform Architect** mirrors that role and fits the
+  pattern to the architecture and infrastructure."*
+- **"Agile roles, built into every build":** the six reviewer cards (architect, security, quality,
+  risk and compliance, user experience, product owner), then the dark card. *"An Excel workbook
+  can reach the internet too: web queries, macros, Power Query. In Excel that is a conscious
+  choice; in an app one line of code can do it unnoticed. So every app gets a list of approved
+  addresses, leak tests and a security reviewer. Hard rules are tests, judgement comes from the
+  agents, and a person still approves."*
+
 ---
 
 ## Step 2: Now we do it for real (20–30 min)
