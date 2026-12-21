@@ -220,7 +220,12 @@ One at a time. Open each one on screen as it arrives.
 
 > Add a welcome guide that takes a new user around the app.
 
-*The internal audit description is the strongest card. Scroll through it slowly.*
+> Fill in the EUC record for the app: the register entry for the EUC inventory. Say for every
+> field where the answer comes from, and leave only what the owner must confirm.
+
+*The internal audit description is the strongest card. Scroll through it slowly. Then the EUC
+record: "More apps, no more EUC paperwork: it is updated with every release, and the owner
+confirms four things and signs."*
 
 ---
 
