@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | App | Committee Radar: Every paper on its way to the Board, at a glance. No pivot tables were harmed. |
-| Version | 1.1-test.1, 21 Dec 2026 |
+| Version | 1.1, 21 Dec 2026 |
 | Built by | The team, live, from eight roles' input |
 
 Committee Radar: the register entry for an end-user computing (EUC) application.
@@ -31,7 +31,7 @@ The "Filled from" column says where each answer comes from: the app's settings, 
 | Owner | Head of the Finance Department | App settings |
 | Built by | Analyst in the department, with an AI assistant | Version history |
 | Reviewer (four eyes) | A second person in the department | Version history |
-| Current version | 1.1-test.1, 21 Dec 2026 | Version history |
+| Current version | 1.1, 21 Dec 2026 | Version history |
 
 ## 2. Purpose and use
 

@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | App | Committee Radar: Every paper on its way to the Board, at a glance. No pivot tables were harmed. |
-| Version | 1.1-test.1, 21 Dec 2026 |
+| Version | 1.1, 21 Dec 2026 |
 | Built by | The team, live, from eight roles' input |
 | Screens | Radar (start page), This week, Bookings, New booking, Calendar, Report, Documents, More |
 | Overview | A timeline per committee coloured by status, a committee radar from FDC out to the Board, a list of what is due this week, days to spare |
