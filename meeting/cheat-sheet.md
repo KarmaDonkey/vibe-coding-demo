@@ -169,6 +169,12 @@ at it. That is a control."*
   choice; in an app one line of code can do it unnoticed. So every app gets a list of approved
   addresses, leak tests and a security reviewer. Hard rules are tests, judgement comes from the
   agents, and a person still approves."*
+- **"Your view: the good, the worrying, the unclear"** (about 3 min, the open round): only listen
+  and write down, on sticky notes or aloud. Answer nothing yet: the next slide does that.
+- **"What could we do now, soon, later?"** (about 2 min, the sort): place each note in a box: now,
+  with some work, not yet. Every worry and every "but IT…" goes in the **parking lot**. Decide
+  nothing; no timelines, licences or costs. *Close with: "We build and own our tools ourselves; IT
+  gives us the platform."*
 
 ---
 
