@@ -25,6 +25,20 @@ Committee, the Executive Committee and the Board. For each paper it calculates t
 deadline and meeting at every step, and flags papers that will be tight or too late. It replaces a
 spreadsheet log with a separate report on top: same data, new view.
 
+### How the parts fit together
+
+```diagram
+row: People | Case handlers and managers, on a phone or a computer
+row: *The app | One web page: the screens, the rules and the checks ; GitHub | The code, the test version and the full version history
+row: Shared list | The bookings, live for everyone ; Ask chat | Claude answers questions about the app ; Documents | SharePoint links, Microsoft 365 decides who opens them
+arrow: People -> The app : use
+arrow: GitHub -> The app : publishes
+arrow: The app <-> Shared list : reads and writes
+arrow: The app -> Ask chat : asks
+arrow: The app -> Documents : opens the link
+caption: The data in this demo is made up. At work each part would run on the organisation's own platforms.
+```
+
 ## 2. Ownership and roles
 
 | Role | Who | Responsibility |
@@ -104,6 +118,17 @@ published. They cover:
   be restored.
 - Special versions (for example for a project) are made as separate side versions and merged back
   only after review.
+
+### The path of a change
+
+```diagram
+row: *Test version | Every change starts here, yellow banner ; Tests | Must pass, or nothing is published ; Review | A second person looks (four eyes) ; Release | Copied to the main version ; Main version | What everyone uses
+arrow: Test version -> Tests
+arrow: Tests -> Review
+arrow: Review -> Release
+arrow: Release -> Main version
+caption: Nothing reaches the main version without passing tests and a review.
+```
 
 ## 8. AI assistant and support desk
 
