@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Committee Radar</title>
 <meta name="description" content="Committee bookings in the Bank of Utopia: what is on its way to the Executive Committee and the Board. Made-up data only.">
-<meta name="theme-color" content="#0f141c">
+<meta name="theme-color" content="#f8efe6">
 <script src="../kit/core.js"></script>
 <script src="../kit/store.js"></script>
 <script src="../kit/pdf.js"></script>
@@ -39,7 +39,8 @@ var CONFIG = {
   theme: {
     accent: '#2357d9',      // accent in light mode
     accentDark: '#7aa2ff',  // accent in dark mode
-    mode: 'dark',           // 'dark' (default), 'light', or 'auto' (follow the device)
+    accentWarm: '#d4520f',  // accent in the warm mode: orange
+    mode: 'warm',           // 'warm' (light, beige and orange), 'dark', 'light', or 'auto' (follow the device)
     mood: 'Calm: blue, white and grey, airy and minimal'
   },
 
@@ -241,6 +242,7 @@ var CONFIG = {
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.13-test.5', date: '2026-12-21', notes: ['New warm theme: light beige background, white cards and an orange accent. The layout is unchanged.'] },
   { version: '1.13-test.4', date: '2026-12-21', notes: ['A calmer phone version: a short start page, one line per card, filters behind one button, the report as cards, and a More menu. The computer version is unchanged.'] },
   { version: '1.13-test.3', date: '2026-12-20', notes: ['New Report page: the committee calendar in the layout of the old report, one row per paper and one column per committee.'] },
   { version: '1.13-test.2', date: '2026-12-14', notes: ['The booking form marks the fields you must fill in with a red *, and says which ones are still missing before you can save.'] },
@@ -786,6 +788,16 @@ var Core = (function () {
     --accent: #2357d9; --accent-soft: #ecf1fd; --on-accent: #fff; --bg: #ffffff; --surface: #ffffff; --soft: #f4f6f9;
     --ink: #1d2533; --muted: #6b7484; --line: #e6e8ec; --ok: #2f8f6b; --tight: #b7860f; --late: #c7473d; color-scheme: light;
   }
+  /* Warm: light beige background, white cards, deep-brown text, orange accent */
+  :root[data-mode=warm] {
+    --accent: #d4520f; --accent-soft: #fde4d3; --on-accent: #fff; --bg: #f8efe6; --surface: #ffffff; --soft: #f3e6da;
+    --ink: #3b211d; --muted: #7d6159; --line: #ead9cb; --ok: #2b7a4b; --tight: #a8660b; --late: #c0322b; --brown: #512f2a; --tent: #cfe8ec; color-scheme: light;
+  }
+  [data-mode=warm] .page-title, [data-mode=warm] .card h2 { color: var(--brown); }
+  [data-mode=warm] .page-title { color: var(--accent); font-weight: 700; }
+  [data-mode=warm][data-device=desktop] .side, [data-mode=warm][data-device=tablet] .side { background: #fbf6f0; }
+  [data-mode=warm] .topbar { background: var(--surface); }
+  [data-mode=warm] .card, [data-mode=warm] .item, [data-mode=warm] .kpi { box-shadow: 0 1px 2px rgba(81, 47, 42, .06); }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body { font: 15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
@@ -1029,7 +1041,7 @@ table.rp .rp-subj{position:sticky;left:0;background:var(--surface);border-right:
 table.rp tbody tr:nth-child(even) .rp-subj{background:var(--surface)}
 table.rp .rp-subj span{display:block;font-weight:400}
 .rp-nb{color:var(--late)}
-.rp-tent{background:color-mix(in srgb,var(--accent) 22%,transparent)!important;border-radius:4px;padding:0 3px}
+.rp-tent{background:var(--tent,color-mix(in srgb,var(--accent) 22%,transparent))!important;border-radius:4px;padding:0 3px}
 td.rp-tent{border-radius:0;padding:10px}
 [data-device=phone] table.rp td{font-size:14px;padding:8px}[data-device=phone] table.rp .rp-subj{min-width:130px;max-width:150px;font-size:13.5px}
 .tlc-i.done{background:color-mix(in srgb,var(--muted) 35%,transparent)}.tlc-i.done::after{background:var(--muted)}.lt .dt.done{background:var(--muted)}
@@ -1109,7 +1121,7 @@ td.rp-tent{border-radius:0;padding:10px}
     var mode = C.theme.mode || 'dark', root = document.documentElement;
     if (mode === 'auto') mode = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     root.setAttribute('data-mode', mode);
-    root.style.setProperty('--accent', mode === 'light' ? C.theme.accent : (C.theme.accentDark || C.theme.accent));
+    root.style.setProperty('--accent', mode === 'warm' ? (C.theme.accentWarm || C.theme.accent) : mode === 'light' ? C.theme.accent : (C.theme.accentDark || C.theme.accent));
   })();
   Kit.init({ name: C.app.name, icon: C.app.icon, colour: C.theme.accent });
 
