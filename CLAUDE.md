@@ -67,7 +67,8 @@ watching the conversation, so **be quick, be brief, and show progress, not code.
     basics (see "Themes" and "The phone version"). Never copy or edit it for one build.
   - `kit/pdf.js`: `KitPdf.open('docs/user-manual.md', { title, subtitle, footer, accent })` turns
     a Markdown file into a real A4 PDF and shows it in a built-in viewer (zoom, share, download,
-    print). **Only the Markdown content has to be written.**
+    print). **Only the Markdown content has to be written.** The PDFs always use the Warm palette
+    (orange, sand, peach, charcoal text; no deep brown), whatever the app's theme.
   - `kit/store.js`: `KitStore.list({ name, localSlot, seed, onChange })` keeps the bookings. When the
     QR code carried a shared store (`#db=<project id>`), **everyone sees the same list** within a few
     seconds; otherwise the list stays on the device. Use `put(record)`, `remove(id)`, `reset()`,

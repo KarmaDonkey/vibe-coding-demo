@@ -8,6 +8,8 @@
  *
  * Markdown supported: # ## ### headings, paragraphs, - and 1. lists, > notes, --- rules,
  * | tables |, **bold** and `code` inside text (shown as plain text in the PDF).
+ * Colours: always the Warm palette (orange accent, soft sand and peach, charcoal text; no deep
+ * brown), whatever theme the app uses. The accent option is kept for old calls but not used.
  * Libraries (jsPDF to draw, pdf.js to show) load from a CDN the first time they are needed.
  */
 (function () {
@@ -106,12 +108,23 @@
     return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [47, 109, 246];
   }
 
+  // The documents' palette: Warm, with charcoal text instead of the theme's deep brown.
+  var PAL = {
+    band: [212, 82, 15],      // cover band and table headers (white text on it)
+    head: [184, 71, 13],      // headings: a deeper orange, easy to read on white
+    ink: [38, 38, 38],        // body text: charcoal
+    note: [253, 231, 216],    // note boxes: peach
+    zebra: [250, 242, 234],   // every other table row: soft sand
+    line: [240, 226, 213],    // rules
+    muted: [125, 125, 125]    // footer
+  };
+
   function fromMarkdown(md, o) {
     o = o || {};
     return jsPDF().then(function (JsPDF) {
       var doc = new JsPDF({ unit: 'mm', format: 'a4' });
       var W = 210, H = 297, M = 20, CW = W - 2 * M, y = M;
-      var accent = hexToRgb(o.accent);
+      var accent = PAL.band, head = PAL.head, ink = PAL.ink;
       var blocks = parse(md);
       var title = plain(o.title || (blocks[0] && blocks[0].type === 'h1' ? blocks[0].text : 'Document'));
       if (blocks[0] && blocks[0].type === 'h1') blocks.shift();
@@ -119,7 +132,7 @@
       function need(h) { if (y + h > H - 18) { doc.addPage(); y = M; } }
       function text(str, size, style, indent, colour) {
         doc.setFont('helvetica', style || 'normal'); doc.setFontSize(size);
-        doc.setTextColor.apply(doc, colour || [30, 33, 40]);
+        doc.setTextColor.apply(doc, colour || ink);
         var lh = size * 0.42, x = M + (indent || 0);
         doc.splitTextToSize(str, CW - (indent || 0)).forEach(function (l) { need(lh); doc.text(l, x, y + lh * 0.8); y += lh; });
       }
@@ -132,24 +145,24 @@
       y = 46;
 
       blocks.forEach(function (b) {
-        if (b.type === 'h1') { y += 4; need(14); text(b.text, 16, 'bold', 0, accent); y += 2; }
-        else if (b.type === 'h2') { y += 4; need(12); text(b.text, 13.5, 'bold', 0, accent); y += 1.5; }
+        if (b.type === 'h1') { y += 4; need(14); text(b.text, 16, 'bold', 0, head); y += 2; }
+        else if (b.type === 'h2') { y += 4; need(12); text(b.text, 13.5, 'bold', 0, head); y += 1.5; }
         else if (b.type === 'h3') { y += 2; need(10); text(b.text, 11.5, 'bold'); y += 1; }
         else if (b.type === 'p') { text(b.text, 10.5); y += 2.5; }
         else if (b.type === 'ul' || b.type === 'ol') {
           b.items.forEach(function (it, n) {
             var mark = b.type === 'ol' ? (n + 1) + '.' : '-';
-            need(5); doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(30, 33, 40);
+            need(5); doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(ink[0], ink[1], ink[2]);
             doc.text(mark, M + 1.5, y + 3.6); text(it, 10.5, 'normal', 7); y += 0.8;
           });
           y += 2;
         } else if (b.type === 'note') {
           var lines = doc.splitTextToSize(b.text, CW - 10), h = lines.length * 4.6 + 5;
-          need(h); doc.setFillColor(242, 244, 248); doc.rect(M, y, CW, h, 'F');
+          need(h); doc.setFillColor(PAL.note[0], PAL.note[1], PAL.note[2]); doc.rect(M, y, CW, h, 'F');
           doc.setFillColor(accent[0], accent[1], accent[2]); doc.rect(M, y, 1.4, h, 'F');
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(30, 33, 40);
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(ink[0], ink[1], ink[2]);
           lines.forEach(function (l, n) { doc.text(l, M + 6, y + 6 + n * 4.6); }); y += h + 3;
-        } else if (b.type === 'hr') { need(6); doc.setDrawColor(200, 204, 212); doc.line(M, y + 2, M + CW, y + 2); y += 6; }
+        } else if (b.type === 'hr') { need(6); doc.setDrawColor(PAL.line[0], PAL.line[1], PAL.line[2]); doc.line(M, y + 2, M + CW, y + 2); y += 6; }
         else if (b.type === 'table' && b.rows.length) {
           var cols = Math.max.apply(null, b.rows.map(function (r) { return r.length; }));
           var cw = CW / cols;
@@ -159,7 +172,7 @@
             var rh = Math.max.apply(null, cells.map(function (l) { return l.length; })) * 4.1 + 3;
             need(rh);
             if (ri === 0) { doc.setFillColor(accent[0], accent[1], accent[2]); doc.rect(M, y, CW, rh, 'F'); doc.setTextColor(255, 255, 255); }
-            else { if (ri % 2 === 0) { doc.setFillColor(246, 247, 250); doc.rect(M, y, CW, rh, 'F'); } doc.setTextColor(30, 33, 40); }
+            else { if (ri % 2 === 0) { doc.setFillColor(PAL.zebra[0], PAL.zebra[1], PAL.zebra[2]); doc.rect(M, y, CW, rh, 'F'); } doc.setTextColor(ink[0], ink[1], ink[2]); }
             cells.forEach(function (l, c) { l.forEach(function (s, n) { doc.text(s, M + c * cw + 1.5, y + 4.6 + n * 4.1); }); });
             y += rh;
           });
@@ -169,7 +182,7 @@
 
       var pages = doc.getNumberOfPages(), foot = plain(o.footer || '');
       for (var p = 1; p <= pages; p++) {
-        doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(120, 124, 134);
+        doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(PAL.muted[0], PAL.muted[1], PAL.muted[2]);
         if (foot) doc.text(foot, M, H - 10);
         doc.text('Page ' + p + ' of ' + pages, W - M, H - 10, { align: 'right' });
       }
