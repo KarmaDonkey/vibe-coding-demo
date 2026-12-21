@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="warm">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Committee Radar</title>
 <meta name="description" content="Committee bookings in the Bank of Utopia: what is on its way to the Executive Committee and the Board. Made-up data only.">
-<meta name="theme-color" content="#0f141c">
+<meta name="theme-color" content="#fffcf9">
 <script src="../kit/core.js"></script>
 <script src="../kit/store.js"></script>
 
@@ -35,8 +35,9 @@ var CONFIG = {
 
   theme: {
     accent: '#2357d9',      // accent in light mode
-    accentDark: '#7aa2ff',  // accent in dark mode
-    mode: 'dark',           // 'dark' (default), 'light', or 'auto' (follow the device)
+    // The default theme is <html data-theme="warm">: the Warm theme from the kit (always included).
+    // The app's own look, the CSS variables below, is the theme 'own'. Switch on the More page.
+    looks: [{ id: 'own', name: 'Calm dark' }],
     mood: 'Calm: blue, white and grey, airy and minimal'
   },
 
@@ -551,13 +552,7 @@ var Core = (function () {
   if (IS_TEST) { var tb = document.createElement('div'); tb.className = 'test-banner'; tb.textContent = 'Test version: changes are tried here first. Not the version everyone uses.'; document.body.insertBefore(tb, document.body.firstChild); }
 
   document.title = C.app.name;
-  (function () {
-    var mode = C.theme.mode || 'dark', root = document.documentElement;
-    if (mode === 'auto') mode = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    root.setAttribute('data-mode', mode);
-    root.style.setProperty('--accent', mode === 'light' ? C.theme.accent : (C.theme.accentDark || C.theme.accent));
-  })();
-  Kit.init({ name: C.app.name, icon: C.app.icon, colour: C.theme.accent });
+  Kit.init({ themes: C.theme.looks, name: C.app.name, icon: C.app.icon, colour: C.theme.accent });
 
   // ---------- Data ----------
   function today() {
@@ -648,7 +643,33 @@ var Core = (function () {
   }
 
   // ---------- Radar (the overview) ----------
+  function phone() { return Kit.device() === 'phone'; }
+
+  // The phone start page: calm on purpose. Three numbers, what needs action, what is next,
+  // one small chart. Everything else is one tap away.
+  function renderRadarPhone() {
+    var t = today(), s = Core.summary(visible(), C, t);
+    var act = isManager()
+      ? Core.attention(visible(), C, t).map(function (x) { return { b: x.booking, p: x.plan, line: x.plan.status === 'late' ? 'Too late' : 'Tight: ' + x.plan.slackDays + ' days to spare' }; })
+      : [];
+    if (!isManager()) visible().forEach(function (b) { var p = planOf(b); var st = p && p.steps.filter(function (x) { return x.deadline && x.deadline >= t; })[0]; if (st) act.push({ b: b, p: p, line: 'Pre-read to ' + st.short + ' by ' + fmtShort(st.deadline), d: st.deadline }); });
+    if (!isManager()) act.sort(function (x, y) { return x.d < y.d ? -1 : 1; });
+    var top = s.upcoming.filter(function (u) { return (u.committee === 'board' || u.committee === 'exco') && u.meeting >= t; }).slice(0, 3);
+    function row(x) { return '<button class="item" data-open="' + esc(x.b.id) + '"><div class="what"><b>' + esc(x.b.title) + '</b><span class="muted small">' + esc(x.line) + '</span></div>' + chip(x.p.status) + '</button>'; }
+    return '<h1 class="page-title">' + (isManager() ? 'On its way up' : 'Hi ' + esc(me().name.split(' ')[0])) + '</h1>' + liveBadge() +
+      '<div class="kpis">' +
+      '<button class="kpi ok" data-filter="on-track"><b>' + s.counts['on-track'] + '</b>On track</button>' +
+      '<button class="kpi tight" data-filter="tight"><b>' + s.counts.tight + '</b>Tight</button>' +
+      '<button class="kpi late" data-filter="late"><b>' + s.counts.late + '</b>Too late</button></div>' +
+      '<h2 class="ph-h">' + (isManager() ? 'Needs attention' : 'Your next deadlines') + '</h2>' +
+      (act.length ? '<div class="list">' + act.slice(0, 3).map(row).join('') + '</div>' + (act.length > 3 ? '<button class="ph-more" data-go="bookings">See all ' + act.length + ' →</button>' : '') : '<p class="muted">Nothing needs action. 🎉</p>') +
+      '<h2 class="ph-h">Next at ExCo and the Board</h2>' +
+      (top.length ? '<div class="list">' + top.map(upcomingItem).join('') + '</div>' : '<p class="muted">Nothing booked yet.</p>') +
+      '<h2 class="ph-h">Days to spare</h2><div class="card">' + renderLollipop(5) + '</div>';
+  }
+
   function renderRadar() {
+    if (phone()) return renderRadarPhone();
     var s = Core.summary(visible(), C, today());
     var top = s.upcoming.filter(function (u) { return u.committee === 'board' || u.committee === 'exco'; }).slice(0, 8);
     return '<h1 class="page-title">' + (isManager() ? 'What is on its way up' : 'Your papers on their way up') + '</h1>' +
@@ -719,11 +740,12 @@ var Core = (function () {
     return '<div class="tlc-axis">' + ax + '</div>' + rows;
   }
 
-  function renderLollipop() {
+  function renderLollipop(max) {
     var lo = -21, hi = 42, X = function (v) { return (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100; }, z = X(0);
     var list = visible().map(function (b) { return { b: b, p: planOf(b) }; }).filter(function (r) { return r.p; })
       .sort(function (a, c) { return (a.p.slackDays == null ? -99 : a.p.slackDays) - (c.p.slackDays == null ? -99 : c.p.slackDays); });
     if (!list.length) return '<p class="muted">Nothing booked yet.</p>';
+    if (max) list = list.slice(0, max);
     return '<div class="lolli">' + list.map(function (r) {
       var v = r.p.slackDays, x = X(v == null ? lo : v);
       return '<button class="lr" data-open="' + esc(r.b.id) + '"><span title="' + esc(r.b.title) + '">' + esc(r.b.title) + '</span><div class="lt"><i class="z" style="left:' + z + '%"></i><i class="st" style="left:' + Math.min(z, x) + '%;width:' + Math.abs(x - z) + '%"></i><i class="dt ' + r.p.status + '" style="left:' + x + '%"></i></div><b>' + (v == null ? 'none' : (v > 0 ? '+' : '') + v + ' d') + '</b></button>';
@@ -789,7 +811,7 @@ var Core = (function () {
     if (!rows.length) return h + '<p class="muted">No bookings match.</p>';
     if (Kit.device() === 'phone') {
       h += '<div class="list">' + rows.map(function (r) {
-        return '<button class="item" data-open="' + esc(r.b.id) + '"><div class="what"><b>' + esc(r.b.title) + '</b><span class="muted small">' + esc(r.b.owner) + ' · ' + fmtShort(r.p.finalMeeting) + '</span><div style="margin-top:4px">' + routeHtml(r.b.route) + '</div></div>' + chip(r.p.status) + '</button>';
+        return '<button class="item" data-open="' + esc(r.b.id) + '"><div class="what"><b>' + esc(r.b.title) + '</b><span class="muted small">' + esc(r.b.owner.split(' ')[0]) + ' · ' + esc(Core.committee(C, Core.route(C, r.b.route).steps.slice(-1)[0]).short) + ' ' + fmtShort(r.p.finalMeeting) + '</span></div>' + chip(r.p.status) + '</button>';
       }).join('') + '</div>';
     } else {
       h += '<table class="grid"><thead><tr><th>Booking</th><th>Owner</th><th>Path</th><th>Final meeting</th><th>Needed by</th><th>Status</th></tr></thead><tbody>' +
@@ -917,13 +939,31 @@ var Core = (function () {
   }
 
   // ---------- About / More ----------
+  function renderAboutPhone() {
+    function m(icon, title, line, attr) { return '<button class="item" ' + attr + '><div class="date" style="font-size:24px">' + icon + '</div><div class="what"><b>' + title + '</b><span class="muted small">' + line + '</span></div><span class="muted">›</span></button>'; }
+    var v = SHOWN_VERSIONS;
+    function ver(x) { return '<p style="margin:0 0 4px"><b>' + esc(x.version) + '</b> <span class="muted small">' + esc(x.date) + '</span></p>' + x.notes.map(function (n) { return '<p style="margin:0 0 8px">' + esc(n) + '</p>'; }).join(''); }
+    return '<h1 class="page-title">More</h1><div class="list">' +
+      m('💻', 'Use it on your computer', 'Send yourself a link', 'data-action="computer"') +
+      (Kit.isIOS() && !Kit.isStandalone() ? m('📲', 'Add to the home screen', 'Open it like an app', 'data-action="install"') : '') +
+      m('👤', esc(me().name), esc((C.roles[me().role] || {}).label || '') + ' · tap to switch', 'data-action="switch-user"') +
+      '</div>' +
+      '<h2 class="ph-h">Theme</h2><div class="card">' + Kit.themeButtons() + '</div>' +
+      '<h2 class="ph-h">About</h2><div class="card"><p style="margin:0"><b>' + esc(C.app.tagline) + '</b> ' + esc(C.app.bank) + ' and everything in this app is made up.</p></div>' +
+      selfCheckCard() +
+      '<div class="card"><h2>What is new</h2>' + v.slice(0, 3).map(ver).join('') +
+      (v.length > 3 ? '<details><summary class="small muted">All ' + v.length + ' versions</summary>' + v.slice(3).map(ver).join('') + '</details>' : '') + '</div>' +
+      '<div class="card"><h2>Demo data</h2><p class="muted small" style="margin-top:0">' + esc(storeNote()) + '</p><button class="btn danger" data-action="reset">Start again with the sample bookings</button></div>';
+  }
   function renderAbout() {
+    if (phone()) return renderAboutPhone();
     return '<h1 class="page-title">About ' + esc(C.app.name) + '</h1>' +
       '<div class="card"><p style="margin-top:0"><b>' + esc(C.app.tagline) + '</b> A new view of the committee booking log: log a paper once, and see every deadline on its way to the Executive Committee and the Board.</p>' +
       '<p class="muted small">' + esc(C.app.bank) + ' and everything in this app is made up. Never enter anything from work.</p></div>' +
       '<div class="card"><h2>On your devices</h2><div class="row">' +
       (Kit.isIOS() && !Kit.isStandalone() ? '<button class="btn quiet" data-action="install">📲 Add to the home screen</button>' : '') +
       '<button class="btn quiet" data-action="computer">💻 Use it on your computer</button></div></div>' +
+      '<div class="card"><h2>Theme</h2>' + Kit.themeButtons() + '</div>' +
       '<div class="card"><h2>You and your role</h2><div class="row">' + whoButton() + '</div><p class="muted small">' + esc((C.roles[me().role] || {}).about || '') + '</p></div>' +
       selfCheckCard() +
       '<div class="card"><h2>Versions</h2>' + SHOWN_VERSIONS.map(function (v) { return '<p style="margin:0 0 8px"><b>' + esc(v.version) + '</b> <span class="muted small">' + esc(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</div>' +
@@ -934,7 +974,7 @@ var Core = (function () {
     var r = Core.selfCheck(bookings, C, today());
     return '<div class="card"><h2>Self-check</h2>' + (r.problems.length
       ? '<p class="check-bad">⚠️ ' + r.problems.length + ' problem(s) found in ' + r.plans + ' plans:</p><ul class="small">' + r.problems.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>'
-      : '<p class="check-ok" style="margin:0">✓ All ' + r.plans + ' plans pass the output checks.</p><p class="muted small" style="margin:4px 0 0">Every deadline is the right number of days before a real meeting, the steps come in order with time to revise, and each status matches the days to spare.</p>') + '</div>';
+      : '<p class="check-ok" style="margin:0">✓ All ' + r.plans + ' plans pass the output checks.</p><p class="muted small' + (phone() ? ' only-desktop' : '') + '" style="margin:4px 0 0">Every deadline is the right number of days before a real meeting, the steps come in order with time to revise, and each status matches the days to spare.</p>') + '</div>';
   }
 
   // ---------- Render ----------
