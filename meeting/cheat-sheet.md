@@ -138,7 +138,11 @@ description.
   purpose. Same data: red is not booked yet, blue is tentative. And the Radar shows the whole
   picture."* Tap a row: the full path opens.
 - **More → Documents:** open the internal audit description. Scroll slowly. Point at "About this
-  build": *"This is about what you built twenty minutes ago."*
+  build": *"This is about what you built twenty minutes ago."* Stop at the drawing under
+  Purpose (how the parts fit together): *"The AI even drew the architecture."* Further down, under
+  Change management: the path of a change, from test version to main version.
+- **Risk function description:** the drawing "Where each risk is stopped": risk, control, what is
+  left. *"Exactly what the risk function asks for, drawn from the app."*
 - **More → Documents → EUC record:** the three boxes at the top, the "Filled from" column, the
   comparison at the end. *"The one you all dread. 30 of 34 fields filled from the app itself; you
   confirm four and sign. It is updated with every release."*
