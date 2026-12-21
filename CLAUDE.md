@@ -69,6 +69,8 @@ watching the conversation, so **be quick, be brief, and show progress, not code.
     a Markdown file into a real A4 PDF and shows it in a built-in viewer (zoom, share, download,
     print). **Only the Markdown content has to be written.** The PDFs always use the Warm palette
     (orange, sand, peach, charcoal text; no deep brown), whatever the app's theme.
+    A fenced ```` ```diagram ```` block draws boxes and arrows (syntax at the top of `kit/pdf.js`); the
+    internal audit description has two (how the parts fit together, the path of a change).
   - `kit/store.js`: `KitStore.list({ name, localSlot, seed, onChange })` keeps the bookings. When the
     QR code carried a shared store (`#db=<project id>`), **everyone sees the same list** within a few
     seconds; otherwise the list stays on the device. Use `put(record)`, `remove(id)`, `reset()`,

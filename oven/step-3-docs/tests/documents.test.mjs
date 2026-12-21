@@ -34,3 +34,14 @@ test('numbered lists keep counting when an item wraps onto the next line', () =>
   assert.equal(b.length, 1);
   assert.deepEqual([...b[0].items], ['One more', 'Two']);
 });
+
+test('a diagram block becomes boxes in rows and arrows between them', () => {
+  const b = KitPdf.parse('```diagram\nrow: *The app | one web page ; GitHub | the code\narrow: GitHub -> The app : publishes\ncaption: Made up\n```');
+  assert.equal(b.length, 1);
+  assert.equal(b[0].type, 'diagram');
+  assert.equal(b[0].rows[0].length, 2);
+  assert.ok(b[0].rows[0][0].hot);
+  assert.equal(b[0].arrows[0].label, 'publishes');
+  const names = b[0].rows.flat().map((x) => x.title);
+  assert.ok(names.includes(b[0].arrows[0].from) && names.includes(b[0].arrows[0].to));
+});

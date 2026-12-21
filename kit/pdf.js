@@ -8,6 +8,11 @@
  *
  * Markdown supported: # ## ### headings, paragraphs, - and 1. lists, > notes, --- rules,
  * | tables |, **bold** and `code` inside text (shown as plain text in the PDF).
+ * Diagrams: boxes in rows joined by arrows, written as a fenced block (``` diagram ... ```):
+ *   row: *The app | one web page ; GitHub | the code    (Title | short line; boxes split by ;
+ *                                                         a * in front fills the box orange)
+ *   arrow: The app -> GitHub : label                     (-> one way, <-> both ways)
+ *   caption: A line under the drawing
  * Colours: always the Warm palette (orange accent, soft sand and peach, charcoal text; no deep
  * brown), whatever theme the app uses. The accent option is kept for old calls but not used.
  * Libraries (jsPDF to draw, pdf.js to show) load from a CDN the first time they are needed.
@@ -62,6 +67,26 @@
     while (i < lines.length) {
       var line = lines[i], t = line.trim(), m;
       if (!t) { flush(); i++; continue; }
+      if (/^```\s*diagram\s*$/i.test(t)) {
+        flush(); i++;
+        var dg = { type: 'diagram', rows: [], arrows: [], caption: '' };
+        while (i < lines.length && !/^```/.test(lines[i].trim())) {
+          var dl = lines[i].trim(), dm;
+          if ((dm = dl.match(/^row:\s*(.*)$/i))) {
+            dg.rows.push(dm[1].split(';').map(function (bx) {
+              var parts = bx.split('|'), ti = parts[0].trim(), hot = ti.charAt(0) === '*';
+              if (hot) ti = ti.slice(1).trim();
+              return { title: plain(ti), sub: plain((parts[1] || '').trim()), hot: hot };
+            }).filter(function (bx) { return bx.title; }));
+          } else if ((dm = dl.match(/^arrow:\s*(.+?)\s*(<->|->)\s*(.+?)\s*(?::\s*(.*))?$/i))) {
+            dg.arrows.push({ from: plain(dm[1]), to: plain(dm[3]), both: dm[2] === '<->', label: plain(dm[4] || '') });
+          } else if ((dm = dl.match(/^caption:\s*(.*)$/i))) dg.caption = plain(dm[1]);
+          i++;
+        }
+        i++;
+        blocks.push(dg);
+        continue;
+      }
       if ((m = t.match(/^(#{1,3})\s+(.*)$/))) { flush(); blocks.push({ type: 'h' + m[1].length, text: plain(m[2]) }); i++; continue; }
       if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)) { flush(); blocks.push({ type: 'hr' }); i++; continue; }
       if (/^\|.*\|$/.test(t)) {
@@ -137,6 +162,79 @@
         doc.splitTextToSize(str, CW - (indent || 0)).forEach(function (l) { need(lh); doc.text(l, x, y + lh * 0.8); y += lh; });
       }
 
+      // A boxes-and-arrows drawing: rows of boxes, arrows between them, an optional caption.
+      function drawDiagram(d) {
+        var GAP = 17, ROWGAP = 15, PAD = 3, MAXW = 62, boxes = {};
+        doc.setFontSize(8);
+        var subLines = 1;
+        d.rows.forEach(function (r) {
+          var g = r.length > 3 ? 7 : GAP, w = Math.min(MAXW, (CW - (r.length - 1) * g) / r.length); r.gap = g;
+          r.forEach(function (bx) { bx.w = w; bx.lines = bx.sub ? doc.splitTextToSize(bx.sub, w - 2 * PAD).slice(0, 3) : []; subLines = Math.max(subLines, bx.lines.length); });
+        });
+        var BH = 9 + subLines * 3.4 + 2;
+        var total = d.rows.length * BH + (d.rows.length - 1) * ROWGAP + (d.caption ? 8 : 2);
+        y += 2; need(total);
+        var top = y;
+        d.rows.forEach(function (r, ri) {
+          var rowW = r.length * r[0].w + (r.length - 1) * r.gap, x = M + (CW - rowW) / 2;
+          r.forEach(function (bx) {
+            bx.x = x; bx.y = top + ri * (BH + ROWGAP); bx.h = BH; bx.row = ri; boxes[bx.title] = bx;
+            if (bx.hot) { doc.setFillColor(accent[0], accent[1], accent[2]); doc.setDrawColor(accent[0], accent[1], accent[2]); }
+            else { doc.setFillColor(PAL.note[0], PAL.note[1], PAL.note[2]); doc.setDrawColor(232, 180, 146); }
+            doc.setLineWidth(0.4); doc.roundedRect(bx.x, bx.y, bx.w, BH, 2.5, 2.5, 'FD');
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+            doc.setTextColor.apply(doc, bx.hot ? [255, 255, 255] : head);
+            doc.text(bx.title, bx.x + bx.w / 2, bx.y + 6.2, { align: 'center' });
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+            doc.setTextColor.apply(doc, bx.hot ? [255, 255, 255] : ink);
+            bx.lines.forEach(function (l, n) { doc.text(l, bx.x + bx.w / 2, bx.y + 10.6 + n * 3.4, { align: 'center' }); });
+            x += bx.w + r.gap;
+          });
+        });
+        // Spread the ends of several arrows along the same edge of a box.
+        var ends = {};
+        function slot(bx, edge) { var k = bx.title + edge; ends[k] = ends[k] || { n: 0, i: 0 }; return ends[k]; }
+        var plan = d.arrows.map(function (a) {
+          var s = boxes[a.from], t = boxes[a.to];
+          if (!s || !t) return null;
+          var es = s.row === t.row ? (t.x > s.x ? 'r' : 'l') : (t.row > s.row ? 'b' : 't');
+          var et = s.row === t.row ? (t.x > s.x ? 'l' : 'r') : (t.row > s.row ? 't' : 'b');
+          slot(s, es).n++; slot(t, et).n++;
+          return { a: a, s: s, t: t, es: es, et: et };
+        }).filter(Boolean);
+        function point(bx, edge) {
+          var e = slot(bx, edge), f = (++e.i) / (e.n + 1);
+          if (edge === 'b') return [bx.x + bx.w * f, bx.y + bx.h];
+          if (edge === 't') return [bx.x + bx.w * f, bx.y];
+          return [edge === 'r' ? bx.x + bx.w : bx.x, bx.y + bx.h / 2];
+        }
+        function head2(x1, y1, x2, y2) {
+          var a = Math.atan2(y2 - y1, x2 - x1), L = 2.6, s = 0.45;
+          doc.triangle(x2, y2, x2 - L * Math.cos(a - s), y2 - L * Math.sin(a - s), x2 - L * Math.cos(a + s), y2 - L * Math.sin(a + s), 'F');
+        }
+        doc.setDrawColor(110, 110, 110); doc.setFillColor(110, 110, 110); doc.setLineWidth(0.45);
+        var labels = [];
+        plan.forEach(function (p) {
+          var A = point(p.s, p.es), B = point(p.t, p.et);
+          // Boxes above each other: a straight arrow through the part they share.
+          var lo = Math.max(p.s.x, p.t.x), hi = Math.min(p.s.x + p.s.w, p.t.x + p.t.w);
+          if (p.es !== 'l' && p.es !== 'r' && hi - lo > 10) { A[0] = B[0] = (lo + hi) / 2; }
+          doc.line(A[0], A[1], B[0], B[1]);
+          head2(A[0], A[1], B[0], B[1]);
+          if (p.a.both) head2(B[0], B[1], A[0], A[1]);
+          if (p.a.label) labels.push([p.a.label, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - (A[1] === B[1] ? 3.2 : 0)]);
+        });
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
+        labels.forEach(function (l) {
+          var w = doc.getTextWidth(l[0]) + 2.4;
+          doc.setFillColor(255, 255, 255); doc.rect(l[1] - w / 2, l[2] - 2.4, w, 3.8, 'F');
+          doc.setTextColor(90, 90, 90); doc.text(l[0], l[1], l[2] + 0.6, { align: 'center' });
+        });
+        y = top + d.rows.length * BH + (d.rows.length - 1) * ROWGAP;
+        if (d.caption) { doc.setFont('helvetica', 'italic'); doc.setFontSize(8.5); doc.setTextColor(PAL.muted[0], PAL.muted[1], PAL.muted[2]); doc.text(d.caption, M + CW / 2, y + 5.5, { align: 'center' }); y += 8; }
+        y += 4; doc.setLineWidth(0.2);
+      }
+
       // Cover band
       doc.setFillColor(accent[0], accent[1], accent[2]); doc.rect(0, 0, W, 34, 'F');
       doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(20);
@@ -163,6 +261,7 @@
           doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(ink[0], ink[1], ink[2]);
           lines.forEach(function (l, n) { doc.text(l, M + 6, y + 6 + n * 4.6); }); y += h + 3;
         } else if (b.type === 'hr') { need(6); doc.setDrawColor(PAL.line[0], PAL.line[1], PAL.line[2]); doc.line(M, y + 2, M + CW, y + 2); y += 6; }
+        else if (b.type === 'diagram' && b.rows.length) drawDiagram(b);
         else if (b.type === 'table' && b.rows.length) {
           var cols = Math.max.apply(null, b.rows.map(function (r) { return r.length; }));
           var cw = CW / cols;
