@@ -45,3 +45,9 @@ test('a diagram block becomes boxes in rows and arrows between them', () => {
   const names = b[0].rows.flat().map((x) => x.title);
   assert.ok(names.includes(b[0].arrows[0].from) && names.includes(b[0].arrows[0].to));
 });
+
+test('a box title with a colon still joins its arrow; the label comes after a spaced colon', () => {
+  const b = KitPdf.parse('```diagram\nrow: Tests | x\nrow: Dates: low | y\narrow: Tests -> Dates: low : leaves\n```');
+  assert.equal(b[0].arrows[0].to, 'Dates: low');
+  assert.equal(b[0].arrows[0].label, 'leaves');
+});
