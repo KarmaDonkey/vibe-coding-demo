@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="warm">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Committee Radar</title>
 <meta name="description" content="Committee bookings in the Bank of Utopia: what is on its way to the Executive Committee and the Board. Made-up data only.">
-<meta name="theme-color" content="#0f141c">
+<meta name="theme-color" content="#fffcf9">
 <script src="kit/core.js"></script>
 <script src="kit/store.js"></script>
 
@@ -35,8 +35,9 @@ var CONFIG = {
 
   theme: {
     accent: '#2357d9',      // accent in light mode
-    accentDark: '#7aa2ff',  // accent in dark mode
-    mode: 'dark',           // 'dark' (default), 'light', or 'auto' (follow the device)
+    // The default theme is <html data-theme="warm">: the Warm theme from the kit (always included).
+    // The app's own look, the CSS variables below, is the theme 'own'. Switch on the About page.
+    looks: [{ id: 'own', name: 'Calm dark' }],
     mood: 'Calm: blue, white and grey, airy and minimal'
   },
 
@@ -498,13 +499,7 @@ var Core = (function () {
   var view = 'radar', param = null, filter = { q: '', status: '', committee: '' };
 
   document.title = C.app.name;
-  (function () {
-    var mode = C.theme.mode || 'dark', root = document.documentElement;
-    if (mode === 'auto') mode = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    root.setAttribute('data-mode', mode);
-    root.style.setProperty('--accent', mode === 'light' ? C.theme.accent : (C.theme.accentDark || C.theme.accent));
-  })();
-  Kit.init({ name: C.app.name, icon: C.app.icon, colour: C.theme.accent });
+  Kit.init({ themes: C.theme.looks, name: C.app.name, icon: C.app.icon, colour: C.theme.accent });
 
   // ---------- Data ----------
   function today() {
@@ -573,7 +568,28 @@ var Core = (function () {
   }
 
   // ---------- Radar (the overview) ----------
+  // The phone start page: calm on purpose. Three numbers, what needs action, what is next,
+  // one small chart. Everything else is one tap away.
+  function renderRadarPhone() {
+    var t = today(), s = Core.summary(bookings, C, t);
+    var act = bookings.map(function (b) { return { b: b, p: planOf(b) }; }).filter(function (x) { return x.p && x.p.status !== 'on-track'; })
+      .sort(function (x, y) { return (x.p.slackDays == null ? -99 : x.p.slackDays) - (y.p.slackDays == null ? -99 : y.p.slackDays); });
+    var top = s.upcoming.filter(function (u) { return (u.committee === 'board' || u.committee === 'exco') && u.meeting >= t; }).slice(0, 3);
+    function row(x) { return '<button class="item" data-open="' + esc(x.b.id) + '"><div class="what"><b>' + esc(x.b.title) + '</b><span class="muted small">' + (x.p.status === 'late' ? 'Too late' : x.p.slackDays + ' days to spare') + '</span></div>' + chip(x.p.status) + '</button>'; }
+    return '<h1 class="page-title">On its way up</h1>' + liveBadge() +
+      '<div class="kpis">' +
+      '<button class="kpi ok" data-filter="on-track"><b>' + s.counts['on-track'] + '</b>On track</button>' +
+      '<button class="kpi tight" data-filter="tight"><b>' + s.counts.tight + '</b>Tight</button>' +
+      '<button class="kpi late" data-filter="late"><b>' + s.counts.late + '</b>Too late</button></div>' +
+      '<h2 class="ph-h">Needs attention</h2>' +
+      (act.length ? '<div class="list">' + act.slice(0, 3).map(row).join('') + '</div>' + (act.length > 3 ? '<button class="ph-more" data-go="bookings">See all ' + act.length + ' →</button>' : '') : '<p class="muted">Nothing needs action. 🎉</p>') +
+      '<h2 class="ph-h">Next at ExCo and the Board</h2>' +
+      (top.length ? '<div class="list">' + top.map(upcomingItem).join('') + '</div>' : '<p class="muted">Nothing booked yet.</p>') +
+      '<h2 class="ph-h">Days to spare</h2><div class="card">' + renderLollipop(5) + '</div>';
+  }
+
   function renderRadar() {
+    if (Kit.device() === 'phone') return renderRadarPhone();
     var s = Core.summary(bookings, C, today());
     var top = s.upcoming.filter(function (u) { return u.committee === 'board' || u.committee === 'exco'; }).slice(0, 8);
     return '<h1 class="page-title">What is on its way up</h1>' +
@@ -627,11 +643,12 @@ var Core = (function () {
     return '<div class="tlc-axis">' + ax + '</div>' + rows;
   }
 
-  function renderLollipop() {
+  function renderLollipop(max) {
     var lo = -21, hi = 42, X = function (v) { return (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100; }, z = X(0);
     var list = bookings.map(function (b) { return { b: b, p: planOf(b) }; }).filter(function (r) { return r.p; })
       .sort(function (a, c) { return (a.p.slackDays == null ? -99 : a.p.slackDays) - (c.p.slackDays == null ? -99 : c.p.slackDays); });
     if (!list.length) return '<p class="muted">Nothing booked yet.</p>';
+    if (max) list = list.slice(0, max);
     return '<div class="lolli">' + list.map(function (r) {
       var v = r.p.slackDays, x = X(v == null ? lo : v);
       return '<button class="lr" data-open="' + esc(r.b.id) + '"><span title="' + esc(r.b.title) + '">' + esc(r.b.title) + '</span><div class="lt"><i class="z" style="left:' + z + '%"></i><i class="st" style="left:' + Math.min(z, x) + '%;width:' + Math.abs(x - z) + '%"></i><i class="dt ' + r.p.status + '" style="left:' + x + '%"></i></div><b>' + (v == null ? 'none' : (v > 0 ? '+' : '') + v + ' d') + '</b></button>';
@@ -697,7 +714,7 @@ var Core = (function () {
     if (!rows.length) return h + '<p class="muted">No bookings match.</p>';
     if (Kit.device() === 'phone') {
       h += '<div class="list">' + rows.map(function (r) {
-        return '<button class="item" data-open="' + esc(r.b.id) + '"><div class="what"><b>' + esc(r.b.title) + '</b><span class="muted small">' + esc(r.b.owner) + ' · ' + fmtShort(r.p.finalMeeting) + '</span><div style="margin-top:4px">' + routeHtml(r.b.route) + '</div></div>' + chip(r.p.status) + '</button>';
+        return '<button class="item" data-open="' + esc(r.b.id) + '"><div class="what"><b>' + esc(r.b.title) + '</b><span class="muted small">' + esc(r.b.owner) + ' · ' + fmtShort(r.p.finalMeeting) + ' · ' + esc(Core.committee(C, Core.route(C, r.b.route).steps.slice(-1)[0]).short) + '</span></div>' + chip(r.p.status) + '</button>';
       }).join('') + '</div>';
     } else {
       h += '<table class="grid"><thead><tr><th>Booking</th><th>Owner</th><th>Path</th><th>Final meeting</th><th>Needed by</th><th>Status</th></tr></thead><tbody>' +
@@ -832,6 +849,7 @@ var Core = (function () {
       '<div class="card"><h2>On your devices</h2><div class="row">' +
       (Kit.isIOS() && !Kit.isStandalone() ? '<button class="btn quiet" data-action="install">📲 Add to the home screen</button>' : '') +
       '<button class="btn quiet" data-action="computer">💻 Use it on your computer</button></div></div>' +
+      '<div class="card"><h2>Theme</h2>' + Kit.themeButtons() + '</div>' +
       '<div class="card"><h2>Versions</h2>' + VERSIONS.map(function (v) { return '<p style="margin:0 0 8px"><b>' + esc(v.version) + '</b> <span class="muted small">' + esc(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</div>' +
       '<div class="card"><h2>Demo data</h2><p class="muted small" style="margin-top:0">' + esc(storeNote()) + '</p><button class="btn danger" data-action="reset">Start again with the sample bookings</button></div>';
   }
