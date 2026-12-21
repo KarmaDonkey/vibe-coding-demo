@@ -156,11 +156,13 @@
       do: ['Open the app on the big screen.',
            'Show the QR code: click <b>🔳</b> at the top right of the app, or press <b>Q</b> (<b>Esc</b> closes it). It carries the shared list and the chat key. Give them time to scan.',
            'Ask one person to add a booking on their phone; show it appear on the big screen.',
+           'The phone version is calm on purpose (short start page, one line per card); the computer shows more. <b>About → Theme</b> switches between role 2\'s look and Warm.',
            'Then go straight to the next step: start build 2 while they explore.'],
       actions: [['link', '🌐 Open the app', SITE], ['qrshow', '🔳 Show the QR code']],
       say: ['<p>"Take out your phone and scan. This is version 1, built from what you wrote ten minutes ago."</p>',
             '<p>"Look for your personal touch. Add a booking: everyone sees the same list within seconds."</p>',
-            '<p>"At work, this list would be a SharePoint list that IT runs for us."</p>'] },
+            '<p>"At work, this list would be a SharePoint list that IT runs for us."</p>',
+            '<p>"On your phone it stays calm: one line per card, tap for the details. Prefer another look? About, then Theme."</p>'] },
 
     { title: 'Start build 2', kicker: 'Step 5 · while they explore', min: 1,
       do: ['In the Claude chat, type <b class="cmd">Build 2</b> and press <b>Enter</b>. Then press <b>Next</b> here.',
@@ -180,7 +182,7 @@
 
     { title: 'The reveal: version 2', kicker: 'Step 7 · test version on the big screen', min: 6,
       do: ['Open the test version (yellow banner).',
-           '<b>📊 Report</b> (sidebar; phones: More → Report): the layout they know from Excel. Tap a row to open its full path.',
+           '<b>📊 Report</b> (sidebar; phones: More → Report, one card per paper): the layout they know from Excel. Tap a row to open its full path.',
            '<b>More → Documents</b>: open the internal audit description. Scroll slowly. Point at "About this build".',
            '<b>💬 Ask</b>: "What does tight mean?", then a screenshot: "Why is this booking red?"',
            'Support desk: "It would be nice to see the Board date on each card." Then tap <b>💡</b>.',

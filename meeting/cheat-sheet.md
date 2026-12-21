@@ -85,6 +85,10 @@ on their phone, and show it appear on the big screen a few seconds later.
 
 *Say: "Same list for everyone. At work, this would be a SharePoint list that IT runs for us."*
 
+*The phone version is calm on purpose, whatever the roles asked for: a short start page, one line
+per card, details on tap. The computer shows more. Role 2's look is the app's own theme;
+**About → Theme** switches to Warm (and back), kept on each device.*
+
 *Tell them to use the app in the browser. Anyone who wants an icon on the home screen should use
 **About → 📲 Add to the home screen**, not Safari's own Share menu. An icon that is not on the shared
 list shows a yellow "Only on this phone" bar: tap **Connect** and follow the three steps.*
@@ -130,7 +134,7 @@ description.
 - Click **🧪 Test version** at the top right of the app on the big screen. *"Same app, version 2,
   not live yet."* On their phones: tap **🧪 Test version** above the tab bar (no new scan needed).
   **↩ Live version** goes back.
-- **📊 Report** (sidebar; phones: More → Report): *"The view you know from Excel, kept on
+- **📊 Report** (sidebar; phones: More → Report, one card per paper): *"The view you know from Excel, kept on
   purpose. Same data: red is not booked yet, blue is tentative. And the Radar shows the whole
   picture."* Tap a row: the full path opens.
 - **More → Documents:** open the internal audit description. Scroll slowly. Point at "About this
