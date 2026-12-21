@@ -1745,6 +1745,7 @@ td.rp-tent{border-radius:0;padding:10px}
   function renderAboutPhone() {
     function m(icon, title, line, attr) { return '<button class="item" ' + attr + '><div class="date" style="font-size:24px">' + icon + '</div><div class="what"><b>' + title + '</b><span class="muted small">' + line + '</span></div><span class="muted">›</span></button>'; }
     var v = SHOWN_VERSIONS;
+    function ver(x) { return '<p style="margin:8px 0 4px"><b>' + esc(x.version) + '</b> <span class="muted small">' + esc(x.date) + '</span></p>' + x.notes.map(function (n) { return '<p style="margin:0 0 8px">' + esc(n) + '</p>'; }).join(''); }
     return '<h1 class="page-title">More</h1><div class="list">' +
       m('📊', 'Report', 'The committee calendar, as in the old report', 'data-go="report"') +
       m('🧭', 'Browse', 'By team, committee, month or topic', 'data-go="browse"') +
@@ -1756,8 +1757,8 @@ td.rp-tent{border-radius:0;padding:10px}
       '<h2 class="ph-h">Theme</h2><div class="card">' + Kit.themeButtons() + '</div>' +
       '<h2 class="ph-h">About</h2><div class="card"><p style="margin:0"><b>' + esc(C.app.tagline) + '</b> ' + esc(C.app.bank) + ' and everything in this app is made up.</p></div>' +
       selfCheckCard() +
-      '<div class="card"><h2>What is new</h2>' + v.slice(0, 3).map(function (x) { return '<p style="margin:0 0 8px"><b>' + esc(x.version) + '</b> <span class="muted small">' + esc(x.date) + '</span><br>' + x.notes.map(esc).join('<br>') + '</p>'; }).join('') +
-      (v.length > 3 ? '<details><summary class="small muted">All ' + v.length + ' versions</summary>' + v.slice(3).map(function (x) { return '<p style="margin:8px 0 0"><b>' + esc(x.version) + '</b> <span class="muted small">' + esc(x.date) + '</span><br>' + x.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</details>' : '') + '</div>' +
+      '<div class="card"><h2>What is new</h2>' + v.slice(0, 3).map(ver).join('') +
+      (v.length > 3 ? '<details><summary class="small muted">All ' + v.length + ' versions</summary>' + v.slice(3).map(ver).join('') + '</details>' : '') + '</div>' +
       '<div class="card"><h2>Demo data</h2><p class="muted small" style="margin-top:0">' + esc(storeNote()) + '</p><button class="btn danger" data-action="reset">Start again with the sample bookings</button></div>';
   }
   function renderAbout() {

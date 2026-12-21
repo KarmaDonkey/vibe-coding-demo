@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="warm">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Committee Radar</title>
 <meta name="description" content="Committee bookings in the Bank of Utopia: what is on its way to the Executive Committee and the Board. Made-up data only.">
-<meta name="theme-color" content="#0f141c">
+<meta name="theme-color" content="#fffcf9">
 <script src="kit/core.js"></script>
 <script src="kit/store.js"></script>
 <script src="kit/pdf.js"></script>
@@ -38,10 +38,14 @@ var CONFIG = {
 
   theme: {
     accent: '#2357d9',      // accent in light mode
-    accentDark: '#7aa2ff',  // accent in dark mode
-    mode: 'dark',           // 'dark' (default), 'light', or 'auto' (follow the device)
+    // The default theme is <html data-theme="warm">: the Warm theme from the kit (always included).
+    // The app's own look, the CSS variables below, is the theme 'own'. Switch on the More page.
+    looks: [{ id: 'own', name: 'Calm dark' }],
     mood: 'Calm: blue, white and grey, airy and minimal'
   },
+
+  // The fields that must be filled in before a booking can be saved (marked * on the form).
+  requiredFields: ['title', 'owner', 'route', 'readyFrom', 'neededBy'],
 
   rules: {
     topicsMax: 3,         // topics per booking
@@ -239,35 +243,17 @@ var CONFIG = {
 <script id="versions">
 var VERSIONS = [
   { version: '1.12', date: '2026-12-13', notes: ['More history in the sample data: every department now has finished deliveries, with documents, to browse by team, committee, month or topic.'] },
-  { version: '1.12-test.1', date: '2026-12-13', notes: ['Sample data: the short-term desk now has a finished delivery, the FX exposure report Q3, with two versions and a note.', 'Sample data: finished deliveries for Risk Analytics, Capital Management, Financial Control and Finance Operations too.'] },
   { version: '1.11', date: '2026-12-13', notes: ['Browse: see the deliveries by team (an organisation chart of the division, its departments and teams), by committee, by month or by topic.', 'Every booking has a team in charge and up to three topics; the list can be filtered by both.'] },
-  { version: '1.11-test.2', date: '2026-12-13', notes: ['Browse: see the deliveries by team, by committee, by month or by topic. Bookings now have topics, and the list can be filtered by topic.'] },
-  { version: '1.11-test.1', date: '2026-12-13', notes: ['Teams: an organisation chart of the Finance Division, its five departments and their teams. Tap one to see what it has ongoing and done. Every booking now has a team in charge, and the list can be filtered by team.'] },
   { version: '1.10', date: '2026-12-13', notes: ['Notes belong to a paper and a meeting. Export a meeting for the notes from it, or a paper for every version and every note, meeting by meeting.', 'Copy for OneNote: paste your notes into a OneNote page with headings, links and pictures.', '"Only meetings and papers I have notes on" hides the others straight away.'] },
-  { version: '1.10-test.2', date: '2026-12-13', notes: ['Copy for OneNote: export your notes and paste them into a OneNote page with headings, links, shaded notes and pictures.'] },
-  { version: '1.10-test.1', date: '2026-12-13', notes: ['Each note belongs to a paper and a meeting. Exporting a meeting gives the notes from that meeting; exporting a paper gives the whole project: every version and every note, meeting by meeting.', 'Export my notes: "Only meetings and papers I have notes on" now hides the others straight away, and sits at the top.'] },
   { version: '1.9', date: '2026-12-13', notes: ['History: papers that went to committees in October to December, with every version, documents and notes from the meetings. Done papers are marked Done, and past meetings can be exported.'] },
-  { version: '1.9-test.1', date: '2026-12-13', notes: ['History: papers that went to committees in October to December, with every version, the documents and notes from the meetings. Done papers are marked Done.', 'A released paper keeps its real past meetings; only papers not yet released are planned from today.'] },
   { version: '1.8', date: '2026-12-13', notes: ['Export my notes: tick several meetings or papers and get a Word document with your notes, pictures and document links, to keep or put in OneNote.'] },
-  { version: '1.8-test.1', date: '2026-12-13', notes: ['Export my notes: tick several meetings or papers and get a Word document with your notes, pictures and document links, to keep or put in OneNote. Or copy it as text.'] },
   { version: '1.7', date: '2026-12-13', notes: ['Document links: the sharing link to each version of the memo or slides, marked with the committee it went to.', 'Stage marker (Draft, Team sign-off, Released), and managers see what is coming to ExCo and the Board while it is still being prepared.', 'My notes: private notes and pictures on any booking. Ask reads the linked documents and your own notes.'] },
-  { version: '1.7-test.2', date: '2026-12-13', notes: ['My notes: write private notes and save pictures on a booking, optionally about one document. Only you see them.', 'Ask reads the linked documents (made-up texts in the demo) and your own notes, so you can ask what changed between versions.'] },
-  { version: '1.7-test.1', date: '2026-12-13', notes: ['Document links: add the sharing link to each version of the memo or slides, marked with the committee it went to, and open it with one tap.', 'Stage marker: Draft, Team sign-off or Released, with a warning when the pre-read is close and the paper is not released.', 'Managers see what is coming to ExCo and the Board while it is still being prepared.'] },
   { version: '1.6', date: '2026-12-13', notes: ['The Ask chat uses a stronger AI model: better at reading screenshots and at questions about the bookings.', 'It copes with large input: long conversations and big screenshots no longer stop it.'] },
-  { version: '1.6-test.2', date: '2026-12-13', notes: ['The Ask chat copes with large input: long conversations and big screenshots no longer stop it.'] },
-  { version: '1.6-test.1', date: '2026-12-13', notes: ['The Ask chat uses a stronger AI model: better at reading screenshots and at questions about the bookings.'] },
   { version: '1.5', date: '2026-12-13', notes: ['The Ask chat gives full answers (no more cut-off or empty replies) and says plainly when nothing matches.'] },
-  { version: '1.5-test.1', date: '2026-12-13', notes: ['The Ask chat gives full answers again (it was sometimes cut off or empty) and says plainly when nothing matches.'] },
   { version: '1.4', date: '2026-12-13', notes: ['The Ask chat answers questions about the bookings you can see, such as which papers are too late and when a pre-read is due.', 'The chat answer no longer stretches down the panel.'] },
-  { version: '1.4-test.1', date: '2026-12-13', notes: ['The Ask chat can now answer questions about the bookings you can see, not only about how the app works.', 'The chat answer no longer stretches down the panel.'] },
   { version: '1.3', date: '2026-12-12', notes: ['One list for everyone: bookings added on one phone appear on all phones opened with the QR code.', 'Names of real organisations are refused in every field.'] },
-  { version: '1.3-test.1', date: '2026-12-12', notes: ['Shared bookings for everyone with the QR code, and a refusal of real organisation names.'] },
   { version: '1.2', date: '2026-12-12', notes: ['A paper gets 7 days to be revised after the Executive Committee before it goes to the Board.'] },
-  { version: '1.2-test.1', date: '2026-12-12', notes: ['The Board asks for 7 days of revision after the Executive Committee, not 3.'] },
   { version: '1.1', date: '2026-12-12', notes: ['Test version, two roles (case handler and manager), tests and a self-check.', 'Documents as PDF: user manual, welcome guide, internal audit and risk function descriptions.', 'Ask: a help chat inside the app, with screenshots.'] },
-  { version: '1.1-test.3', date: '2026-12-12', notes: ['Ask: a help chat inside the app. Ask in plain English, or attach a screenshot.'] },
-  { version: '1.1-test.2', date: '2026-12-12', notes: ['Documents: user manual, welcome guide and system descriptions for internal audit and the risk function, as PDF.'] },
-  { version: '1.1-test.1', date: '2026-12-12', notes: ['Test version: changes are tried here before they reach everyone.', 'Two roles: a case handler sees their own bookings, a manager sees everything and what needs attention.', 'Tests of the input and the output, and a self-check of every plan.'] },
   { version: '1.0', date: '2026-12-12', notes: ['First version: log committee bookings and see everything on its way to the Executive Committee and the Board.'] }
 ];
 </script>
@@ -558,6 +544,11 @@ var Core = (function () {
   }
 
   // Is the input reasonable? Errors stop saving; warnings are shown but allowed.
+  // The required fields (cfg.requiredFields) that are still empty.
+  function missingRequired(b, cfg) {
+    return (cfg.requiredFields || []).filter(function (f) { return !String(b[f] == null ? '' : b[f]).trim(); });
+  }
+
   function validate(b, cfg, others, today) {
     var R = cfg.rules, errors = [], warnings = [];
     var title = String(b.title || '').trim();
@@ -736,7 +727,7 @@ var Core = (function () {
   function attention(bookings, cfg, today) {
     var rank = { late: 0, tight: 1 };
     return bookings.map(function (b) { return { booking: b, plan: plan(b, cfg, today) }; })
-      .filter(function (x) { return x.plan && x.plan.status !== 'on-track'; })
+      .filter(function (x) { return x.plan && (x.plan.status === 'late' || x.plan.status === 'tight'); })
       .sort(function (a, b) {
         var byStatus = rank[a.plan.status] - rank[b.plan.status];
         if (byStatus) return byStatus;
@@ -758,7 +749,7 @@ var Core = (function () {
     visibleTo: visibleTo, attention: attention, reviseFor: reviseFor, selfCheck: selfCheck,
     isDate: isDate, addDays: addDays, daysBetween: daysBetween,
     meetingsBetween: meetingsBetween, committee: committee, route: route, forward: forward, backward: backward,
-    plan: plan, validate: validate, checkPlan: checkPlan, summary: summary, stageOf: stageOf, incoming: incoming, validateNote: validateNote, meetingKey: meetingKey, browse: browse, units: units, unit: unit, unitPath: unitPath, unitLabel: unitLabel, unitsUnder: unitsUnder, byUnit: byUnit, unitCounts: unitCounts, notesText: notesText, notesHtml: notesHtml, meetingLabel: meetingLabel, defaultMeeting: defaultMeeting, meetingsWithPapers: meetingsWithPapers, notesDocument: notesDocument
+    plan: plan, validate: validate, checkPlan: checkPlan, summary: summary, stageOf: stageOf, incoming: incoming, validateNote: validateNote, meetingKey: meetingKey, missingRequired: missingRequired, browse: browse, units: units, unit: unit, unitPath: unitPath, unitLabel: unitLabel, unitsUnder: unitsUnder, byUnit: byUnit, unitCounts: unitCounts, notesText: notesText, notesHtml: notesHtml, meetingLabel: meetingLabel, defaultMeeting: defaultMeeting, meetingsWithPapers: meetingsWithPapers, notesDocument: notesDocument
   };
 })();
 </script>
@@ -931,6 +922,8 @@ var Core = (function () {
   [data-device=desktop] .form .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .form .pair { display: grid; gap: 14px; }
   .field label { display: block; font-weight: 600; margin-bottom: 5px; }
+  .req { color: var(--late); font-weight: 700; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .field .hint { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
   .field input, .field select, .field textarea { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 12px; font-size: 16px; }
   .field.bad input, .field.bad select, .field.bad textarea { border-color: var(--late); }
@@ -982,6 +975,8 @@ var Core = (function () {
   .topics-pick { display: flex; flex-wrap: wrap; gap: 6px; }
   .topics-pick label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 14px; }
   .topics-pick input:checked + span { font-weight: 600; }
+  .field .topics-pick input[type=checkbox] { width: 18px; height: 18px; padding: 0; margin: 0; flex: none; border-radius: 4px; }
+  .field .topics-pick label { font-weight: 400; margin: 0; }
   /* Teams: the organisation chart */
   .linkish { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
   .org { display: grid; gap: 10px; }
@@ -1013,10 +1008,46 @@ table.rp .rp-subj{position:sticky;left:0;background:var(--surface);border-right:
 table.rp tbody tr:nth-child(even) .rp-subj{background:var(--surface)}
 table.rp .rp-subj span{display:block;font-weight:400}
 .rp-nb{color:var(--late)}
-.rp-tent{background:color-mix(in srgb,var(--accent) 22%,transparent)!important;border-radius:4px;padding:0 3px}
+.rp-tent{background:var(--tent,color-mix(in srgb,var(--accent) 22%,transparent))!important;border-radius:4px;padding:0 3px}
 td.rp-tent{border-radius:0;padding:10px}
 [data-device=phone] table.rp td{font-size:14px;padding:8px}[data-device=phone] table.rp .rp-subj{min-width:130px;max-width:150px;font-size:13.5px}
 .tlc-i.done{background:color-mix(in srgb,var(--muted) 35%,transparent)}.tlc-i.done::after{background:var(--muted)}.lt .dt.done{background:var(--muted)}
+
+/* ---------- Phone: calm on purpose (one idea per screen, one line per card, nothing sideways) ---------- */
+[data-device=phone] .lead, [data-device=phone] .card > p.intro, [data-device=phone] .sandbox-note { display: none; }
+[data-device=phone] .topbar > div > span { display: none; }
+[data-device=phone] .topbar .who > span:last-child { display: none; }
+[data-device=phone] .topbar .who { padding: 3px; border-radius: 999px; }
+[data-device=phone] .page-title { font-size: 26px; margin: 6px 0 14px; }
+[data-device=phone] .item .what b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-device=phone] .item .what .small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-device=phone] .item { min-height: 60px; }
+.ph-h { font-size: 15px; font-weight: 600; color: var(--muted); margin: 22px 2px 8px; }
+.ph-more { display: block; width: 100%; margin: 8px 0 0; padding: 12px; border: 0; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font: inherit; font-weight: 600; text-align: center; cursor: pointer; }
+.ph-search { display: flex; gap: 8px; margin-bottom: 12px; }
+.ph-search input { flex: 1; }
+.ph-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.ph-filters[hidden] { display: none; }
+.ph-filters select { width: 100%; }
+
+.ph-units { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ph-units .unit { width: 100%; }
+.rpp .what { width: 100%; }
+.rpp-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
+.rpp-c { font-size: 13.5px; padding: 3px 4px; border-radius: 6px; }
+.rpp-c i { display: block; font-style: normal; font-size: 10.5px; color: var(--muted); }
+.rpp-c.rp-tent { border-radius: 6px; padding: 3px 4px; }
+.ph-check { display: block; margin: 12px 2px; }
+
+.ph-search input { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 12px; font-size: 16px; }
+.ph-done summary { list-style: none; } .ph-done summary::-webkit-details-marker { display: none; }
+.ph-done[open] summary { margin-bottom: 8px; }
+[data-device=phone] .lolli > .lr:last-child { display: none; }
+
+.rpp-head { position: sticky; top: 56px; z-index: 5; background: var(--bg); padding: 6px 14px; margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+[data-device=phone] .rpp-row:not(.rpp-head) { margin-top: 3px; }
+[data-device=phone] .rpp-c { padding: 1px 4px; }
+[data-device=phone] .lolli .lr { min-height: 36px; }
 </style>
 </head>
 <body>
@@ -1050,16 +1081,10 @@ td.rp-tent{border-radius:0;padding:10px}
   }
   var view = 'radar', param = null, filter = { q: '', status: '', committee: '', unit: '', topic: '' }, teamSel = null, teamBelow = true, browseDim = 'team', browseSel = {};
   var SHOWN_VERSIONS = IS_TEST ? VERSIONS : VERSIONS.filter(function (v) { return !/-test/.test(v.version); });
-  if (IS_TEST) { var tb = document.createElement('div'); tb.className = 'test-banner'; tb.textContent = 'Test version: changes are tried here first. Not the version everyone uses.'; document.body.insertBefore(tb, document.body.firstChild); }
+  if (IS_TEST) { var tb = document.createElement('div'); tb.className = 'test-banner'; tb.textContent = Kit.device() === 'phone' ? 'Test version: not the one everyone uses' : 'Test version: changes are tried here first. Not the version everyone uses.'; document.body.insertBefore(tb, document.body.firstChild); }
 
   document.title = C.app.name;
-  (function () {
-    var mode = C.theme.mode || 'dark', root = document.documentElement;
-    if (mode === 'auto') mode = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    root.setAttribute('data-mode', mode);
-    root.style.setProperty('--accent', mode === 'light' ? C.theme.accent : (C.theme.accentDark || C.theme.accent));
-  })();
-  Kit.init({ name: C.app.name, icon: C.app.icon, colour: C.theme.accent });
+  Kit.init({ themes: C.theme.looks, name: C.app.name, icon: C.app.icon, colour: C.theme.accent });
 
   // ---------- Data ----------
   function today() {
@@ -1080,6 +1105,10 @@ td.rp-tent{border-radius:0;padding:10px}
   var bookings = store.items();
   function liveBadge() {
     var st = store.status();
+    // A home-screen icon on iPhone has its own storage: if it was added from Safari's own Share menu,
+    // it does not have the shared list. Say so, and how to fix it.
+    if (st === 'device' && Kit.isStandalone()) return '<p class="live off"><span aria-hidden="true">●</span> Only on this phone: this icon is not connected to the shared list. ' +
+      'To fix it: remove the icon, scan the QR code again, then tap <b>About → 📲 Add to the home screen</b> and follow the steps.</p>';
     return st === 'device' ? '' : '<p class="live' + (st === 'offline' ? ' off' : '') + '"><span aria-hidden="true">●</span> ' +
       (st === 'shared' ? 'Live: everyone sees the same bookings' : 'No connection: showing this device\'s copy') + '</p>';
   }
@@ -1167,7 +1196,34 @@ td.rp-tent{border-radius:0;padding:10px}
   }
 
   // ---------- Radar (the overview) ----------
+  function phone() { return Kit.device() === 'phone'; }
+
+  // The phone start page: calm on purpose. Three numbers, what needs action, what is next,
+  // one small chart. Everything else is one tap away (Bookings, Report, More).
+  function renderRadarPhone() {
+    var t = today(), s = Core.summary(visible(), C, t);
+    var act = isManager()
+      ? Core.attention(visible(), C, t).map(function (x) { return { b: x.booking, p: x.plan, line: x.plan.status === 'late' ? 'Too late at ' + (x.plan.steps[x.plan.breakAt] || x.plan.steps[0]).short : 'Tight: ' + x.plan.slackDays + ' days to spare' }; })
+      : [];
+    if (!isManager()) visible().forEach(function (b) { var p = planOf(b); var st = p && p.steps.filter(function (x) { return x.deadline && x.deadline >= t; })[0]; if (st) act.push({ b: b, p: p, line: 'Pre-read to ' + st.short + ' by ' + fmtShort(st.deadline), d: st.deadline }); });
+    if (!isManager()) act.sort(function (x, y) { return x.d < y.d ? -1 : 1; });
+    var top = s.upcoming.filter(function (u) { return (u.committee === 'board' || u.committee === 'exco') && u.meeting >= t; }).slice(0, 3);
+    function row(x) { return '<button class="item" data-open="' + esc(x.b.id) + '"><div class="what"><b>' + esc(x.b.title) + '</b><span class="muted small">' + esc(x.line) + '</span></div>' + chip(x.p.status) + '</button>'; }
+    return '<h1 class="page-title">' + (isManager() ? 'On its way up' : 'Hi ' + esc(me().name.split(' ')[0])) + '</h1>' + liveBadge() +
+      '<div class="kpis">' +
+      '<button class="kpi ok" data-filter="on-track"><b>' + s.counts['on-track'] + '</b>On track</button>' +
+      '<button class="kpi tight" data-filter="tight"><b>' + s.counts.tight + '</b>Tight</button>' +
+      '<button class="kpi late" data-filter="late"><b>' + s.counts.late + '</b>Too late</button></div>' +
+      '<h2 class="ph-h">' + (isManager() ? 'Needs attention' : 'Your next deadlines') + '</h2>' +
+      (act.length ? '<div class="list">' + act.slice(0, 3).map(row).join('') + '</div>' + (act.length > 3 ? '<button class="ph-more" data-go="bookings">See all ' + act.length + ' →</button>' : '') : '<p class="muted">Nothing needs action. 🎉</p>') +
+      '<h2 class="ph-h">Next at ExCo and the Board</h2>' +
+      (top.length ? '<div class="list">' + top.map(upcomingItem).join('') + '</div>' : '<p class="muted">Nothing booked yet.</p>') +
+      '<h2 class="ph-h">Days to spare</h2><div class="card">' + renderLollipop(5) + '</div>' +
+      '<button class="ph-more" data-go="report">📊 The full calendar →</button>';
+  }
+
   function renderRadar() {
+    if (phone()) return renderRadarPhone();
     var s = Core.summary(visible(), C, today());
     var top = s.upcoming.filter(function (u) { return (u.committee === 'board' || u.committee === 'exco') && u.meeting >= today(); }).slice(0, 8);
     return '<h1 class="page-title">' + (isManager() ? 'What is on its way up' : 'Your papers on their way up') + '</h1>' +
@@ -1232,7 +1288,7 @@ td.rp-tent{border-radius:0;padding:10px}
     var wk = ''; for (var j = 7; j < span; j += 7) wk += '<i class="tlc-wk" style="left:' + pos(Core.addDays(start, j)) + '%"></i>';
     var rows = C.committees.map(function (c) {
       var it = [];
-      bookings.forEach(function (b) { var p = planOf(b); if (!p) return; p.steps.forEach(function (st) { if (st.committee === c.id && st.meeting && st.meeting >= start && st.deadline <= end) it.push({ b: b, s: st, st: p.status }); }); });
+      visible().forEach(function (b) { var p = planOf(b); if (!p) return; p.steps.forEach(function (st) { if (st.committee === c.id && st.meeting && st.meeting >= start && st.deadline <= end) it.push({ b: b, s: st, st: p.status }); }); });
       it.sort(function (x, y) { return x.s.deadline < y.s.deadline ? -1 : 1; });
       var lanes = [];   // stack the bars so the titles do not overlap
       it.forEach(function (x) {
@@ -1249,11 +1305,12 @@ td.rp-tent{border-radius:0;padding:10px}
     return '<div class="tlc-axis">' + ax + '</div>' + rows;
   }
 
-  function renderLollipop() {
+  function renderLollipop(max) {
     var lo = -21, hi = 42, X = function (v) { return (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100; }, z = X(0);
     var list = visible().map(function (b) { return { b: b, p: planOf(b) }; }).filter(function (r) { return r.p && r.p.status !== 'done'; })
       .sort(function (a, c) { return (a.p.slackDays == null ? -99 : a.p.slackDays) - (c.p.slackDays == null ? -99 : c.p.slackDays); });
     if (!list.length) return '<p class="muted">Nothing booked yet.</p>';
+    if (max) list = list.slice(0, max);
     return '<div class="lolli">' + list.map(function (r) {
       var v = r.p.slackDays, x = X(v == null ? lo : v);
       return '<button class="lr" data-open="' + esc(r.b.id) + '"><span title="' + esc(r.b.title) + '">' + esc(r.b.title) + '</span><div class="lt"><i class="z" style="left:' + z + '%"></i><i class="st" style="left:' + Math.min(z, x) + '%;width:' + Math.abs(x - z) + '%"></i><i class="dt ' + r.p.status + '" style="left:' + x + '%"></i></div><b>' + (v == null ? 'none' : (v > 0 ? '+' : '') + v + ' d') + '</b></button>';
@@ -1302,6 +1359,8 @@ td.rp-tent{border-radius:0;padding:10px}
   var radarSize = window.ResizeObserver ? new ResizeObserver(function () { drawRadar(); }) : null;
 
   // ---------- Bookings ----------
+  var phFiltersOpen = false;
+  function nFilters() { return ['status', 'committee', 'unit', 'topic'].filter(function (k) { return filter[k]; }).length; }
   function renderBookings() {
     var q = filter.q.toLowerCase();
     var rows = visible().map(function (b) { return { b: b, p: planOf(b) }; }).filter(function (r) {
@@ -1315,16 +1374,20 @@ td.rp-tent{border-radius:0;padding:10px}
     }).sort(function (a, b) { var ad = a.p.status === 'done', bd = b.p.status === 'done'; if (ad !== bd) return ad ? 1 : -1; return ((a.p.finalMeeting || '9') < (b.p.finalMeeting || '9') ? -1 : 1) * (ad ? -1 : 1); });
     var h = '<div class="row"><h1 class="page-title">Bookings</h1><span class="spacer"></span><button class="btn only-desktop" data-go="new">＋ New booking</button></div>' +
       '<p class="lead">' + (isManager() ? bookings.length + ' bookings in the log.' : 'Your ' + visible().length + ' bookings. Managers see all ' + bookings.length + '.') + '</p>' +
-      '<div class="filters"><input id="fq" type="search" placeholder="Search title or owner" value="' + esc(filter.q) + '">' +
+      (phone() ? '<div class="ph-search"><input id="fq" type="search" placeholder="Search" aria-label="Search title or owner" value="' + esc(filter.q) + '"><button class="btn quiet" data-action="ph-filters">Filter' + (nFilters() ? ' (' + nFilters() + ')' : '') + '</button></div><div class="filters ph-filters" id="phFilters"' + (phFiltersOpen ? '' : ' hidden') + '>' :
+      '<div class="filters"><input id="fq" type="search" placeholder="Search title or owner" value="' + esc(filter.q) + '">') +
       '<select id="fs"><option value="">All statuses</option>' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (filter.status === k ? ' selected' : '') + '>' + STATUS[k] + '</option>'; }).join('') + '</select>' +
       '<select id="fc"><option value="">All committees</option>' + C.committees.map(function (c) { return '<option value="' + c.id + '"' + (filter.committee === c.id ? ' selected' : '') + '>' + esc(c.short) + '</option>'; }).join('') + '</select>' +
       '<select id="fu" aria-label="Team"><option value="">All teams</option>' + unitOptions(filter.unit, true) + '</select>' +
       '<select id="ft" aria-label="Topic"><option value="">All topics</option>' + (C.topics || []).map(function (t) { return '<option value="' + t.id + '"' + (filter.topic === t.id ? ' selected' : '') + '>' + esc(t.label) + '</option>'; }).join('') + '</select></div>';
     if (!rows.length) return h + '<p class="muted">No bookings match.</p>';
     if (Kit.device() === 'phone') {
-      h += '<div class="list">' + rows.map(function (r) {
-        return '<button class="item" data-open="' + esc(r.b.id) + '"><div class="what"><b>' + esc(r.b.title) + '</b><span class="muted small">' + esc(r.b.owner) + (r.b.unit && Core.unit(C, r.b.unit) ? ' · ' + esc(Core.unit(C, r.b.unit).name) : '') + ' · ' + fmtShort(r.p.finalMeeting) + '</span><div style="margin-top:4px">' + routeHtml(r.b.route) + ' ' + stageChip(r.b) + ((r.b.docs || []).length ? ' <span class="small muted">📄 ' + r.b.docs.length + '</span>' : '') + '</div></div>' + chip(r.p.status) + '</button>';
-      }).join('') + '</div>';
+      var card = function (r) {
+        return '<button class="item" data-open="' + esc(r.b.id) + '"><div class="what"><b>' + esc(r.b.title) + '</b><span class="muted small">' + esc(r.b.owner.split(' ')[0]) + ' · ' + esc(Core.committee(C, Core.route(C, r.b.route).steps.slice(-1)[0]).short) + ' ' + fmtShort(r.p.finalMeeting) + '</span></div>' + chip(r.p.status) + '</button>';
+      };
+      var open = rows.filter(function (r) { return r.p.status !== 'done'; }), fin = rows.filter(function (r) { return r.p.status === 'done'; });
+      h += '<div class="list">' + open.map(card).join('') + '</div>' +
+        (fin.length ? (open.length ? '<details class="ph-done"><summary class="ph-more">' + fin.length + ' finished</summary><div class="list">' + fin.map(card).join('') + '</div></details>' : '<div class="list">' + fin.map(card).join('') + '</div>') : '');
     } else {
       h += '<table class="grid"><thead><tr><th>Booking</th><th>Owner</th><th>Path</th><th>Stage</th><th>Final meeting</th><th>Needed by</th><th>Status</th></tr></thead><tbody>' +
         rows.map(function (r) {
@@ -1527,6 +1590,12 @@ td.rp-tent{border-radius:0;padding:10px}
     });
     var pv = document.getElementById('planPreview'); if (pv) pv.innerHTML = previewHtml(fb.p);
     var sb = document.getElementById('saveBtn'); if (sb) { sb.disabled = !fb.v.ok; sb.style.opacity = fb.v.ok ? '' : '.5'; }
+    var hint = document.getElementById('saveHint');
+    if (hint) {
+      var missing = Core.missingRequired(draft, C);
+      hint.innerHTML = missing.length ? 'To save, fill in: ' + missing.map(function (f) { var l = document.querySelector('label[for="f-' + f + '"]'); return '<b>' + esc(l ? l.childNodes[0].textContent.trim() : f) + '</b>'; }).join(', ') + '.'
+        : (fb.v.ok ? '' : 'To save, fix the fields marked in red.');
+    }
   }
   var touched = {};
   function renderForm() {
@@ -1538,10 +1607,15 @@ td.rp-tent{border-radius:0;padding:10px}
       touched = {};
       if (draft.id) ALL_MSG.forEach(function (f) { touched[f] = true; });
     }
-    function field(f, label, input) { return '<div class="field"><label for="f-' + f + '">' + label + '</label>' + input + '<div id="m-' + f + '"></div></div>'; }
+    function field(f, label, input) {
+      var req = (C.requiredFields || []).indexOf(f) >= 0;
+      if (req) input = input.replace(/^<(input|select|textarea) /, '<$1 required aria-required="true" ');
+      return '<div class="field"><label for="f-' + f + '">' + label + (req ? ' <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span>' : '') + '</label>' + input + '<div id="m-' + f + '"></div></div>';
+    }
     setTimeout(function () { updateFeedback(true); }, 0);
     return '<h1 class="page-title">' + (draft.id ? 'Edit booking' : 'New booking') + '</h1><p class="lead">Log the paper once. The app works out every deadline on the way up.</p>' +
       '<form class="form" id="bookingForm" novalidate>' +
+      '<p class="muted small" style="margin:0 0 10px">Fields marked <span class="req">*</span> must be filled in to save.</p>' +
       field('title', 'Title', '<input id="f-title" name="title" maxlength="' + (C.rules.titleMax + 20) + '" value="' + esc(draft.title) + '" placeholder="e.g. Liquidity stress test: Q1 results">') +
       '<div class="pair">' +
       field('owner', 'Owner', '<input id="f-owner" name="owner" list="people" value="' + esc(draft.owner) + '" placeholder="Who writes the paper?"><datalist id="people">' + C.users.map(function (u) { return '<option value="' + esc(u.name) + '">'; }).join('') + '</datalist>') +
@@ -1561,6 +1635,7 @@ td.rp-tent{border-radius:0;padding:10px}
       field('note', 'Note <span class="muted small">(optional)</span>', '<textarea id="f-note" name="note" rows="3">' + esc(draft.note) + '</textarea>') +
       '<div id="planPreview"></div>' +
       '<div class="row"><button class="btn" id="saveBtn" type="submit">' + (draft.id ? 'Save changes' : 'Save booking') + '</button><button class="btn quiet" type="button" data-go="bookings">Cancel</button></div>' +
+      '<p class="muted small" id="saveHint" aria-live="polite"></p>' +
       '</form>';
   }
   function docRowsHtml() {
@@ -1611,17 +1686,18 @@ td.rp-tent{border-radius:0;padding:10px}
   // ---------- Calendar ----------
   function renderCalendar() {
     var t = today(), s = Core.summary(visible(), C, t);
-    return '<div class="row"><h1 class="page-title">Committee calendar</h1><span class="spacer"></span><button class="btn quiet" data-action="export-notes">📝 Export my notes</button></div><p class="lead">Meetings, pre-read deadlines (' + C.committees.map(function (c) { return esc(c.short) + ' ' + c.leadDays + ' days before'; }).join(', ') + ') and how many papers are planned for each.' +
+    var ph = phone();
+    return '<div class="row"><h1 class="page-title">' + (ph ? 'Calendar' : 'Committee calendar') + '</h1><span class="spacer"></span>' + (ph ? '' : '<button class="btn quiet" data-action="export-notes">📝 Export my notes</button>') + '</div><p class="lead">Meetings, pre-read deadlines (' + C.committees.map(function (c) { return esc(c.short) + ' ' + c.leadDays + ' days before'; }).join(', ') + ') and how many papers are planned for each.' +
       ((C.breaks || []).length ? ' No meetings during ' + C.breaks.map(function (b) { return esc(b.name) + ' (' + fmtShort(b.from) + '–' + fmtShort(b.to) + ')'; }).join(' and ') + '.' : '') + '</p>' +
       '<div class="cal">' + C.committees.map(function (c) {
-        var next = Core.meetingsBetween(c, Core.addDays(t, -7), Core.addDays(t, 120), C).slice(0, 7);
+        var next = Core.meetingsBetween(c, ph ? t : Core.addDays(t, -7), Core.addDays(t, 120), C).slice(0, ph ? 3 : 7);
         var how = c.cadence ? (c.cadence.every === 'month' ? 'Monthly, ' + c.cadence.weekday + ' of week ' + c.cadence.week : 'Every ' + c.cadence.weekday) : 'Set dates';
-        return '<div class="card"><h2>' + esc(c.name) + ' <span class="muted small">' + esc(c.short) + ' · ' + esc(how) + '</span></h2><ul>' +
+        return '<div class="card"><h2>' + (ph ? esc(c.short) + ' <span class="muted small">' + esc(how) + '</span>' : esc(c.name) + ' <span class="muted small">' + esc(c.short) + ' · ' + esc(how) + '</span>') + '</h2><ul>' +
           next.map(function (m) {
             var n = s.upcoming.filter(function (u) { return u.committee === c.id && u.meeting === m; }).length;
-            return '<li class="' + (m < t ? 'past' : '') + '"><span><b>' + WEEKDAY[new Date(m + 'T00:00:00Z').getUTCDay()] + ' ' + fmtShort(m) + '</b> <span class="muted small">pre-read due ' + fmtShort(Core.addDays(m, -c.leadDays)) + '</span></span>' + (n ? '<span class="pill">' + n + (n === 1 ? ' paper' : ' papers') + '</span>' : '') + '</li>';
+            return '<li class="' + (m < t ? 'past' : '') + '"><span><b>' + WEEKDAY[new Date(m + 'T00:00:00Z').getUTCDay()] + ' ' + fmtShort(m) + '</b> <span class="muted small">' + (ph ? 'due ' : 'pre-read due ') + fmtShort(Core.addDays(m, -c.leadDays)) + '</span></span>' + (n ? '<span class="pill">' + n + (n === 1 ? ' paper' : ' papers') + '</span>' : '') + '</li>';
           }).join('') + '</ul></div>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' + (ph ? '<button class="ph-more" data-action="export-notes">📝 Export my notes</button>' : '');
   }
 
   // ---------- Documents (PDF) ----------
@@ -1642,7 +1718,27 @@ td.rp-tent{border-radius:0;padding:10px}
   }
 
   // ---------- About / More ----------
+  function renderAboutPhone() {
+    function m(icon, title, line, attr) { return '<button class="item" ' + attr + '><div class="date" style="font-size:24px">' + icon + '</div><div class="what"><b>' + title + '</b><span class="muted small">' + line + '</span></div><span class="muted">›</span></button>'; }
+    var v = SHOWN_VERSIONS;
+    function ver(x) { return '<p style="margin:8px 0 4px"><b>' + esc(x.version) + '</b> <span class="muted small">' + esc(x.date) + '</span></p>' + x.notes.map(function (n) { return '<p style="margin:0 0 8px">' + esc(n) + '</p>'; }).join(''); }
+    return '<h1 class="page-title">More</h1><div class="list">' +
+      m('📊', 'Report', 'The committee calendar, as in the old report', 'data-go="report"') +
+      m('🧭', 'Browse', 'By team, committee, month or topic', 'data-go="browse"') +
+      m('📄', 'Documents', 'Manual, guides, system descriptions', 'data-go="docs"') +
+      m('💻', 'Use it on your computer', 'Send yourself a link', 'data-action="computer"') +
+      (Kit.isIOS() && !Kit.isStandalone() ? m('📲', 'Add to the home screen', 'Open it like an app', 'data-action="install"') : '') +
+      m('👤', esc(me().name), esc((C.roles[me().role] || {}).label || '') + ' · tap to switch', 'data-action="switch-user"') +
+      '</div>' +
+      '<h2 class="ph-h">Theme</h2><div class="card">' + Kit.themeButtons() + '</div>' +
+      '<h2 class="ph-h">About</h2><div class="card"><p style="margin:0"><b>' + esc(C.app.tagline) + '</b> ' + esc(C.app.bank) + ' and everything in this app is made up.</p></div>' +
+      selfCheckCard() +
+      '<div class="card"><h2>What is new</h2>' + v.slice(0, 3).map(ver).join('') +
+      (v.length > 3 ? '<details><summary class="small muted">All ' + v.length + ' versions</summary>' + v.slice(3).map(ver).join('') + '</details>' : '') + '</div>' +
+      '<div class="card"><h2>Demo data</h2><p class="muted small" style="margin-top:0">' + esc(storeNote()) + '</p><button class="btn danger" data-action="reset">Start again with the sample bookings</button></div>';
+  }
   function renderAbout() {
+    if (phone()) return renderAboutPhone();
     return '<h1 class="page-title">About ' + esc(C.app.name) + '</h1>' +
       '<div class="card"><p style="margin-top:0"><b>' + esc(C.app.tagline) + '</b> A new view of the committee booking log: log a paper once, and see every deadline on its way to the Executive Committee and the Board.</p>' +
       '<p class="muted small">' + esc(C.app.bank) + ' and everything in this app is made up. Never enter anything from work.</p></div>' +
@@ -1652,6 +1748,7 @@ td.rp-tent{border-radius:0;padding:10px}
       '<div class="card only-phone"><h2>Report</h2><button class="btn quiet" data-go="report">📊 The committee calendar, as in the old report</button></div>' +
       '<div class="card only-phone"><h2>Browse</h2><button class="btn quiet" data-go="browse">🧭 Deliveries by team, committee, month or topic</button></div>' +
       '<div class="card only-phone"><h2>Documents</h2><button class="btn quiet" data-go="docs">📄 Manual, guides and system descriptions</button></div>' +
+      '<div class="card"><h2>Theme</h2>' + Kit.themeButtons() + '</div>' +
       '<div class="card"><h2>You and your role</h2><div class="row">' + whoButton() + '</div><p class="muted small">' + esc((C.roles[me().role] || {}).about || '') + '</p></div>' +
       selfCheckCard() +
       '<div class="card"><h2>Versions</h2>' + SHOWN_VERSIONS.map(function (v) { return '<p style="margin:0 0 8px"><b>' + esc(v.version) + '</b> <span class="muted small">' + esc(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join('') + '</div>' +
@@ -1662,7 +1759,7 @@ td.rp-tent{border-radius:0;padding:10px}
     var r = Core.selfCheck(bookings, C, today());
     return '<div class="card"><h2>Self-check</h2>' + (r.problems.length
       ? '<p class="check-bad">⚠️ ' + r.problems.length + ' problem(s) found in ' + r.plans + ' plans:</p><ul class="small">' + r.problems.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>'
-      : '<p class="check-ok" style="margin:0">✓ All ' + r.plans + ' plans pass the output checks.</p><p class="muted small" style="margin:4px 0 0">Every deadline is the right number of days before a real meeting, the steps come in order with time to revise, and each status matches the days to spare.</p>') + '</div>';
+      : '<p class="check-ok" style="margin:0">✓ All ' + r.plans + ' plans pass the output checks.</p><p class="muted small' + (phone() ? ' only-desktop' : '') + '" style="margin:4px 0 0">Every deadline is the right number of days before a real meeting, the steps come in order with time to revise, and each status matches the days to spare.</p>') + '</div>';
   }
 
   // ---------- Teams (the organisation chart) ----------
@@ -1675,7 +1772,7 @@ td.rp-tent{border-radius:0;padding:10px}
   function itemRows(list, dateLabel) {
     return list.map(function (x) {
       var b = x.booking, un = Core.unit(C, b.unit);
-      return '<button class="item" data-open="' + esc(b.id) + '"><div class="what"><b>' + esc(b.title) + '</b><span class="muted small">' + esc(b.owner) + (un ? ' · ' + esc(un.name) : '') + (x.date || (x.plan && x.plan.finalMeeting) ? ' · ' + (dateLabel || '') + fmtShort(x.date || x.plan.finalMeeting) : '') + '</span><div style="margin-top:4px">' + routeHtml(b.route) + ' ' + stageChip(b) + ' ' + topicChips(b) + '</div></div>' + chip(x.plan.status) + '</button>';
+      return '<button class="item" data-open="' + esc(b.id) + '"><div class="what"><b>' + esc(b.title) + '</b><span class="muted small">' + esc(b.owner) + (un ? ' · ' + esc(un.name) : '') + (x.date || (x.plan && x.plan.finalMeeting) ? ' · ' + (dateLabel || '') + fmtShort(x.date || x.plan.finalMeeting) : '') + '</span>' + (phone() ? '' : '<div style="margin-top:4px">' + routeHtml(b.route) + ' ' + stageChip(b) + ' ' + topicChips(b) + '</div>') + '</div>' + chip(x.plan.status) + '</button>';
     }).join('');
   }
   function topicChips(b) {
@@ -1720,10 +1817,14 @@ td.rp-tent{border-radius:0;padding:10px}
     var o = C.org;
     var chart = '<div class="org"><div class="org-top">' + box(o, 'top') + '</div><div class="org-deps">' +
       (o.children || []).map(function (d) { return '<div class="org-col">' + box(d, 'dep') + '<div class="org-sub">' + (d.children || []).map(function (t) { return box(t, ''); }).join('') + '</div></div>'; }).join('') + '</div></div>';
+    if (phone()) {
+      var su = Core.unit(C, sel), kids = su ? (su.unit.children || []) : [];
+      chart = kids.length ? '<div class="ph-units">' + kids.map(function (k) { return box(k, ''); }).join('') + '</div>' : '';
+    }
     var u = Core.unit(C, sel), r = Core.byUnit(visible(), C, today(), sel, teamBelow);
     function rows(list) { return itemRows(list, 'Final meeting '); }
     var path = Core.unitPath(C, sel).map(function (p) { return p.id === sel ? '<b>' + esc(p.name) + '</b>' : '<button class="linkish" data-team="' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join(' › ');
-    return '<div class="card">' + chart + '</div>' +
+    return (chart ? '<div class="card">' + (phone() ? '<p class="small" style="margin:0 0 8px">' + path + '</p>' : '') + chart + '</div>' : '') +
       '<div class="card" id="teamList"><p class="small" style="margin:0 0 6px">' + path + '</p>' +
       '<h2 style="margin:0">' + esc(u ? u.name : '') + '</h2>' + (u && u.head ? '<p class="muted small" style="margin:2px 0 8px">Head: ' + esc(u.head) + '</p>' : '') +
       ((u && (u.unit.children || []).length) ? '<label class="small"><input type="checkbox" id="teamBelow"' + (teamBelow ? ' checked' : '') + '> Include the teams below</label>' : '') +
@@ -1753,6 +1854,23 @@ td.rp-tent{border-radius:0;padding:10px}
           return '<td class="rp-d' + (booked ? '' : ' rp-nb') + (tentative ? ' rp-tent' : '') + '" title="' + esc(c.short) + ': pre-read due ' + fmt(st.deadline) + ', meeting ' + fmt(st.meeting) + '">' + fmtShort(st.meeting) + '</td>';
         }).join('') + '</tr>';
     }).join('');
+    if (phone()) {
+      var cells = function (r) {
+        var tentative = r.b.stage === 'draft';
+        return C.committees.map(function (c) {
+          var st = r.p.steps.filter(function (s) { return s.committee === c.id; })[0];
+          if (!st || !st.meeting) return '<span class="rpp-c muted">–</span>';
+          var booked = st.meeting < t || (r.b.docs || []).some(function (d) { return d.committee === c.id; });
+          return '<span class="rpp-c' + (booked ? '' : ' rp-nb') + (tentative ? ' rp-tent' : '') + '">' + fmtShort(st.meeting) + '</span>';
+        }).join('');
+      };
+      return '<h1 class="page-title">Report</h1>' +
+        '<p class="small rp-key"><span class="rp-nb">Red</span>: not booked yet · <span class="rp-tent">Blue</span>: tentative</p>' +
+        '<div class="rpp-row rpp-head">' + C.committees.map(function (c) { return '<span>' + esc(c.short) + '</span>'; }).join('') + '</div>' +
+        (rows.length ? '<div class="list">' + rows.map(function (r) { return '<button class="item rpp" data-open="' + esc(r.b.id) + '"><div class="what"><b>' + esc(r.b.title) + '</b><div class="rpp-row">' + cells(r) + '</div></div></button>'; }).join('') + '</div>' : '<p class="muted">Nothing on its way.</p>') +
+        '<label class="small ph-check"><input type="checkbox" id="rpAll"' + (reportAll ? ' checked' : '') + '> Show finished papers too</label>' +
+        '<details class="card"><summary class="small">Submission deadlines</summary>' + C.committees.map(function (c) { return '<div class="small muted">' + esc(c.short) + ': ' + c.leadDays + ' days before the meeting</div>'; }).join('') + '</details>';
+    }
     return '<div class="rp-top"><div><h1 class="page-title">Committee calendar</h1>' +
       '<p class="lead">The layout of the old report, kept on purpose. Same data, new view: the Radar shows the whole picture.</p></div>' +
       '<div class="rp-box"><b>Submission deadlines</b>' + C.committees.map(function (c) { return '<div>' + esc(c.short) + ': ' + c.leadDays + ' days before the meeting</div>'; }).join('') + '</div></div>' +
@@ -1797,6 +1915,7 @@ td.rp-tent{border-radius:0;padding:10px}
     else if (t.dataset.doc) openDoc(t.dataset.doc);
     else if (t.dataset.filter) { filter.status = t.dataset.filter; go('bookings'); }
     else if (t.dataset.action === 'computer') Kit.showComputerLink();
+    else if (t.dataset.action === 'ph-filters') { phFiltersOpen = !phFiltersOpen; var pf = document.getElementById('phFilters'); if (pf) pf.hidden = !phFiltersOpen; }
     else if (t.dataset.action === 'switch-user') switchUser();
     else if (t.dataset.action === 'install') Kit.showInstallGuide();
     else if (t.dataset.action === 'export-notes') exportNotes();
