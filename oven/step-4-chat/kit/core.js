@@ -17,7 +17,7 @@
  *     big QR code of this app with this computer's connection, for a screen shared in a
  *     meeting. Switches between the main and the test version. Kit.showQr(); hide the button
  *     with Kit.init({ qrButton: false }). The QR maker is kit/qrcode.js (MIT), loaded on demand.
- *   - A small link to the other version (top right on computers, bottom left on phones): "🧪 Test version" in the main version (once test/ exists),
+ *   - A small link to the other version (top right on computers, bottom left on phones): "🧪 Test version" in the main version (always; a tap before test/ exists says it is not ready yet),
  *     "↩ Live version" in the test version. Kit.init({ versionLink: false }) hides it.
  *
  *   - Themes (kit/theme.css, loaded by itself): the "Warm" theme is always in the package and the
@@ -592,10 +592,17 @@
       document.body.appendChild(l);
     }
     if (a.isTest) return place(a.main, '↩ Live version', 'Go to the live version, the one everyone uses');
-    // Only offer the test version once it exists.
-    fetch(a.test, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
-      if (r.ok) place(a.test, '🧪 Test version', 'Go to the test version');
-    }, function () { /* offline: no link */ });
+    // Always on show in the live version, so people already in the app can go straight to the
+    // test version when it is announced. Before it exists, a tap says so instead of an error page.
+    place(a.test, '🧪 Test version', 'Go to the test version');
+    document.getElementById('kitVersionLink').addEventListener('click', function (e) {
+      e.preventDefault();
+      var href = this.href;
+      fetch(href, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+        if (r.ok) location.href = href;
+        else toast('The test version is not ready yet. Try again when it is announced.');
+      }, function () { toast('No connection right now. Try again in a moment.'); });
+    });
   }
 
   // ---------- Home-screen icon from the emoji ----------
