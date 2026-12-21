@@ -226,7 +226,7 @@ The presenter types these few words instead of pasting long prompts. Each means 
   yet booked with that committee (no document linked for it), **blue background** = tentative
   (the paper is still a draft). Upcoming papers only, "Show finished papers too" on request. Copy
   it from `oven/step-4-chat/test/index.html` (`renderReport`). Version
-  2 also adds a **More** page with the four documents as PDFs, **open to every user and role** (no
+  2 also adds a **More** page with the five documents as PDFs, **open to every user and role** (no
   role filter) (from `drafts/docs/`, see
   "Documents"), the **Ask** chat (the AI assistant and support desk, see "The chat"), and role 8's
   delight from the "Next, if you like" list. End with the test address.
@@ -268,11 +268,13 @@ access would come from the organisation's permissions; here it is a demo switch.
 
 - In `test/docs/` (released to `docs/`): `user-manual.md`, `internal-audit.md` (system description
   for internal audit), `risk-function.md` (system description for the risk function),
-  `welcome-guide.md` (for new users). Plain Markdown: `#`, `##`, lists, tables, `>` notes.
+  `welcome-guide.md` (for new users), `euc-record.md` (the register entry for the EUC inventory:
+  every field says where its answer comes from, and most are filled from the app itself; only the
+  owner's few are left to confirm. Keep its count "N of M fields" true). Plain Markdown: `#`, `##`, lists, tables, `>` notes.
 - The app's Documents page lists them and opens each with `KitPdf.open(...)`. **Everyone sees the
   documents, in any role:** never hide them behind the role switch (the presenter must not have to
   switch to a manager to show them).
-- **Start from the drafts (fast).** `drafts/docs/` holds ready drafts of the four documents.
+- **Start from the drafts (fast).** `drafts/docs/` holds ready drafts of the five documents.
   Copy them with `cp` into `test/docs/`, then edit only what this build needs; do not write the
   documents from scratch:
   1. Fill every `{{…}}` marker (the "About this build" table at the top, the screens table,
@@ -343,7 +345,7 @@ data/utopia.json       made-up reference data
 tests/                 npm test
 tools/                 phone-check.mjs, release.mjs, restore-step.sh, reset-to-start.sh, make-qr.html, rehearsal-timer.html, presenter.html, simulator.html, firestore.rules
 oven/                  the prepared steps, one folder each
-drafts/docs/           ready drafts of the four documents, filled in per build
+drafts/docs/           ready drafts of the five documents, filled in per build
 meeting/               presenter material (cheat sheet, role slide template, pre-dry run, sample role input)
 OPEN-QUESTIONS.md      questions waiting for an answer
 ```

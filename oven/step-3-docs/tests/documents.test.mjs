@@ -12,8 +12,19 @@ vm.runInContext(readFileSync(fileURLToPath(new URL('../kit/pdf.js', import.meta.
 const KitPdf = vm.runInContext('window.KitPdf', ctx);
 const docs = CONFIG.documents || [];
 
-test('the app lists the four documents', () => {
-  assert.equal(docs.length, 4);
+test('the app lists the five documents', () => {
+  assert.equal(docs.length, 5);
+});
+
+test('the EUC record says where every answer comes from, and fills most of them from the app', () => {
+  const md = readFileSync(new URL('../test/docs/euc-record.md', import.meta.url), 'utf8');
+  const rows = KitPdf.parse(md).filter((b) => b.type === 'table' && b.rows[0][2] === 'Filled from').flatMap((b) => b.rows.slice(1));
+  assert.ok(rows.length >= 20, 'a full record');
+  const sources = ['App settings', 'App code', 'Tests', 'Version history', 'Owner to confirm'];
+  for (const r of rows) assert.ok(sources.includes(r[2]), r[0] + ': ' + r[2]);
+  const auto = rows.filter((r) => r[2] !== 'Owner to confirm').length;
+  assert.ok(auto / rows.length >= 0.8, 'at least 80% filled automatically');
+  assert.match(md, new RegExp(auto + ' of ' + rows.length), 'the summary count matches the fields');
 });
 
 for (const d of docs) {

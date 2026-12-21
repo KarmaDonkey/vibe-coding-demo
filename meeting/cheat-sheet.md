@@ -139,6 +139,9 @@ description.
   picture."* Tap a row: the full path opens.
 - **More → Documents:** open the internal audit description. Scroll slowly. Point at "About this
   build": *"This is about what you built twenty minutes ago."*
+- **More → Documents → EUC record:** the three boxes at the top, the "Filled from" column, the
+  comparison at the end. *"The one you all dread. 30 of 34 fields filled from the app itself; you
+  confirm four and sign. It is updated with every release."*
 - **💬 Ask:** "What does 'tight' mean?", then a screenshot: "Why is this booking red?"
 - **The support desk:** "It would be nice to see the Board date on each card." Then **💡**.
 - Role 8 finds their delight.
