@@ -788,16 +788,20 @@ var Core = (function () {
     --accent: #2357d9; --accent-soft: #ecf1fd; --on-accent: #fff; --bg: #ffffff; --surface: #ffffff; --soft: #f4f6f9;
     --ink: #1d2533; --muted: #6b7484; --line: #e6e8ec; --ok: #2f8f6b; --tight: #b7860f; --late: #c7473d; color-scheme: light;
   }
-  /* Warm: light beige background, white cards, deep-brown text, orange accent */
+  /* Warm: a white page with soft sand cards (like the slides), deep-brown text, orange accent.
+     Low contrast between page and cards on purpose: calm, not boxy. */
   :root[data-mode=warm] {
-    --accent: #d4520f; --accent-soft: #fde4d3; --on-accent: #fff; --bg: #f8efe6; --surface: #ffffff; --soft: #f3e6da;
-    --ink: #3b211d; --muted: #7d6159; --line: #ead9cb; --ok: #2b7a4b; --tight: #a8660b; --late: #c0322b; --brown: #512f2a; --tent: #cfe8ec; color-scheme: light;
+    --accent: #d4520f; --accent-soft: #fde7d8; --on-accent: #fff; --bg: #fffcf9; --surface: #faf2ea; --soft: #f5e9de;
+    --ink: #3b211d; --muted: #7d6159; --line: #f0e2d5; --ok: #2b7a4b; --tight: #a8660b; --late: #c0322b; --brown: #512f2a; --tent: #cfe8ec; color-scheme: light;
   }
-  [data-mode=warm] .page-title, [data-mode=warm] .card h2 { color: var(--brown); }
   [data-mode=warm] .page-title { color: var(--accent); font-weight: 700; }
-  [data-mode=warm][data-device=desktop] .side, [data-mode=warm][data-device=tablet] .side { background: #fbf6f0; }
-  [data-mode=warm] .topbar { background: var(--surface); }
-  [data-mode=warm] .card, [data-mode=warm] .item, [data-mode=warm] .kpi { box-shadow: 0 1px 2px rgba(81, 47, 42, .06); }
+  [data-mode=warm] .card h2 { color: var(--brown); }
+  [data-mode=warm] .card, [data-mode=warm] .item, [data-mode=warm] .kpi, [data-mode=warm] .unit, [data-mode=warm] .rp-wrap, [data-mode=warm] .rp-box { border-color: transparent; box-shadow: none; }
+  [data-mode=warm] .card .item, [data-mode=warm] .card .unit { background: var(--bg); }
+  [data-mode=warm] .topbar, [data-mode=warm] .tabs { background: var(--bg); }
+  [data-mode=warm][data-device=desktop] .side, [data-mode=warm][data-device=tablet] .side { background: var(--surface); border-color: transparent; }
+  [data-mode=warm] input, [data-mode=warm] select, [data-mode=warm] textarea { background: #fff !important; }
+  [data-mode=warm] .rp-subj { background: var(--surface) !important; }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body { font: 15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
