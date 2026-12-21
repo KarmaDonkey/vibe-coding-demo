@@ -61,7 +61,8 @@ watching the conversation, so **be quick, be brief, and show progress, not code.
       version), for a screen shared in a meeting. On computers a small 🔳 button at the top right
       (or the Q key) opens it by itself; do not add another one, and keep the top-right corner free.
     - a small link to the other version ("🧪 Test version" / "↩ Live version"), added by itself (top right
-      on computers, above the tab bar at the bottom left on phones); do not add another one.
+      on computers, above the tab bar at the bottom left on phones); do not add another one. In the
+      live version it is always on show; before `test/` exists, a tap says "not ready yet".
     - helpers: `Kit.sheet(html)`, `Kit.closeSheet()`, `Kit.toast(text)`, `Kit.esc(text)`.
   - `kit/theme.css`, loaded by `kit/core.js` by itself: the **theme package** and the calm phone
     basics (see "Themes" and "The phone version"). Never copy or edit it for one build.
