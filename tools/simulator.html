@@ -127,14 +127,15 @@
         '<p class="tool">(Simulator: this is the prepared version 1, not your team\'s app; it opens in the Warm theme. The start page opens it by itself. Show the QR code with 🔳 at the top right of the app, or Q.)</p>'; } },
     build2: { label: 'Building version 2 in the test version', publish: true, lines: [
       [0.03, 'Created test/index.html'], [0.08, 'cp drafts/docs/*.md test/docs/'], [0.14, 'Filled in the user manual'],
-      [0.22, 'Filled in the internal audit description'], [0.3, 'Filled in the risk description'], [0.36, 'Filled in the welcome guide and the EUC record'],
+      [0.22, 'Filled in the internal audit description, with the architecture and the path of a change as drawings'], [0.3, 'Filled in the risk description, with the risk, control and residual drawing'], [0.36, 'Filled in the welcome guide and the EUC record'],
       [0.4, 'Added the Report page: the committee calendar in the old report\'s layout'], [0.46, 'Added the More page with the five documents (open to every role)'], [0.54, 'Added the Ask chat and the support desk'],
       [0.62, 'Added role 8\'s delight'], [0.68, 'Wrote the tests'], [0.73, 'npm test: <b>74 pass</b>'], [0.78, 'node tools/phone-check.mjs: <b>calm on an iPhone</b>'],
       [0.82, 'git commit -m "1.1-test.1: report, documents, Ask, delight"'], [0.86, 'git push'], [0.88, 'Waiting for the site to publish']],
       done: function () { phase = 'test'; return '<p>Version 2 is ready in the test version, not released: ' + link(ADDR.test) + '</p>' +
-        '<ul><li>📊 Report: the committee calendar in the layout of the old report</li><li>More page with the five documents as PDFs, for everyone, including the EUC record (30 of 34 fields filled from the app)</li><li>The 💬 Ask chat, also the support desk (💡)</li><li>Role 8\'s delight</li></ul>' +
+        '<ul><li>📊 Report: the committee calendar in the layout of the old report</li><li>More page with the five documents as PDFs, for everyone, including the EUC record (30 of 34 fields filled from the app) and drawings of the architecture, the path of a change and the risk controls</li><li>The 💬 Ask chat, also the support desk (💡)</li><li>Role 8\'s delight</li></ul>' +
         '<p>The main version is unchanged until someone has reviewed it.</p>' +
         '<p>Open 📊 <b>Report</b> in the sidebar (on phones: More, then Report, shown as one card per paper) to show the layout everyone knows from the Excel report.</p>' +
+        '<p>Then <b>More → Documents → EUC record</b>: the three boxes at the top and the "Filled from" column.</p>' +
         '<p class="tool">(Simulator: in the app, 🧪 Test version at the top right opens it, on phones above the tab bar. ↩ Live version goes back.)</p>'; } },
     release: { label: 'Releasing', publish: true, lines: [
       [0.1, 'Added version 1.1 to the version history'], [0.25, 'node tools/release.mjs: tests <b>74 pass</b>, copied test/ to the main version'],
