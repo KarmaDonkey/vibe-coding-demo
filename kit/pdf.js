@@ -10,7 +10,8 @@
  * | tables |, **bold** and `code` inside text (shown as plain text in the PDF).
  * Diagrams: boxes in rows joined by arrows, written as a fenced block (``` diagram ... ```):
  *   row: *The app | one web page ; GitHub | the code    (Title | short line; boxes split by ;
- *                                                         a * in front fills the box orange)
+ *                                                         a * in front fills the box orange;
+ *                                                         a - alone is an empty place, to line up)
  *   arrow: The app -> GitHub : label                     (-> one way, <-> both ways)
  *   caption: A line under the drawing
  * Colours: always the Warm palette (orange accent, soft sand and peach, charcoal text; no deep
@@ -76,8 +77,9 @@
             dg.rows.push(dm[1].split(';').map(function (bx) {
               var parts = bx.split('|'), ti = parts[0].trim(), hot = ti.charAt(0) === '*';
               if (hot) ti = ti.slice(1).trim();
+              if (ti === '-') return { spacer: true, title: '' };   // an empty place, to line boxes up
               return { title: plain(ti), sub: plain((parts[1] || '').trim()), hot: hot };
-            }).filter(function (bx) { return bx.title; }));
+            }).filter(function (bx) { return bx.title || bx.spacer; }));
           } else if ((dm = dl.match(/^arrow:\s*(.+?)\s*(<->|->)\s*(.+?)\s*(?::\s*(.*))?$/i))) {
             dg.arrows.push({ from: plain(dm[1]), to: plain(dm[3]), both: dm[2] === '<->', label: plain(dm[4] || '') });
           } else if ((dm = dl.match(/^caption:\s*(.*)$/i))) dg.caption = plain(dm[1]);
@@ -164,7 +166,7 @@
 
       // A boxes-and-arrows drawing: rows of boxes, arrows between them, an optional caption.
       function drawDiagram(d) {
-        var GAP = 17, ROWGAP = 15, PAD = 3, MAXW = 62, boxes = {};
+        var GAP = 17, ROWGAP = 19, PAD = 3, MAXW = 62, boxes = {};
         doc.setFontSize(8);
         var subLines = 1;
         d.rows.forEach(function (r) {
@@ -178,7 +180,9 @@
         d.rows.forEach(function (r, ri) {
           var rowW = r.length * r[0].w + (r.length - 1) * r.gap, x = M + (CW - rowW) / 2;
           r.forEach(function (bx) {
-            bx.x = x; bx.y = top + ri * (BH + ROWGAP); bx.h = BH; bx.row = ri; boxes[bx.title] = bx;
+            bx.x = x; bx.y = top + ri * (BH + ROWGAP); bx.h = BH; bx.row = ri;
+            if (bx.spacer) { x += bx.w + r.gap; return; }
+            boxes[bx.title] = bx;
             if (bx.hot) { doc.setFillColor(accent[0], accent[1], accent[2]); doc.setDrawColor(accent[0], accent[1], accent[2]); }
             else { doc.setFillColor(PAL.note[0], PAL.note[1], PAL.note[2]); doc.setDrawColor(232, 180, 146); }
             doc.setLineWidth(0.4); doc.roundedRect(bx.x, bx.y, bx.w, BH, 2.5, 2.5, 'FD');
@@ -191,44 +195,58 @@
             x += bx.w + r.gap;
           });
         });
-        // Spread the ends of several arrows along the same edge of a box.
-        var ends = {};
-        function slot(bx, edge) { var k = bx.title + edge; ends[k] = ends[k] || { n: 0, i: 0 }; return ends[k]; }
-        var plan = d.arrows.map(function (a) {
-          var s = boxes[a.from], t = boxes[a.to];
-          if (!s || !t) return null;
-          var es = s.row === t.row ? (t.x > s.x ? 'r' : 'l') : (t.row > s.row ? 'b' : 't');
-          var et = s.row === t.row ? (t.x > s.x ? 'l' : 'r') : (t.row > s.row ? 't' : 'b');
-          slot(s, es).n++; slot(t, et).n++;
-          return { a: a, s: s, t: t, es: es, et: et };
-        }).filter(Boolean);
-        function point(bx, edge) {
-          var e = slot(bx, edge), f = (++e.i) / (e.n + 1);
-          if (edge === 'b') return [bx.x + bx.w * f, bx.y + bx.h];
-          if (edge === 't') return [bx.x + bx.w * f, bx.y];
-          return [edge === 'r' ? bx.x + bx.w : bx.x, bx.y + bx.h / 2];
+        // Right-angled connectors, as in a system drawing: arrows that leave a box towards the
+        // same row share one trunk and a crossbar, then drop straight into each box. No diagonals.
+        function tip(x, y, dir) {
+          var L = 2.4, Wd = 1.25;
+          if (dir === 'down') doc.triangle(x, y, x - Wd, y - L, x + Wd, y - L, 'F');
+          else if (dir === 'up') doc.triangle(x, y, x - Wd, y + L, x + Wd, y + L, 'F');
+          else if (dir === 'right') doc.triangle(x, y, x - L, y - Wd, x - L, y + Wd, 'F');
+          else doc.triangle(x, y, x + L, y - Wd, x + L, y + Wd, 'F');
         }
-        function head2(x1, y1, x2, y2) {
-          var a = Math.atan2(y2 - y1, x2 - x1), L = 2.6, s = 0.45;
-          doc.triangle(x2, y2, x2 - L * Math.cos(a - s), y2 - L * Math.sin(a - s), x2 - L * Math.cos(a + s), y2 - L * Math.sin(a + s), 'F');
-        }
-        doc.setDrawColor(110, 110, 110); doc.setFillColor(110, 110, 110); doc.setLineWidth(0.45);
-        var labels = [];
-        plan.forEach(function (p) {
-          var A = point(p.s, p.es), B = point(p.t, p.et);
-          // Boxes above each other: a straight arrow through the part they share.
-          var lo = Math.max(p.s.x, p.t.x), hi = Math.min(p.s.x + p.s.w, p.t.x + p.t.w);
-          if (p.es !== 'l' && p.es !== 'r' && hi - lo > 10) { A[0] = B[0] = (lo + hi) / 2; }
-          doc.line(A[0], A[1], B[0], B[1]);
-          head2(A[0], A[1], B[0], B[1]);
-          if (p.a.both) head2(B[0], B[1], A[0], A[1]);
-          if (p.a.label) labels.push([p.a.label, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - (A[1] === B[1] ? 3.2 : 0)]);
+        doc.setDrawColor(105, 105, 105); doc.setFillColor(105, 105, 105); doc.setLineWidth(0.4);
+        var labels = [], groups = {};
+        d.arrows.forEach(function (a) {
+          var s0 = boxes[a.from], t0 = boxes[a.to];
+          if (!s0 || !t0) return;
+          if (s0.row === t0.row) {
+            var right = t0.x > s0.x, x1 = right ? s0.x + s0.w : s0.x, x2 = right ? t0.x : t0.x + t0.w, yy = s0.y + s0.h / 2;
+            doc.line(x1, yy, x2, yy); tip(x2, yy, right ? 'right' : 'left'); if (a.both) tip(x1, yy, right ? 'left' : 'right');
+            if (a.label) labels.push([a.label, (x1 + x2) / 2, yy - 3]);
+            return;
+          }
+          var k = a.from + '|' + (t0.row > s0.row ? 'down' : 'up') + '|' + t0.row;
+          (groups[k] = groups[k] || { s: s0, down: t0.row > s0.row, list: [] }).list.push({ a: a, t: t0 });
+        });
+        Object.keys(groups).forEach(function (k) {
+          var g = groups[k], sb = g.s, down = g.down;
+          var sy = down ? sb.y + sb.h : sb.y;
+          var ty = down ? g.list[0].t.y : g.list[0].t.y + g.list[0].t.h;
+          var dir = down ? 'down' : 'up';
+          if (g.list.length === 1) {
+            var t1 = g.list[0].t, c1 = sb.x + sb.w / 2, c2 = t1.x + t1.w / 2;
+            if (Math.abs(c1 - c2) < 2) {   // boxes centred above each other: one straight line
+              var xs = c2;
+              doc.line(xs, sy, xs, ty); tip(xs, ty, dir); if (g.list[0].a.both) tip(xs, sy, down ? 'up' : 'down');
+              if (g.list[0].a.label) labels.push([g.list[0].a.label, xs, (sy + ty) / 2 + 1]);
+              return;
+            }
+          }
+          var tx = sb.x + sb.w / 2, busY = sy + (ty - sy) * 0.42;
+          var xs2 = g.list.map(function (it) { return it.t.x + it.t.w / 2; });
+          doc.line(tx, sy, tx, busY);
+          doc.line(Math.min.apply(null, xs2.concat(tx)), busY, Math.max.apply(null, xs2.concat(tx)), busY);
+          if (g.list.some(function (it) { return it.a.both; })) tip(tx, sy, down ? 'up' : 'down');
+          g.list.forEach(function (it, n) {
+            doc.line(xs2[n], busY, xs2[n], ty); tip(xs2[n], ty, dir);
+            if (it.a.label) labels.push([it.a.label, xs2[n], (busY + ty) / 2 + 0.8]);
+          });
         });
         doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
         labels.forEach(function (l) {
           var w = doc.getTextWidth(l[0]) + 2.4;
-          doc.setFillColor(255, 255, 255); doc.rect(l[1] - w / 2, l[2] - 2.4, w, 3.8, 'F');
-          doc.setTextColor(90, 90, 90); doc.text(l[0], l[1], l[2] + 0.6, { align: 'center' });
+          doc.setFillColor(255, 255, 255); doc.rect(l[1] - w / 2, l[2] - 2.6, w, 3.8, 'F');
+          doc.setTextColor(90, 90, 90); doc.text(l[0], l[1], l[2] + 0.4, { align: 'center' });
         });
         y = top + d.rows.length * BH + (d.rows.length - 1) * ROWGAP;
         if (d.caption) { doc.setFont('helvetica', 'italic'); doc.setFontSize(8.5); doc.setTextColor(PAL.muted[0], PAL.muted[1], PAL.muted[2]); doc.text(d.caption, M + CW / 2, y + 5.5, { align: 'center' }); y += 8; }

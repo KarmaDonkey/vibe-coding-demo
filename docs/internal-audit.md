@@ -28,12 +28,12 @@ spreadsheet log with a separate report on top: same data, new view.
 ### How the parts fit together
 
 ```diagram
-row: People | Case handlers and managers, on a phone or a computer
+row: People | Case handlers and managers, on a phone or a computer ; -
 row: *The app | One web page: the screens, the rules and the checks ; GitHub | The code, the test version and the full version history
 row: Shared list | The bookings, live for everyone ; Ask chat | Claude answers questions about the app ; Documents | SharePoint links, Microsoft 365 decides who opens them
 arrow: People -> The app : use
 arrow: GitHub -> The app : publishes
-arrow: The app <-> Shared list : reads and writes
+arrow: The app -> Shared list : reads and writes
 arrow: The app -> Ask chat : asks
 arrow: The app -> Documents : opens the link
 caption: The data in this demo is made up. At work each part would run on the organisation's own platforms.
