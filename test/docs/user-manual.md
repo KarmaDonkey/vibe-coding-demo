@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | App | Gladiator: Thumbs up from the Board, or back to the arena. |
-| Version | 1.1-test.1, 22 December 2026 |
+| Version | 1.1, 22 December 2026 |
 | Built by | The team, live, from eight roles' input |
 | Screens | Start, New paper, Overview, Report, Documents, More/About |
 | Overview | A timeline per committee coloured by status (on track, tight, too late), a committee radar from the department committee out to the Board, a list of what is due this week, and a golden star on important topics |

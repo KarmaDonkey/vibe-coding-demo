@@ -8,6 +8,8 @@
 <meta name="theme-color" content="#14284b">
 <script src="kit/core.js"></script>
 <script src="kit/store.js"></script>
+<script src="kit/pdf.js"></script>
+<script src="kit/chat.js"></script>
 
 <!--
   CONFIG: everything the eight roles decide.
@@ -18,7 +20,7 @@
     5 Output & charts (Gregori)    -> overview: timeline, radar, due this week, golden star
     6 Rules & checks (Mattias)     -> Core.validate(), CONFIG.breaks (warn), CONFIG.events
     7 Users & roles (Daniel)       -> CONFIG.users, CONFIG.roles (Lord Deadline, super user)
-    8 Delight (Vidmantas)          -> CONFIG.delight (greeting by time of day)
+    8 Delight (Vidmantas)          -> CONFIG.delight (greeting, flying star, easter egg, the rabbit)
   All committees, people, events and bookings are made up (the Bank of Utopia).
 -->
 <script id="config">
@@ -100,30 +102,52 @@ var CONFIG = {
   ],
   defaultUser: 'dev',
 
+  // Stage in the team. Draft = tentative (blue background in the Report).
+  stages: [
+    { id: 'draft', label: 'Draft' },
+    { id: 'signoff', label: 'Team sign-off' },
+    { id: 'released', label: 'Released' }
+  ],
+
+  // The documents on the More page, open to every user and role.
+  documents: [
+    { file: 'user-manual.md', title: 'User manual', icon: '📘', for: 'Everyone who uses the app' },
+    { file: 'welcome-guide.md', title: 'Welcome guide', icon: '👋', for: 'New users: the first five minutes' },
+    { file: 'internal-audit.md', title: 'System description for internal audit', icon: '🔍', for: 'Internal audit' },
+    { file: 'risk-function.md', title: 'System description for the risk function', icon: '🛡️', for: 'The risk function' },
+    { file: 'euc-record.md', title: 'EUC record', icon: '🗂️', for: 'The register entry for the EUC inventory' }
+  ],
+
   delight: {
-    greetings: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Working late' }
+    greetings: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Working late' },
+    flyingStar: true,                 // a happy star flies over the screen when a paper is saved on track
+    secretWord: 'utopia',             // type it anywhere: Sir Quackington dives into the pool of gold coins
+    rabbitEverySeconds: 150,          // Barnaby, the made-up Utopian rabbit, smirks from a corner now and then
+    rabbitLines: ['Eh… what is up, Board?', 'Pre-read done? Nice.', 'Carrots and conclusions.', 'Hop it up to ExCo!']
   },
 
   sampleBookings: [
-    { id: 's0', title: 'Utopian Lighthouse Fund: annual review', owner: 'Ada Lind', route: 'board', type: 'decision', important: true, readyFrom: '2027-01-11', neededBy: '2027-03-31', note: 'The Board must decide by March.' },
-    { id: 's1', title: 'Liquidity stress test: Q4 results', owner: 'Ada Lind', route: 'board', type: 'discussion', important: true, readyFrom: '2027-01-11', neededBy: '2027-02-28', note: 'Includes the new outflow scenario for digital deposits.' },
-    { id: 's2', title: 'Updated FX hedging policy', owner: 'Ada Lind', route: 'exco', type: 'decision', readyFrom: '2027-01-15', neededBy: '2027-02-05', note: '' },
-    { id: 's3', title: 'Capital plan 2027-2029', owner: 'Dev Raman', route: 'board', type: 'decision', important: true, readyFrom: '2027-01-18', neededBy: '2027-03-19', note: 'Board approval needed before the Utopian regulator deadline.' },
-    { id: 's4', title: 'Interest rate risk limits: annual review', owner: 'Chloé Martin', route: 'board', type: 'decision', readyFrom: '2027-02-15', neededBy: '2027-04-30', note: '' },
-    { id: 's5', title: 'Cost allocation model change', owner: 'Ben Okafor', route: 'gfc', type: 'information', readyFrom: '2027-01-11', neededBy: '2027-01-26', note: '' },
-    { id: 's6', title: 'Register of end-user tools: annual review', owner: 'Ben Okafor', route: 'fdc', type: 'information', readyFrom: '2027-01-04', neededBy: '2027-01-31', note: 'Every spreadsheet tool and app in the department, with an owner.' },
-    { id: 's7', title: 'Recovery plan update', owner: 'Chloé Martin', route: 'board', type: 'decision', important: true, readyFrom: '2027-03-01', neededBy: '2027-03-19', note: 'The Board must see it in March.' },
-    { id: 's8', title: 'Funding plan H1 2027', owner: 'Ada Lind', route: 'exco', type: 'decision', readyFrom: '2027-01-04', neededBy: '2027-01-20', note: '' },
-    { id: 's9', title: 'Model validation: deposit pricing', owner: 'Chloé Martin', route: 'gfc', type: 'discussion', readyFrom: '2027-01-20', neededBy: '2027-02-12', note: '' },
-    { id: 's10', title: 'Climate risk scenario pilot', owner: 'Chloé Martin', route: 'exco', type: 'discussion', readyFrom: '2027-06-14', neededBy: '2027-08-31', note: 'Pilot with three made-up scenarios.' },
-    { id: 's11', title: 'Dividend forecast: new method', owner: 'Ben Okafor', route: 'board', type: 'decision', readyFrom: '2027-02-01', neededBy: '2027-04-23', note: '' },
-    { id: 's12', title: 'Audit finding 2026-07: action status', owner: 'Ben Okafor', route: 'gfc', type: 'information', readyFrom: '2027-01-25', neededBy: '2027-02-02', note: 'Internal audit asked for a status before February.' }
+    { id: 's0', stage: 'signoff', docs: [{ label: 'Lighthouse Fund review v1', committee: 'fdc' }], title: 'Utopian Lighthouse Fund: annual review', owner: 'Ada Lind', route: 'board', type: 'decision', important: true, readyFrom: '2027-01-11', neededBy: '2027-03-31', note: 'The Board must decide by March.' },
+    { id: 's1', stage: 'released', docs: [{ label: 'Stress test v1', committee: 'fdc' }, { label: 'Stress test v2', committee: 'gfc' }], title: 'Liquidity stress test: Q4 results', owner: 'Ada Lind', route: 'board', type: 'discussion', important: true, readyFrom: '2027-01-11', neededBy: '2027-02-28', note: 'Includes the new outflow scenario for digital deposits.' },
+    { id: 's2', stage: 'draft', docs: [], title: 'Updated FX hedging policy', owner: 'Ada Lind', route: 'exco', type: 'decision', readyFrom: '2027-01-15', neededBy: '2027-02-05', note: '' },
+    { id: 's3', stage: 'draft', docs: [], title: 'Capital plan 2027-2029', owner: 'Dev Raman', route: 'board', type: 'decision', important: true, readyFrom: '2027-01-18', neededBy: '2027-03-19', note: 'Board approval needed before the Utopian regulator deadline.' },
+    { id: 's4', stage: 'draft', docs: [], title: 'Interest rate risk limits: annual review', owner: 'Chloé Martin', route: 'board', type: 'decision', readyFrom: '2027-02-15', neededBy: '2027-04-30', note: '' },
+    { id: 's5', stage: 'released', docs: [{ label: 'Cost model v1', committee: 'fdc' }], title: 'Cost allocation model change', owner: 'Ben Okafor', route: 'gfc', type: 'information', readyFrom: '2027-01-11', neededBy: '2027-01-26', note: '' },
+    { id: 's6', stage: 'released', docs: [{ label: 'Register 2027', committee: 'fdc' }], title: 'Register of end-user tools: annual review', owner: 'Ben Okafor', route: 'fdc', type: 'information', readyFrom: '2027-01-04', neededBy: '2027-01-31', note: 'Every spreadsheet tool and app in the department, with an owner.' },
+    { id: 's7', stage: 'draft', docs: [], title: 'Recovery plan update', owner: 'Chloé Martin', route: 'board', type: 'decision', important: true, readyFrom: '2027-03-01', neededBy: '2027-03-19', note: 'The Board must see it in March.' },
+    { id: 's8', stage: 'signoff', docs: [{ label: 'Funding plan v1', committee: 'fdc' }], title: 'Funding plan H1 2027', owner: 'Ada Lind', route: 'exco', type: 'decision', readyFrom: '2027-01-04', neededBy: '2027-01-20', note: '' },
+    { id: 's9', stage: 'draft', docs: [], title: 'Model validation: deposit pricing', owner: 'Chloé Martin', route: 'gfc', type: 'discussion', readyFrom: '2027-01-20', neededBy: '2027-02-12', note: '' },
+    { id: 's10', stage: 'draft', docs: [], title: 'Climate risk scenario pilot', owner: 'Chloé Martin', route: 'exco', type: 'discussion', readyFrom: '2027-06-14', neededBy: '2027-08-31', note: 'Pilot with three made-up scenarios.' },
+    { id: 's11', stage: 'draft', docs: [], title: 'Dividend forecast: new method', owner: 'Ben Okafor', route: 'board', type: 'decision', readyFrom: '2027-02-01', neededBy: '2027-04-23', note: '' },
+    { id: 's12', stage: 'signoff', docs: [{ label: 'Action status', committee: 'fdc' }], title: 'Audit finding 2026-07: action status', owner: 'Ben Okafor', route: 'gfc', type: 'information', readyFrom: '2027-01-25', neededBy: '2027-02-02', note: 'Internal audit asked for a status before February.' }
   ]
 };
 </script>
 
 <script id="versions">
 var VERSIONS = [
+  { version: '1.1', date: '2026-12-22', notes: ['Report in the old Excel layout, documents as PDF, the Ask chat, a stage per paper and three delights.'] },
+  { version: '1.1-test.1', date: '2026-12-22', notes: ['Report in the old Excel layout, documents as PDF, the Ask chat, a stage per paper and three delights.'] },
   { version: '1.0', date: '2026-12-22', notes: ['First version of Gladiator: log every paper, see every deadline on its way to the Board, and get a proposal when it is too late.'] }
 ];
 </script>
@@ -259,6 +283,7 @@ var Core = (function () {
     if (!String(b.owner || '').trim()) errors.push({ field: 'owner', message: 'Who owns the paper?' });
     if (!route(cfg, b.route)) errors.push({ field: 'route', message: 'Choose which committees it must pass.' });
     if (!(cfg.types || []).some(function (t) { return t.id === b.type; })) errors.push({ field: 'type', message: 'Is it a decision, a discussion or information?' });
+    if (cfg.stages && b.stage && !cfg.stages.some(function (x) { return x.id === b.stage; })) errors.push({ field: 'stage', message: 'Choose a stage.' });
     if (!isDate(b.readyFrom)) errors.push({ field: 'readyFrom', message: 'Enter the date the paper is ready.' });
     if (!isDate(b.neededBy)) errors.push({ field: 'neededBy', message: 'Enter the date the decision is needed.' });
     if (String(b.note || '').length > R.noteMax) errors.push({ field: 'note', message: 'The note is too long (at most ' + R.noteMax + ' characters).' });
@@ -529,6 +554,44 @@ var Core = (function () {
   @keyframes livepulse { 50% { opacity: .3; } }
   @media (prefers-reduced-motion: reduce) { .live span { animation: none; } }
   .menu .item { min-height: 56px; }
+  .test-banner { background: #ffd84d; color: #3a2d00; text-align: center; font-size: 13px; font-weight: 650; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); }
+  [data-device=phone] .test-banner + .app .topbar { padding-top: 10px; }
+  .pill { font-size: 12px; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 1px 8px; font-weight: 650; }
+  /* Report: the old committee calendar */
+  .rp-top { display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+  .rp-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 12.5px; color: var(--muted); min-width: 220px; }
+  .rp-box b { color: var(--accent); display: block; margin-bottom: 2px; }
+  .rp-key { color: var(--muted); }
+  .rp-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  table.rp { width: 100%; border-collapse: collapse; }
+  table.rp th, table.rp td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; font-size: 14px; }
+  table.rp th { background: var(--soft); color: var(--muted); font-size: 12.5px; }
+  table.rp tr.click { cursor: pointer; } table.rp tr.click:hover td { background: var(--accent-soft); }
+  table.rp .rp-subj { text-align: left; white-space: normal; min-width: 220px; font-weight: 650; }
+  table.rp .rp-subj span.muted { display: block; font-weight: 400; }
+  .rp-nb { color: var(--late); font-weight: 650; }
+  .rp-tent { background: color-mix(in srgb, #3b82f6 22%, transparent) !important; border-radius: 4px; padding: 0 3px; }
+  td.rp-tent { border-radius: 0; padding: 10px; }
+  .rpp-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: 12.5px; margin-top: 4px; }
+  .rpp-head { color: var(--muted); font-weight: 650; font-size: 12px; padding: 0 14px; margin-bottom: 4px; }
+  .rpp-c { text-align: left; }
+  .rpp-c.rp-tent { border-radius: 6px; padding: 2px 4px; }
+  .ph-check { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+  /* Delight */
+  .fly-star { position: fixed; z-index: 6000; font-size: 44px; pointer-events: none; left: -60px; top: 60%; animation: fly 1.6s ease-in-out forwards; }
+  @keyframes fly { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(55vw, -35vh) rotate(200deg) scale(1.3); } 100% { transform: translate(110vw, -10vh) rotate(400deg); } }
+  .egg { position: fixed; inset: 0; z-index: 6000; pointer-events: none; display: grid; place-items: end center; }
+  .egg .pool { font-size: 40px; letter-spacing: -6px; padding-bottom: 6vh; text-align: center; }
+  .egg .duck { position: absolute; left: 50%; top: -80px; font-size: 64px; animation: dive 2.4s ease-in forwards; }
+  .egg .say { position: absolute; top: 18vh; width: 100%; text-align: center; font-weight: 700; font-size: 20px; color: var(--accent); }
+  @keyframes dive { 0% { transform: translate(-50%, 0) rotate(0); } 60% { transform: translate(-50%, 70vh) rotate(160deg); } 75% { transform: translate(-50%, 66vh) rotate(180deg); } 100% { transform: translate(-50%, 82vh) rotate(180deg); opacity: 0; } }
+  .rabbit { position: fixed; z-index: 2800; right: 18px; bottom: -90px; font-size: 52px; pointer-events: none; animation: peek 4.5s ease-in-out forwards; display: flex; align-items: center; gap: 8px; }
+  .rabbit span { font-size: 13px; font-weight: 650; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; color: var(--ink); }
+  @keyframes peek { 0% { transform: translateY(0); } 15%, 80% { transform: translateY(-110px); } 100% { transform: translateY(0); } }
+  [data-device=phone] .rabbit { right: 70px; font-size: 40px; animation-name: peekPhone; }
+  @keyframes peekPhone { 0% { transform: translateY(0); } 15%, 80% { transform: translateY(-170px); } 100% { transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .fly-star, .egg .duck, .rabbit { animation-duration: .01s; } }
+
 </style>
 </head>
 <body>
@@ -546,6 +609,8 @@ var Core = (function () {
   'use strict';
   var C = CONFIG, esc = Kit.esc;
   var TEST = location.pathname.indexOf('/test/') >= 0;
+  var SHOWN_VERSIONS = TEST ? VERSIONS : VERSIONS.filter(function (v) { return !/-test/.test(v.version); });
+  if (TEST) { var tb = document.createElement('div'); tb.className = 'test-banner'; tb.textContent = Kit.device() === 'phone' ? 'Test version: not the one everyone uses' : 'Test version: changes are tried here first. Not the version everyone uses.'; document.body.insertBefore(tb, document.body.firstChild); }
   var STORE = 'gladiator' + (TEST ? '-test' : '');
   var USER_SLOT = 'gladiator.user';
   var view = 'home', sortKey = 'deadline', q = '';
@@ -583,6 +648,7 @@ var Core = (function () {
   function fmtShort(s) { if (!s) return '–'; var p = s.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1]; }
   var STATUS = { 'on-track': 'On track', tight: 'Tight', late: 'Too late' };
   function chip(st) { return '<span class="chip ' + st + '">' + STATUS[st] + '</span>'; }
+  function stageLabel(id) { var s = (C.stages || []).filter(function (x) { return x.id === id; })[0]; return s ? s.label : 'Draft'; }
   function typeLabel(id) { var t = (C.types || []).filter(function (x) { return x.id === id; })[0]; return t ? t.label : ''; }
   // The title in the colour of its type (role 4), with a golden star when it is important (role 5).
   function titleHtml(b) { return (b.important ? '<span class="star" title="Important">⭐</span>' : '') + '<span class="t-' + esc(b.type || 'information') + '">' + esc(b.title) + '</span>'; }
@@ -606,7 +672,7 @@ var Core = (function () {
   }
 
   // ---------- Navigation ----------
-  var NAV = [['home', '🏛️', 'Start'], ['new', '＋', 'New paper'], ['overview', '📡', 'Overview']];
+  var NAV = [['home', '🏛️', 'Start'], ['new', '＋', 'New paper'], ['overview', '📡', 'Overview'], ['report', '📊', 'Report'], ['docs', '📄', 'Documents']];
   function go(v) { view = v; render(); window.scrollTo(0, 0); }
   function renderChrome() {
     document.getElementById('side').innerHTML =
@@ -614,11 +680,11 @@ var Core = (function () {
       NAV.map(function (n) { return '<button class="nav' + (view === n[0] || (view === 'edit' && n[0] === 'new') || (view === 'list' && n[0] === 'home') ? ' on' : '') + '" data-go="' + n[0] + '"><span>' + n[1] + '</span>' + n[2] + '</button>'; }).join('') +
       '<button class="nav' + (view === 'more' ? ' on' : '') + '" data-go="more"><span>ℹ️</span>About</button>' +
       '<div class="grow"></div><label for="whoD">Viewing as</label>' + userSelect('whoD') +
-      '<div class="foot">' + esc(C.app.bank) + ' · made-up data only<br>Version ' + esc(VERSIONS[0].version) + '</div>';
+      '<div class="foot">' + esc(C.app.bank) + ' · made-up data only<br>Version ' + esc(SHOWN_VERSIONS[0].version) + '</div>';
     document.getElementById('topbar').innerHTML = '<div class="icon">' + esc(C.app.icon) + '</div><div><b>' + esc(C.app.name) + '</b><span>' + esc(C.app.tagline) + '</span></div>';
     var tabs = [['home', '🏛️', 'Start'], ['new', '＋', 'New'], ['overview', '📡', 'Overview'], ['more', '☰', 'More']];
     document.getElementById('tabs').innerHTML = tabs.map(function (t) {
-      return '<button class="' + (t[0] === 'new' ? 'add ' : '') + (view === t[0] || (view === 'list' && t[0] === 'home') ? 'on' : '') + '" data-go="' + t[0] + '"><span class="ti">' + t[1] + '</span>' + t[2] + '</button>';
+      return '<button class="' + (t[0] === 'new' ? 'add ' : '') + (view === t[0] || (view === 'list' && t[0] === 'home') || ((view === 'report' || view === 'docs') && t[0] === 'more') ? 'on' : '') + '" data-go="' + t[0] + '"><span class="ti">' + t[1] + '</span>' + t[2] + '</button>';
     }).join('');
   }
 
@@ -701,6 +767,7 @@ var Core = (function () {
       '<p>' + chip(p.status) + ' ' + esc(p.message) + '</p>' +
       (p.proposal ? '<div class="proposal">💡 ' + esc(p.proposal.text) + '</div>' : '') +
       p.notices.map(function (n) { return '<p class="msg warn">' + esc(n.message) + '</p>'; }).join('') +
+      '<p class="small"><b>Stage:</b> ' + esc(stageLabel(b.stage)) + ((b.docs || []).length ? ' · <b>Documents:</b> ' + b.docs.map(function (d) { return esc(d.label) + ' (for ' + esc(Core.committee(C, d.committee).short) + ')'; }).join(', ') : ' · no documents linked yet') + '</p>' +
       '<p class="small"><b>To do:</b> ' + esc(Core.todo(b, p, today())) + '</p>' +
       '<table class="steps"><thead><tr><th>Committee</th><th>Pre-read due</th><th>Meeting</th><th>Latest that works</th></tr></thead><tbody>' +
       p.steps.map(function (s, i) { return '<tr' + (p.breakAt === i ? ' class="bad"' : '') + '><td>' + esc(s.short) + '</td><td>' + fmtShort(s.deadline) + '</td><td>' + fmtShort(s.meeting) + '</td><td>' + fmtShort(s.latestMeeting) + '</td></tr>'; }).join('') + '</tbody></table>' +
@@ -716,8 +783,8 @@ var Core = (function () {
 
   // ---------- New / edit ----------
   var draft = null, editId = null, touched = {};
-  var FIELDS = ['title', 'owner', 'route', 'type', 'readyFrom', 'neededBy', 'note'];
-  function blankDraft() { return { id: null, title: '', owner: role().seesAll ? '' : me().name, route: 'board', type: 'decision', important: false, readyFrom: today(), neededBy: Core.addDays(today(), 70), note: '' }; }
+  var FIELDS = ['title', 'owner', 'route', 'type', 'stage', 'readyFrom', 'neededBy', 'note'];
+  function blankDraft() { return { id: null, title: '', owner: role().seesAll ? '' : me().name, route: 'board', type: 'decision', stage: 'draft', docs: [], important: false, readyFrom: today(), neededBy: Core.addDays(today(), 70), note: '' }; }
   function msgsHtml(v, f) {
     return v.errors.concat(v.warnings).filter(function (m) { return m.field === f; }).map(function (m) { return '<div class="msg ' + (v.errors.indexOf(m) >= 0 ? 'err' : 'warn') + '">' + esc(m.message) + '</div>'; }).join('');
   }
@@ -740,7 +807,7 @@ var Core = (function () {
   function renderForm() {
     var key = view === 'edit' ? editId : 'new';
     if (!draft || draft._for !== key) {
-      draft = view === 'edit' && byId(editId) ? Object.assign({ type: 'information', important: false }, byId(editId)) : blankDraft();
+      draft = view === 'edit' && byId(editId) ? Object.assign({ type: 'information', stage: 'draft', docs: [], important: false }, byId(editId)) : blankDraft();
       draft._for = key; touched = {};
       if (draft.id) FIELDS.forEach(function (f) { touched[f] = true; });
     }
@@ -753,6 +820,7 @@ var Core = (function () {
       field('owner', 'Owner', '<input id="f-owner" name="owner" list="people" value="' + esc(draft.owner) + '" placeholder="Who writes the paper?"><datalist id="people">' + C.users.map(function (u) { return '<option value="' + esc(u.name) + '">'; }).join('') + '</datalist>') +
       field('type', 'Decision, discussion or information', '<select id="f-type" name="type">' + C.types.map(function (t) { return '<option value="' + t.id + '"' + (draft.type === t.id ? ' selected' : '') + '>' + esc(t.label) + '</option>'; }).join('') + '</select>') +
       '</div>' +
+      field('stage', 'Stage in the team', '<select id="f-stage" name="stage">' + C.stages.map(function (x) { return '<option value="' + x.id + '"' + (draft.stage === x.id ? ' selected' : '') + '>' + esc(x.label) + '</option>'; }).join('') + '</select>') +
       field('route', 'Committees it must pass', '<select id="f-route" name="route">' + C.routes.map(function (r) { return '<option value="' + r.id + '"' + (draft.route === r.id ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select>') +
       '<div class="pair">' +
       field('readyFrom', 'Paper ready from', '<input id="f-readyFrom" type="date" name="readyFrom" value="' + esc(draft.readyFrom) + '">') +
@@ -773,12 +841,13 @@ var Core = (function () {
     readForm();
     var v = Core.validate(draft, C, bookings, today());
     if (!v.ok) { FIELDS.forEach(function (f) { touched[f] = true; }); updateFeedback(); return; }
-    var b = { id: draft.id || ('b' + Date.now().toString(36)), title: draft.title.trim(), owner: draft.owner.trim(), route: draft.route, type: draft.type,
+    var b = { id: draft.id || ('b' + Date.now().toString(36)), title: draft.title.trim(), owner: draft.owner.trim(), route: draft.route, type: draft.type, stage: draft.stage, docs: draft.docs || [],
       important: !!draft.important, readyFrom: draft.readyFrom, neededBy: draft.neededBy, note: draft.note.trim() };
     if (!store.put(b)) return;
     bookings = store.items();
     var p = planOf(b);
     draft = null;
+    if (p.status === 'on-track') flyStar();
     Kit.toast(shout(p.status === 'on-track' ? 'Saved. On track!' : p.message));
     go('home');
   }
@@ -890,6 +959,8 @@ var Core = (function () {
         '<div class="card"><h2>Viewing as</h2>' + userSelect('whoP').replace('<select', '<select style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-height:44px"') +
         (u.quirk ? '<p class="muted small">' + esc(u.quirk) + '</p>' : '') + '</div>' +
         '<div class="list menu">' +
+        '<button class="item" data-go="report">📊 <span class="what"><b>Report</b><span class="muted small">The committee calendar, as in the old report</span></span></button>' +
+        '<button class="item" data-go="docs">📄 <span class="what"><b>Documents</b><span class="muted small">Manual, guides, system descriptions</span></span></button>' +
         (Kit.isIOS() && !Kit.isStandalone() ? '<button class="item" data-action="install">📲 <span class="what"><b>Put Gladiator on your home screen</b></span></button>' : '') +
         '<button class="item" data-action="computer">💻 <span class="what"><b>Use it on your computer</b></span></button>' +
         '<button class="item" data-action="reset">↺ <span class="what"><b>Start again with the sample bookings</b></span></button></div>' +
@@ -905,23 +976,134 @@ var Core = (function () {
       '<div class="card"><h2>Versions</h2>' + versionsHtml() + '</div>' +
       '<div class="card"><h2>Demo data</h2><p class="muted small" style="margin-top:0">' + (store.status() === 'device' ? 'Papers are saved on this device only.' : 'Papers are shared: everyone with the app sees the same list.') + '</p><button class="btn danger" data-action="reset">Start again with the sample bookings</button></div>';
   }
-  function versionsHtml() { return VERSIONS.slice(0, 3).map(function (v) { return '<p style="margin:0 0 8px"><b>' + esc(v.version) + '</b> <span class="muted small">' + esc(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join(''); }
+  function versionsHtml() { return SHOWN_VERSIONS.slice(0, 3).map(function (v) { return '<p style="margin:0 0 8px"><b>' + esc(v.version) + '</b> <span class="muted small">' + esc(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join(''); }
+
+  // ---------- Report: the committee calendar, laid out like the old Excel report ----------
+  // One row per paper, one column per committee, the meeting date in each cell.
+  // Red text: not booked with that committee yet (no document linked for it).
+  // Blue background: tentative (the paper is still a draft).
+  var reportAll = false;
+  function reportCell(r, c, t, cls) {
+    var st = r.p.steps.filter(function (s) { return s.committee === c.id; })[0];
+    if (!st || !st.meeting) return cls === 'td' ? '<td></td>' : '<span class="rpp-c muted">–</span>';
+    var booked = st.meeting < t || (r.b.docs || []).some(function (d) { return d.committee === c.id; });
+    var k = (booked ? '' : ' rp-nb') + (r.b.stage === 'draft' ? ' rp-tent' : '');
+    return cls === 'td' ? '<td class="rp-d' + k + '" title="' + esc(c.short) + ': pre-read due ' + fmt(st.deadline) + ', meeting ' + fmt(st.meeting) + '">' + fmtShort(st.meeting) + '</td>'
+      : '<span class="rpp-c' + k + '">' + fmtShort(st.meeting) + '</span>';
+  }
+  function renderReport() {
+    var t = today();
+    var rs = rows(visible()).filter(function (r) { return reportAll || r.p.steps.some(function (s) { return s.meeting && s.meeting >= t; }); })
+      .sort(function (a, c) { return ((a.p.steps[0] || {}).meeting || '9') < ((c.p.steps[0] || {}).meeting || '9') ? -1 : 1; });
+    var all = '<label class="small ph-check"><input type="checkbox" id="rpAll"' + (reportAll ? ' checked' : '') + '> Show finished papers too</label>';
+    if (Kit.device() === 'phone') {
+      return '<h1 class="page-title">Report</h1><p class="small rp-key"><span class="rp-nb">Red</span>: not booked yet · <span class="rp-tent">Blue</span>: tentative</p>' +
+        '<div class="rpp-row rpp-head">' + C.committees.map(function (c) { return '<span>' + esc(c.short) + '</span>'; }).join('') + '</div>' +
+        (rs.length ? '<div class="list">' + rs.map(function (r) { return '<button class="item" data-open="' + esc(r.b.id) + '"><div class="what">' + titleB(r.b) + '<div class="rpp-row">' + C.committees.map(function (c) { return reportCell(r, c, t); }).join('') + '</div></div></button>'; }).join('') + '</div>' : '<p class="muted">Nothing on its way.</p>') +
+        all + '<details class="card"><summary class="small">Submission deadlines</summary>' + C.committees.map(function (c) { return '<div class="small muted">' + esc(c.short) + ': ' + c.leadDays + ' days before the meeting</div>'; }).join('') + '</details>';
+    }
+    return '<div class="rp-top"><div><h1 class="page-title">Committee calendar</h1><p class="lead">The layout of the old report, kept on purpose. Same data, new view: the Overview shows the whole picture.</p></div>' +
+      '<div class="rp-box"><b>Submission deadlines</b>' + C.committees.map(function (c) { return '<div>' + esc(c.short) + ': ' + c.leadDays + ' days before the meeting</div>'; }).join('') + '</div></div>' +
+      '<p class="small rp-key"><span class="rp-nb">Red text</span> means the item has not been booked for the committee yet. <span class="rp-tent">Blue background</span> means the item is tentative for the time being.</p>' + all +
+      (rs.length ? '<div class="rp-wrap"><table class="rp"><thead><tr><th class="rp-subj">Subject</th>' + C.committees.map(function (c) { return '<th title="' + esc(c.name) + '">' + esc(c.short) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        rs.map(function (r) { return '<tr class="click" data-open="' + esc(r.b.id) + '"><td class="rp-subj">' + titleHtml(r.b) + '<span class="muted small">' + esc(r.b.owner) + '</span></td>' + C.committees.map(function (c) { return reportCell(r, c, t, 'td'); }).join('') + '</tr>'; }).join('') +
+        '</tbody></table></div>' : '<p class="muted">Nothing on its way.</p>') +
+      '<p class="sandbox-note">' + esc(C.app.bank) + ' is made up. All committees, people and papers are invented.</p>';
+  }
+
+  // ---------- Documents (PDF), open to every user and role ----------
+  function renderDocs() {
+    return '<h1 class="page-title">Documents</h1><p class="lead">Written from the app itself and shown as PDF. Share, download or print them from the viewer.</p>' +
+      '<div class="list">' + C.documents.map(function (d) {
+        return '<button class="item" data-doc="' + esc(d.file) + '"><div class="date" style="font-size:28px">' + esc(d.icon) + '</div><div class="what"><b>' + esc(d.title) + '</b><span class="muted small">' + esc(d.for) + '</span></div><span class="pill">PDF</span></button>';
+      }).join('') + '</div>';
+  }
+  function openDoc(file) {
+    var d = C.documents.filter(function (x) { return x.file === file; })[0]; if (!d) return;
+    Kit.toast('Making the PDF…');
+    KitPdf.open('docs/' + d.file, {
+      title: d.title, subtitle: C.app.name + ' · ' + C.app.bank + ' · version ' + SHOWN_VERSIONS[0].version,
+      footer: C.app.name + ' · ' + C.app.bank + ' (made up) · ' + fmt(today()), accent: C.theme.accent, fileName: C.app.name + ' - ' + d.title + '.pdf'
+    }).catch(function (err) { Kit.toast(err.message); });
+  }
+
+  // ---------- Delight (Vidmantas) ----------
+  function flyStar() {
+    if (!C.delight.flyingStar) return;
+    var el = document.createElement('div'); el.className = 'fly-star'; el.textContent = '⭐'; el.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(el); setTimeout(function () { el.remove(); }, 1700);
+  }
+  // Easter egg: type the secret word anywhere (not in a field). Sir Quackington, the made-up Utopian duck, dives into the gold.
+  var typed = '';
+  document.addEventListener('keydown', function (e) {
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.key.length !== 1) return;
+    typed = (typed + e.key.toLowerCase()).slice(-C.delight.secretWord.length);
+    if (typed === C.delight.secretWord) { typed = ''; duckDive(); }
+  });
+  function duckDive() {
+    var el = document.createElement('div'); el.className = 'egg'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<div class="say">Sir Quackington dives into the Utopian treasury!</div><div class="duck">🦆</div><div class="pool">🪙🪙🪙🪙🪙🪙🪙<br>🪙🪙🪙🪙🪙🪙🪙🪙🪙</div>';
+    document.body.appendChild(el); setTimeout(function () { el.remove(); }, 3200);
+  }
+  // Barnaby, the made-up Utopian rabbit, smirks from a corner once in a while.
+  function rabbit() {
+    if (document.hidden || document.querySelector('.kit-sheet-back')) return;
+    var lines = C.delight.rabbitLines, el = document.createElement('div'); el.className = 'rabbit'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span>' + esc(lines[Math.floor(Math.random() * lines.length)]) + '</span>🐰';
+    document.body.appendChild(el); setTimeout(function () { el.remove(); }, 4600);
+  }
+  if (C.delight.rabbitEverySeconds) { setTimeout(rabbit, 20000); setInterval(rabbit, C.delight.rabbitEverySeconds * 1000); }
+
+  // ---------- The Ask chat: AI assistant and support desk ----------
+  function chatKnowledge() {
+    return [
+      C.app.name + ' (' + C.app.tagline + ') is the committee booking log of the ' + C.app.department + ' in the ' + C.app.bank + '. ' + C.app.promise + ' All data is made up.',
+      'Screens: Start (greeting, counts of on track, tight and too late; managers see all warnings, case handlers see what they need to do; due this week; all papers with one-touch sort by deadline, responsible or committee), New paper (form with every pre-read deadline at once and a proposal when it is too late), Overview (timeline per committee coloured by status, committee radar, due this week, days to spare, meetings for the next 12 months), Report (the committee calendar in the layout of the old Excel report: one row per paper, one column per committee, the meeting date in each cell; red text = not yet booked with that committee, no document linked for it; blue background = tentative, the paper is still a draft; a box with each committee\'s submission deadline), Documents (user manual, welcome guide, system descriptions for internal audit and the risk function, EUC record, as PDF, for everyone), About/More (who is who, theme, versions, reset). Phone: tab bar at the bottom; computer: sidebar.',
+      'Fields: title (' + C.rules.titleMin + '-' + C.rules.titleMax + ' characters, coloured by type: red decision, green discussion, blue information), owner, type, stage (' + C.stages.map(function (x) { return x.label; }).join(', ') + '), committees it must pass, paper ready from (at most ' + C.rules.maxDaysInPast + ' days back), decision needed by (not before the ready date), important (a golden star), note (at most ' + C.rules.noteMax + ' characters).',
+      'Committees: ' + C.committees.map(function (c) { return c.name + ' (' + c.short + ') meets ' + (c.cadence.every === 'month' ? 'monthly on the ' + c.cadence.weekday + ' of week ' + c.cadence.week : 'every ' + c.cadence.weekday) + ', pre-read due ' + c.leadDays + ' days before'; }).join('; ') + '.',
+      'Paths: ' + C.routes.map(function (r) { return r.label; }).join('; ') + '. No meetings during: ' + C.breaks.map(function (b) { return b.name + ' ' + b.from + ' to ' + b.to; }).join('; ') + '.',
+      'Rules: after a meeting the paper gets ' + C.rules.reviseDays + ' days before the next level (7 before the Board). On track = at least ' + C.rules.tightDays + ' days to spare; tight = fewer (warning); too late = names the step where it breaks and proposes a new date. Stops: decision date before ready date, more than ' + C.rules.maxSpellingErrors + ' known spelling errors. Warnings: a paper that needs a meeting in the summer break, a meeting on a big made-up sports day (' + C.events.map(function (e) { return e.name + ' ' + e.from; }).join(', ') + ').',
+      'Roles: case handler sees only their own papers and what to do; manager sees everything and all warnings; super user (Lord Deadline) sees everything and speaks only in capitals. Switch under "Viewing as" (demo only).',
+      'Delight: a star flies when a paper is saved on track; type "' + C.delight.secretWord + '" for an easter egg; Barnaby the rabbit peeks in now and then.',
+      'Governance: changes are made in a test version first, reviewed, then released; automatic tests run before anything is published.'
+    ].join('\n');
+  }
+  function chatContext() {
+    var s = Core.summary(visible(), C, today());
+    var ctx = ['Screen: ' + view + '.', 'User: ' + me().name + ' (' + role().label + ').', 'Today: ' + today() + '.',
+      'Visible papers: ' + s.total + ' (' + s.counts['on-track'] + ' on track, ' + s.counts.tight + ' tight, ' + s.counts.late + ' too late).',
+      'Version: ' + SHOWN_VERSIONS[0].version + (TEST ? ' (test version)' : '') + '.'];
+    ctx.push('\nThe papers this user can see:\n' + visible().slice(0, 40).map(function (b) {
+      var p = planOf(b);
+      return '- ' + b.title + ' | ' + typeLabel(b.type) + (b.important ? ' | important' : '') + ' | owner ' + b.owner + ' | stage ' + stageLabel(b.stage) + ' | ready ' + b.readyFrom + ', needed by ' + b.neededBy +
+        (p ? ' | ' + p.status + ': ' + p.message + (p.proposal ? ' ' + p.proposal.text : '') + ' | steps: ' + p.steps.map(function (st) { return st.short + ' meeting ' + (st.meeting || 'none') + ', pre-read due ' + (st.deadline || '-'); }).join('; ') + (p.notices.length ? ' | ' + p.notices.map(function (n) { return n.message; }).join(' ') : '') : '') +
+        ((b.docs || []).length ? ' | documents: ' + b.docs.map(function (d) { return d.label + ' for ' + d.committee; }).join(', ') : '') + (b.note ? ' | note: ' + b.note : '');
+    }).join('\n'));
+    if ((view === 'new' || view === 'edit') && draft) { var v = Core.validate(draft, C, bookings, today()); ctx.push('Form: ' + (v.errors.concat(v.warnings).map(function (m) { return m.message; }).join(' ') || 'no messages') + '.'); }
+    return ctx.join(' ');
+  }
+  function mountChat() {
+    KitChat.mount({ appName: C.app.name, knowledge: chatKnowledge(), context: chatContext, user: function () { return me().name; },
+      suggestions: ['Which papers are too late, and what do you propose?', 'What is due this week?', 'What is on its way to the Board?', 'What does the red text in the Report mean?'] });
+  }
 
   // ---------- Render ----------
   function render() {
     renderChrome();
     document.getElementById('main').innerHTML = view === 'new' || view === 'edit' ? renderForm() : view === 'overview' ? renderOverview()
-      : view === 'list' ? renderList() : view === 'more' ? renderMore() : renderHome();
+      : view === 'list' ? renderList() : view === 'more' ? renderMore() : view === 'report' ? renderReport() : view === 'docs' ? renderDocs() : renderHome();
     if (radarSize) radarSize.disconnect();
     var rs = document.getElementById('radarSvg');
     if (rs) { drawRadar(); if (radarSize) radarSize.observe(rs); }
   }
 
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-go],[data-open],[data-sort],[data-action]');
+    var t = e.target.closest('[data-go],[data-open],[data-sort],[data-action],[data-doc]');
     if (!t || t.closest('.kit-sheet-back') && !t.dataset.open) return;
     if (t.dataset.go) { if (t.dataset.go === 'new') draft = null; go(t.dataset.go); }
     else if (t.dataset.open) openDetail(t.dataset.open);
+    else if (t.dataset.doc) openDoc(t.dataset.doc);
     else if (t.dataset.sort) { sortKey = t.dataset.sort; render(); }
     else if (t.dataset.action === 'computer') Kit.showComputerLink();
     else if (t.dataset.action === 'install') Kit.showInstallGuide();
@@ -935,12 +1117,14 @@ var Core = (function () {
   });
   document.addEventListener('change', function (e) {
     if (e.target.id === 'whoD' || e.target.id === 'whoP') setUser(e.target.value);
+    else if (e.target.id === 'rpAll') { reportAll = e.target.checked; render(); }
     else if (e.target.closest('#bookingForm')) { readForm(); if (e.target.name) touched[e.target.name] = true; updateFeedback(); }
   });
   document.addEventListener('focusout', function (e) { if (e.target.closest && e.target.closest('#bookingForm') && e.target.name) { touched[e.target.name] = true; updateFeedback(); } });
   document.addEventListener('submit', function (e) { if (e.target.id === 'bookingForm') { e.preventDefault(); submitForm(); } });
   window.addEventListener('resize', (function () { var last = Kit.device(); return function () { if (Kit.device() !== last) { last = Kit.device(); render(); } }; })());
 
+  mountChat();
   render();
 })();
 </script>
