@@ -1,123 +1,947 @@
 <!DOCTYPE html>
-<html lang="en" data-waiting-room="yes">
+<html lang="en" data-theme="own">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Coming soon</title>
+<title>Gladiator</title>
+<meta name="description" content="Every paper on its way to the Board of the Bank of Utopia. Made-up data only.">
+<meta name="theme-color" content="#14284b">
 <script src="kit/core.js"></script>
+<script src="kit/store.js"></script>
+
 <!--
-  The waiting room: the page the site shows before the first build.
-  - Connect this computer here once (paste a screenshot of the QR code). The shared list and the
-    chat key are kept in this browser for the whole site, so the app, its test version and every
-    later version open already connected.
-  - It checks every 15 seconds whether the app has been published, and then opens it by itself.
+  CONFIG: everything the eight roles decide.
+    1 Name & identity (Micael)     -> CONFIG.app (the arena in-joke in the tagline)
+    2 Look & feel (RosaMaria)      -> the CSS variables (theme 'own'), sailing-chart grid
+    3 Core function (Jens)         -> Core.plan(), proposal when too late, one-touch sort
+    4 Input (Alena)                -> CONFIG.rules, CONFIG.types (title colour per type)
+    5 Output & charts (Gregori)    -> overview: timeline, radar, due this week, golden star
+    6 Rules & checks (Mattias)     -> Core.validate(), CONFIG.breaks (warn), CONFIG.events
+    7 Users & roles (Daniel)       -> CONFIG.users, CONFIG.roles (Lord Deadline, super user)
+    8 Delight (Vidmantas)          -> CONFIG.delight (greeting by time of day)
+  All committees, people, events and bookings are made up (the Bank of Utopia).
 -->
+<script id="config">
+var CONFIG = {
+  app: {
+    name: 'Gladiator',
+    tagline: 'Thumbs up from the Board, or back to the arena.',
+    promise: 'Evaluate all and oversee all papers going to the Board: executive focus, strategic relevance, clear conclusions.',
+    icon: '📡',
+    bank: 'Bank of Utopia',
+    department: 'Finance Department'
+  },
+
+  theme: {
+    accent: '#c95c17',
+    looks: [{ id: 'own', name: 'Sailing chart (deep blue and orange)' }],
+    mood: 'Confident and friendly, not corporate. Dark mode follows the phone.'
+  },
+
+  rules: {
+    reviseDays: 3,          // days after a meeting before the paper can go to the next committee (Board: 7)
+    tightDays: 7,           // fewer days to spare than this = tight (warning)
+    titleMin: 4,
+    titleMax: 120,
+    maxDaysInPast: 30,      // "ready from" at most 30 days back
+    maxDaysAhead: 550,
+    noteMax: 500,
+    maxSpellingErrors: 4,   // more than this many known misspellings in title and note stops saving
+    misspellings: ['recieve', 'seperate', 'comittee', 'commitee', 'committe', 'definately', 'occured', 'acheive', 'buisness',
+      'goverment', 'enviroment', 'accomodate', 'untill', 'wich', 'teh', 'adress', 'managment', 'stratergy', 'strategic relevence',
+      'relevence', 'conclusoin', 'decison', 'desicion', 'reccomend', 'recomend', 'liquidty', 'finacial', 'anual', 'buget', 'beleive']
+  },
+
+  // Type of item: the title is shown in this colour (role 4)
+  types: [
+    { id: 'decision', label: 'Decision' },
+    { id: 'discussion', label: 'Discussion' },
+    { id: 'information', label: 'Information' }
+  ],
+
+  committees: [
+    { id: 'fdc', short: 'FDC', name: 'Finance Department Committee', leadDays: 3, cadence: { every: 'week', weekday: 'Wednesday' } },
+    { id: 'gfc', short: 'GFC', name: 'Group Finance Committee', leadDays: 3, cadence: { every: 'week', weekday: 'Tuesday' } },
+    { id: 'exco', short: 'ExCo', name: 'Executive Committee', leadDays: 3, cadence: { every: 'week', weekday: 'Monday' } },
+    { id: 'board', short: 'Board', name: 'Board of Directors', leadDays: 7, reviseDays: 7, cadence: { every: 'month', weekday: 'Wednesday', week: 3 } }
+  ],
+
+  // No meetings in these periods. warn: true = warn when a paper would need a meeting there (role 6).
+  breaks: [
+    { from: '2026-12-21', to: '2027-01-03', name: 'Christmas and New Year' },
+    { from: '2027-07-05', to: '2027-08-08', name: 'Summer break', warn: true }
+  ],
+
+  // Made-up big sports days in Utopia: warn when a meeting falls on one (Mattias's touch).
+  events: [
+    { from: '2027-02-15', to: '2027-02-16', name: 'Utopian Winter Games finals' },
+    { from: '2027-03-17', to: '2027-03-17', name: 'Lighthouse Cup final' },
+    { from: '2027-05-12', to: '2027-05-12', name: 'Utopia City Marathon' }
+  ],
+
+  routes: [
+    { id: 'fdc', label: 'Finance Department Committee only', steps: ['fdc'] },
+    { id: 'gfc', label: 'Up to the Group Finance Committee', steps: ['fdc', 'gfc'] },
+    { id: 'exco', label: 'Up to the Executive Committee', steps: ['fdc', 'gfc', 'exco'] },
+    { id: 'board', label: 'All the way to the Board', steps: ['fdc', 'gfc', 'exco', 'board'] }
+  ],
+
+  roles: {
+    case: { label: 'Case handler', seesAll: false },
+    manager: { label: 'Manager', seesAll: true },
+    super: { label: 'Super user', seesAll: true }
+  },
+  users: [
+    { id: 'ada', name: 'Ada Lind', team: 'Treasury', role: 'case' },
+    { id: 'ben', name: 'Ben Okafor', team: 'Financial Control', role: 'case' },
+    { id: 'chloe', name: 'Chloé Martin', team: 'Risk Analytics', role: 'case' },
+    { id: 'dev', name: 'Dev Raman', team: 'Head of the Finance Department', role: 'manager' },
+    { id: 'lord', name: 'Lord Deadline', team: 'The dark side of the calendar', role: 'super', quirk: 'Speaks only in capitals.' }
+  ],
+  defaultUser: 'dev',
+
+  delight: {
+    greetings: { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Working late' }
+  },
+
+  sampleBookings: [
+    { id: 's0', title: 'Utopian Lighthouse Fund: annual review', owner: 'Ada Lind', route: 'board', type: 'decision', important: true, readyFrom: '2027-01-11', neededBy: '2027-03-31', note: 'The Board must decide by March.' },
+    { id: 's1', title: 'Liquidity stress test: Q4 results', owner: 'Ada Lind', route: 'board', type: 'discussion', important: true, readyFrom: '2027-01-11', neededBy: '2027-02-28', note: 'Includes the new outflow scenario for digital deposits.' },
+    { id: 's2', title: 'Updated FX hedging policy', owner: 'Ada Lind', route: 'exco', type: 'decision', readyFrom: '2027-01-15', neededBy: '2027-02-05', note: '' },
+    { id: 's3', title: 'Capital plan 2027-2029', owner: 'Dev Raman', route: 'board', type: 'decision', important: true, readyFrom: '2027-01-18', neededBy: '2027-03-19', note: 'Board approval needed before the Utopian regulator deadline.' },
+    { id: 's4', title: 'Interest rate risk limits: annual review', owner: 'Chloé Martin', route: 'board', type: 'decision', readyFrom: '2027-02-15', neededBy: '2027-04-30', note: '' },
+    { id: 's5', title: 'Cost allocation model change', owner: 'Ben Okafor', route: 'gfc', type: 'information', readyFrom: '2027-01-11', neededBy: '2027-01-26', note: '' },
+    { id: 's6', title: 'Register of end-user tools: annual review', owner: 'Ben Okafor', route: 'fdc', type: 'information', readyFrom: '2027-01-04', neededBy: '2027-01-31', note: 'Every spreadsheet tool and app in the department, with an owner.' },
+    { id: 's7', title: 'Recovery plan update', owner: 'Chloé Martin', route: 'board', type: 'decision', important: true, readyFrom: '2027-03-01', neededBy: '2027-03-19', note: 'The Board must see it in March.' },
+    { id: 's8', title: 'Funding plan H1 2027', owner: 'Ada Lind', route: 'exco', type: 'decision', readyFrom: '2027-01-04', neededBy: '2027-01-20', note: '' },
+    { id: 's9', title: 'Model validation: deposit pricing', owner: 'Chloé Martin', route: 'gfc', type: 'discussion', readyFrom: '2027-01-20', neededBy: '2027-02-12', note: '' },
+    { id: 's10', title: 'Climate risk scenario pilot', owner: 'Chloé Martin', route: 'exco', type: 'discussion', readyFrom: '2027-06-14', neededBy: '2027-08-31', note: 'Pilot with three made-up scenarios.' },
+    { id: 's11', title: 'Dividend forecast: new method', owner: 'Ben Okafor', route: 'board', type: 'decision', readyFrom: '2027-02-01', neededBy: '2027-04-23', note: '' },
+    { id: 's12', title: 'Audit finding 2026-07: action status', owner: 'Ben Okafor', route: 'gfc', type: 'information', readyFrom: '2027-01-25', neededBy: '2027-02-02', note: 'Internal audit asked for a status before February.' }
+  ]
+};
+</script>
+
+<script id="versions">
+var VERSIONS = [
+  { version: '1.0', date: '2026-12-22', notes: ['First version of Gladiator: log every paper, see every deadline on its way to the Board, and get a proposal when it is too late.'] }
+];
+</script>
+
+<script id="core">
+var Core = (function () {
+  'use strict';
+  var DAY = 864e5;
+  function parse(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    var d = new Date(s + 'T00:00:00Z');
+    return isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s ? null : d;
+  }
+  function isDate(s) { return !!parse(s); }
+  function addDays(s, n) { return new Date(parse(s).getTime() + n * DAY).toISOString().slice(0, 10); }
+  function daysBetween(a, b) { return Math.round((parse(b) - parse(a)) / DAY); }
+  function maxDate(a, b) { return a > b ? a : b; }
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function nice(s) { var p = s.split('-'); return Number(p[2]) + ' ' + MON[Number(p[1]) - 1] + ' ' + p[0]; }
+  var WEEKDAYS = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
+  function inBreak(d, cfg) { return (cfg.breaks || []).some(function (b) { return d >= b.from && d <= b.to; }); }
+
+  // Meeting days of a committee between two dates (both included), from its cadence or its own list.
+  function meetingsBetween(c, from, to, cfg) {
+    if (from > to) return [];
+    if (Array.isArray(c.meetings)) return c.meetings.filter(function (d) { return d >= from && d <= to && !inBreak(d, cfg); });
+    var cad = c.cadence || {}, wd = WEEKDAYS[cad.weekday], out = [];
+    var d = addDays(from, (wd - parse(from).getUTCDay() + 7) % 7);
+    for (; d <= to; d = addDays(d, 7)) {
+      if (cad.every === 'month') { var dom = parse(d).getUTCDate(), w = cad.week || 1; if (dom < (w - 1) * 7 + 1 || dom > w * 7) continue; }
+      if (!inBreak(d, cfg)) out.push(d);
+    }
+    return out;
+  }
+  var SEARCH_DAYS = 400;
+  function committee(cfg, id) { return cfg.committees.filter(function (c) { return c.id === id; })[0] || null; }
+  function route(cfg, id) { return cfg.routes.filter(function (r) { return r.id === id; })[0] || null; }
+  function deadlineFor(c, meeting) { return addDays(meeting, -c.leadDays); }
+  function reviseFor(c, cfg) { return c && c.reviseDays != null ? c.reviseDays : cfg.rules.reviseDays; }
+
+  // Earliest possible meeting at each step, from the day the paper is ready.
+  function forward(cfg, steps, start) {
+    var ready = start, out = [], stuck = false, prev = null;
+    steps.forEach(function (id) {
+      var c = committee(cfg, id);
+      if (prev) ready = addDays(prev, reviseFor(c, cfg));
+      if (stuck) { out.push({ committee: id, meeting: null, deadline: null, ready: null }); return; }
+      var m = meetingsBetween(c, addDays(ready, c.leadDays), addDays(ready, SEARCH_DAYS), cfg)[0] || null;
+      if (!m) { stuck = true; out.push({ committee: id, meeting: null, deadline: null, ready: ready }); return; }
+      out.push({ committee: id, meeting: m, deadline: deadlineFor(c, m), ready: ready });
+      prev = m;
+    });
+    return out;
+  }
+  // Latest possible meeting at each step that still reaches the final committee in time.
+  function backward(cfg, steps, neededBy) {
+    var latest = neededBy, out = new Array(steps.length), stuck = false;
+    for (var i = steps.length - 1; i >= 0; i--) {
+      var c = committee(cfg, steps[i]);
+      if (stuck) { out[i] = { latestMeeting: null, latestDeadline: null }; continue; }
+      var ok = meetingsBetween(c, addDays(latest, -SEARCH_DAYS), latest, cfg), m = ok.length ? ok[ok.length - 1] : null;
+      if (!m) { stuck = true; out[i] = { latestMeeting: null, latestDeadline: null }; continue; }
+      out[i] = { latestMeeting: m, latestDeadline: deadlineFor(c, m) };
+      latest = addDays(deadlineFor(c, m), -reviseFor(c, cfg));
+    }
+    return out;
+  }
+
+  // The plan for one booking: every step with its pre-read deadline and meeting, a status,
+  // where it breaks, a proposal when it is too late, and notices (breaks, sports events).
+  function plan(b, cfg, today) {
+    var r = route(cfg, b.route);
+    if (!r) return null;
+    var start = maxDate(b.readyFrom, today);
+    var f = forward(cfg, r.steps, start), back = backward(cfg, r.steps, b.neededBy);
+    var steps = r.steps.map(function (id, i) {
+      var c = committee(cfg, id);
+      return { committee: id, short: c.short, name: c.name, deadline: f[i].deadline, meeting: f[i].meeting, ready: f[i].ready,
+        latestDeadline: back[i].latestDeadline, latestMeeting: back[i].latestMeeting,
+        ok: !!(f[i].meeting && back[i].latestMeeting && f[i].meeting <= back[i].latestMeeting) };
+    });
+    var last = steps[steps.length - 1], finalMeeting = last.meeting;
+    var slack = finalMeeting ? daysBetween(finalMeeting, b.neededBy) : null;
+    var status = !finalMeeting || slack < 0 ? 'late' : slack < cfg.rules.tightDays ? 'tight' : 'on-track';
+    var breakAt = null;
+    if (status === 'late') { for (var i = 0; i < steps.length; i++) if (!steps[i].ok) { breakAt = i; break; } }
+    var message, proposal = null;
+    if (status === 'late') {
+      var s = steps[breakAt == null ? steps.length - 1 : breakAt];
+      if (!s.meeting) message = 'Too late: there is no ' + s.short + ' meeting in the calendar in time.';
+      else if (!s.latestMeeting) message = 'Too late at ' + s.short + ': no meeting is early enough to reach ' + last.short + ' by ' + nice(b.neededBy) + '.';
+      else message = 'Too late at ' + s.short + ': the earliest meeting is ' + nice(s.meeting) + ', but ' + nice(s.latestMeeting) + ' is the latest that works.';
+      if (finalMeeting) {
+        proposal = { finalMeeting: finalMeeting, committee: last.short, readyBy: steps[0].latestDeadline && steps[0].latestDeadline >= today ? steps[0].latestDeadline : null };
+        proposal.text = 'Proposal: book ' + last.short + ' on ' + nice(finalMeeting) + ' (move "needed by" to that date)' +
+          (proposal.readyBy ? ', or have the paper ready by ' + nice(proposal.readyBy) + ' to keep ' + nice(b.neededBy) + '.' : '.');
+      }
+    } else {
+      message = 'Reaches ' + last.short + ' on ' + nice(finalMeeting) + ', ' + slack + (slack === 1 ? ' day' : ' days') + ' before it is needed' + (status === 'tight' ? ' (tight).' : '.');
+    }
+    var notices = [];
+    steps.forEach(function (st) {
+      if (!st.meeting || !st.ready) return;
+      (cfg.breaks || []).forEach(function (k) {
+        if (k.warn && k.from <= st.meeting && k.to >= addDays(st.ready, committee(cfg, st.committee).leadDays))
+          notices.push({ kind: 'break', step: st.short, message: st.short + ' would need a meeting in the ' + k.name + '; the first meeting after it is ' + nice(st.meeting) + '.' });
+      });
+      (cfg.events || []).forEach(function (e) {
+        if (st.meeting >= e.from && st.meeting <= e.to)
+          notices.push({ kind: 'event', step: st.short, message: st.short + ' on ' + nice(st.meeting) + ' clashes with the ' + e.name + '. 🏅' });
+      });
+    });
+    return { start: start, steps: steps, finalMeeting: finalMeeting, slackDays: slack, status: status, breakAt: breakAt,
+      latestSubmit: steps[0].latestDeadline, message: message, proposal: proposal, notices: notices };
+  }
+
+  // Known misspellings in a text (role 6: more than maxSpellingErrors stops saving).
+  function spellingErrors(text, cfg) {
+    var t = ' ' + String(text || '').toLowerCase().replace(/[^a-zà-ÿ]+/g, ' ') + ' ', found = [];
+    (cfg.rules.misspellings || []).forEach(function (w) {
+      var n = t.split(' ' + w + ' ').length - 1;
+      for (var i = 0; i < n; i++) found.push(w);
+    });
+    return found;
+  }
+
+  // Is the input reasonable? Errors stop saving; warnings are shown but allowed.
+  function validate(b, cfg, others, today) {
+    var R = cfg.rules, errors = [], warnings = [], title = String(b.title || '').trim();
+    if (!title) errors.push({ field: 'title', message: 'Give the paper a title.' });
+    else if (title.length < R.titleMin) errors.push({ field: 'title', message: 'The title is too short (at least ' + R.titleMin + ' characters).' });
+    else if (title.length > R.titleMax) errors.push({ field: 'title', message: 'The title is too long (at most ' + R.titleMax + ' characters).' });
+    if (!String(b.owner || '').trim()) errors.push({ field: 'owner', message: 'Who owns the paper?' });
+    if (!route(cfg, b.route)) errors.push({ field: 'route', message: 'Choose which committees it must pass.' });
+    if (!(cfg.types || []).some(function (t) { return t.id === b.type; })) errors.push({ field: 'type', message: 'Is it a decision, a discussion or information?' });
+    if (!isDate(b.readyFrom)) errors.push({ field: 'readyFrom', message: 'Enter the date the paper is ready.' });
+    if (!isDate(b.neededBy)) errors.push({ field: 'neededBy', message: 'Enter the date the decision is needed.' });
+    if (String(b.note || '').length > R.noteMax) errors.push({ field: 'note', message: 'The note is too long (at most ' + R.noteMax + ' characters).' });
+    if (isDate(b.readyFrom) && isDate(b.neededBy) && b.neededBy < b.readyFrom)
+      errors.push({ field: 'neededBy', message: 'The decision cannot be needed before the paper is ready.' });
+    if (isDate(b.readyFrom) && daysBetween(b.readyFrom, today) > R.maxDaysInPast)
+      errors.push({ field: 'readyFrom', message: 'The ready date is more than ' + R.maxDaysInPast + ' days ago.' });
+    if (isDate(b.neededBy) && daysBetween(today, b.neededBy) > R.maxDaysAhead)
+      errors.push({ field: 'neededBy', message: 'That is too far ahead (at most ' + Math.round(R.maxDaysAhead / 30) + ' months).' });
+    var sp = spellingErrors(title + ' ' + (b.note || ''), cfg);
+    if (sp.length > R.maxSpellingErrors) errors.push({ field: 'note', message: sp.length + ' spelling errors (' + sp.slice(0, 5).join(', ') + '). Fix them before saving.' });
+    else if (sp.length) warnings.push({ field: 'note', message: 'Check the spelling: ' + sp.join(', ') + '.' });
+    if (title && (others || []).some(function (o) { return o.id !== b.id && String(o.title).trim().toLowerCase() === title.toLowerCase(); }))
+      warnings.push({ field: 'title', message: 'Another paper already has this title.' });
+    if (!errors.length) {
+      var p = plan(b, cfg, today);
+      if (p && p.status === 'late') warnings.push({ field: 'neededBy', message: p.message + (p.proposal ? ' ' + p.proposal.text : '') });
+      if (p && p.status === 'tight') warnings.push({ field: 'neededBy', message: 'Tight: only ' + p.slackDays + ' days to spare at the final committee.' });
+      if (p) p.notices.forEach(function (n) { warnings.push({ field: 'neededBy', message: n.message }); });
+    }
+    return { errors: errors, warnings: warnings, ok: errors.length === 0 };
+  }
+
+  // Is the output reasonable? A list of problems (empty = all good).
+  function checkPlan(p, b, cfg) {
+    var problems = [];
+    if (!p) return ['No plan could be made.'];
+    var prev = null;
+    p.steps.forEach(function (s, i) {
+      var c = committee(cfg, s.committee);
+      if (!s.meeting) return;
+      if (meetingsBetween(c, s.meeting, s.meeting, cfg).length !== 1) problems.push(s.short + ': ' + s.meeting + ' is not a meeting day.');
+      if (s.deadline !== addDays(s.meeting, -c.leadDays)) problems.push(s.short + ': the deadline is not ' + c.leadDays + ' days before the meeting.');
+      if (i === 0 && s.deadline < p.start) problems.push(s.short + ': the deadline is before the paper is ready.');
+      if (prev && s.deadline < addDays(prev.meeting, reviseFor(c, cfg))) problems.push(s.short + ': too little time after ' + prev.short + '.');
+      if (prev && s.meeting <= prev.meeting) problems.push(s.short + ': meets before ' + prev.short + '.');
+      prev = s;
+    });
+    if (p.status === 'on-track' && !(p.slackDays >= cfg.rules.tightDays)) problems.push('Status "on track" does not match the days to spare.');
+    if (p.status === 'tight' && !(p.slackDays >= 0 && p.slackDays < cfg.rules.tightDays)) problems.push('Status "tight" does not match the days to spare.');
+    if (p.status === 'late' && p.finalMeeting && p.finalMeeting <= b.neededBy) problems.push('Status "late" but the final meeting is in time.');
+    return problems;
+  }
+
+  // What the owner has to do next, in one sentence (for the case handler).
+  function todo(b, p, today) {
+    if (!p) return '';
+    var s = p.steps.filter(function (x) { return x.deadline && x.deadline >= today; })[0];
+    if (p.status === 'late' && p.proposal) return p.proposal.text.replace('Proposal: ', 'Rebook: ');
+    if (!s) return 'Nothing left to send.';
+    return 'Send the pre-read to ' + s.short + ' by ' + nice(s.deadline) + ' (meeting ' + nice(s.meeting) + ').';
+  }
+
+  // Deadlines and meetings between two dates, in date order.
+  function due(bookings, cfg, from, to, today) {
+    var out = [];
+    bookings.forEach(function (b) {
+      var p = plan(b, cfg, today); if (!p) return;
+      p.steps.forEach(function (s) {
+        if (s.deadline && s.deadline >= from && s.deadline <= to) out.push({ booking: b, status: p.status, date: s.deadline, what: 'Pre-read to ' + s.short });
+        if (s.meeting && s.meeting >= from && s.meeting <= to) out.push({ booking: b, status: p.status, date: s.meeting, what: s.short + ' meeting' });
+      });
+    });
+    return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  }
+
+  // One-touch sort (role 3): by owner, by next deadline, or by committee (how far it goes).
+  function sortRows(rows, key, cfg, today) {
+    function next(r) { var s = r.p.steps.filter(function (x) { return x.deadline && x.deadline >= today; })[0]; return s ? s.deadline : '9999'; }
+    function level(r) { var st = route(cfg, r.b.route).steps; return cfg.committees.map(function (c) { return c.id; }).indexOf(st[st.length - 1]); }
+    return rows.slice().sort(function (a, b) {
+      var x, y;
+      if (key === 'owner') { x = a.b.owner.toLowerCase(); y = b.b.owner.toLowerCase(); }
+      else if (key === 'committee') { x = 9 - level(a); y = 9 - level(b); }
+      else { x = 0; y = 0; }
+      if (x !== y) return x < y ? -1 : 1;
+      return next(a) < next(b) ? -1 : next(a) > next(b) ? 1 : 0;
+    });
+  }
+
+  function summary(bookings, cfg, today) {
+    var counts = { 'on-track': 0, tight: 0, late: 0 }, upcoming = [];
+    bookings.forEach(function (b) {
+      var p = plan(b, cfg, today); if (!p) return;
+      counts[p.status]++;
+      p.steps.forEach(function (s) { if (s.meeting) upcoming.push({ booking: b, status: p.status, committee: s.committee, short: s.short, meeting: s.meeting, deadline: s.deadline }); });
+    });
+    upcoming.sort(function (a, b) { return a.meeting < b.meeting ? -1 : a.meeting > b.meeting ? 1 : 0; });
+    return { counts: counts, upcoming: upcoming, total: bookings.length };
+  }
+
+  function greeting(hour, cfg) {
+    var g = cfg.delight.greetings;
+    return hour < 5 ? g.night : hour < 12 ? g.morning : hour < 18 ? g.afternoon : hour < 23 ? g.evening : g.night;
+  }
+
+  return { isDate: isDate, addDays: addDays, daysBetween: daysBetween, nice: nice, meetingsBetween: meetingsBetween,
+    committee: committee, route: route, forward: forward, backward: backward, plan: plan, validate: validate,
+    checkPlan: checkPlan, spellingErrors: spellingErrors, todo: todo, due: due, sortRows: sortRows, summary: summary, greeting: greeting };
+})();
+</script>
+
 <style>
-  :root { color-scheme: light dark; --bg:#f5f7fb; --ink:#1b1f27; --card:#fff; --line:#dfe4ee; --muted:#5d6675; --accent:#2f6df6; --ok:#1f8a4c; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#12151c; --ink:#eef1f6; --card:#1b2030; --line:#2c3447; --muted:#a3adbf; --ok:#4cc184; } }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; text-align: center; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); padding: 24px; box-sizing: border-box; }
-  .big { font-size: 72px; }
-  h1 { margin: 8px 0; font-size: 30px; }
-  p { margin: 6px 0; }
-  .soft { opacity: .75; }
-  .card { margin: 28px auto 0; max-width: 460px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; text-align: left; }
-  .card h2 { font-size: 17px; margin: 0 0 10px; }
-  .row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; }
-  .row:first-of-type { border-top: 0; }
-  .yes { color: var(--ok); font-weight: 600; }
-  .no { color: var(--muted); }
-  button { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: 10px 18px; background: var(--accent); color: #fff; cursor: pointer; margin-top: 12px; }
-  button.quiet { background: transparent; color: var(--accent); border: 1px solid var(--line); }
-  .note { font-size: 14px; color: var(--muted); margin-top: 10px; }
-  #ready { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); place-items: center; z-index: 4000; }
-  #ready.on { display: grid; }
-  #ready div { background: var(--card); color: var(--ink); border-radius: 18px; padding: 28px 32px; max-width: 420px; }
-  [data-device=phone] .card .computer-only { display: none; }
+  /* The app's own look (theme 'own'): deep blue, a warm orange accent, a sailing-chart grid. */
+  :root {
+    --accent: #c95c17; --accent-soft: #fdebdc; --on-accent: #fff;
+    --bg: #f5f8fc; --surface: #ffffff; --soft: #edf2f9;
+    --ink: #14284b; --muted: #556583; --line: #e0e7f1;
+    --ok: #1d8656; --tight: #9c6200; --late: #c0392b;
+    --navy: #14284b; --grid: rgba(20, 40, 75, .045);
+    --t-decision: #c0392b; --t-discussion: #1d8656; --t-information: #2459c9; --gold: #d9a400;
+    --radius: 18px;
+    --kit-accent: var(--accent); --kit-surface: var(--surface); --kit-ink: var(--ink);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=warm]) {
+      --accent: #f39a55; --accent-soft: #3a2b20; --on-accent: #1a1206;
+      --bg: #0c1a31; --surface: #12233f; --soft: #18304f;
+      --ink: #e8eef8; --muted: #9fb0cc; --line: #213a61;
+      --ok: #5cc59a; --tight: #e8b64f; --late: #f07a6f;
+      --navy: #e8eef8; --grid: rgba(160, 190, 230, .05);
+      --t-decision: #ff8f85; --t-discussion: #6fd39b; --t-information: #8fb3ff; --gold: #ffc93c;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme=warm] { --t-decision: #c0322b; --t-discussion: #2b7a4b; --t-information: #2459c9; --gold: #d9a400; --grid: transparent; --navy: var(--brown); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 56px 56px; background-attachment: fixed; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  h1, h2, h3 { line-height: 1.2; font-weight: 650; }
+  .muted { color: var(--muted); } .small { font-size: 13px; }
+
+  .app { min-height: 100vh; }
+  .side, .tabs { display: none; }
+  main { padding: 20px; max-width: 1200px; }
+  [data-device=desktop] .app, [data-device=tablet] .app { display: grid; grid-template-columns: 250px 1fr; }
+  [data-device=desktop] .side, [data-device=tablet] .side { display: flex; flex-direction: column; gap: 4px; padding: 20px 14px; background: var(--surface); border-right: 1px solid var(--line); position: sticky; top: 0; height: 100vh; }
+  [data-device=desktop] main, [data-device=tablet] main { padding: 28px 36px 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; }
+  .brand .icon { font-size: 26px; width: 46px; height: 46px; flex: none; display: grid; place-items: center; background: var(--navy); border-radius: 14px; }
+  .brand b { display: block; font-size: 17px; color: var(--navy); }
+  .brand span { font-size: 12px; color: var(--muted); display: block; line-height: 1.35; }
+  .side button.nav { display: flex; gap: 10px; align-items: center; text-align: left; border: 0; background: transparent; padding: 10px 12px; border-radius: 12px; cursor: pointer; }
+  .side button.nav:hover { background: var(--soft); }
+  .side button.nav.on { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+  .side .grow { flex: 1; }
+  .side .foot { font-size: 12px; color: var(--muted); padding: 8px; }
+  .side label { font-size: 12px; color: var(--muted); padding: 0 8px; }
+  .side select { margin: 4px 8px 10px; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px; }
+
+  .topbar { display: none; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  [data-device=phone] .topbar { display: flex; }
+  .topbar .icon { font-size: 24px; } .topbar b { font-size: 17px; color: var(--navy); } .topbar span { font-size: 12px; color: var(--muted); display: block; }
+  [data-device=phone] main { padding: 14px 14px calc(96px + env(safe-area-inset-bottom)); }
+  [data-device=phone] .tabs { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+  [data-device=phone] { --kc-offset: 64px; }
+  .tabs button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); padding: 4px 0; cursor: pointer; min-height: 48px; }
+  .tabs button .ti { font-size: 21px; line-height: 1; }
+  .tabs button.on { color: var(--accent); font-weight: 650; }
+  .tabs button.add .ti { background: var(--accent); color: var(--on-accent); width: 40px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; }
+
+  .page-title { margin: 0 0 4px; font-size: 25px; color: var(--navy); }
+  .hello { margin: 0 0 2px; color: var(--accent); font-weight: 650; }
+  .lead { margin: 0 0 18px; color: var(--muted); max-width: 720px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; margin: 0 0 12px; color: var(--navy); }
+  .card > p.intro { font-size: 13px; color: var(--muted); margin: -6px 0 12px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; cursor: pointer; text-align: left; }
+  .kpi b { font-size: 30px; display: block; line-height: 1.1; }
+  .kpi.ok b { color: var(--ok); } .kpi.tight b { color: var(--tight); } .kpi.late b { color: var(--late); }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 650; padding: 2px 9px; border-radius: 999px; white-space: nowrap; border: 1px solid currentColor; }
+  .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .chip.on-track { color: var(--ok); } .chip.tight { color: var(--tight); } .chip.late { color: var(--late); }
+  .t-decision { color: var(--t-decision); } .t-discussion { color: var(--t-discussion); } .t-information { color: var(--t-information); }
+  .star { color: var(--gold); margin-right: 4px; }
+  .btn { border: 0; border-radius: 999px; padding: 10px 18px; background: var(--accent); color: var(--on-accent); cursor: pointer; font-weight: 650; min-height: 42px; }
+  .btn.quiet { background: var(--accent-soft); color: var(--accent); }
+  .btn.danger { background: color-mix(in srgb, var(--late) 14%, transparent); color: var(--late); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .spacer { flex: 1; }
+  .sorts { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+  .sorts button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 40px; }
+  .sorts button[aria-pressed=true] { background: var(--navy); color: var(--bg); border-color: var(--navy); font-weight: 650; }
+  .cgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  [data-device=phone] .cgrid { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 1000px) { .cgrid { grid-template-columns: minmax(0, 1fr); } }
+
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .item { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; text-align: left; width: 100%; }
+  .card .item { background: var(--bg); }
+  .item:hover { border-color: var(--accent); }
+  .item .date { min-width: 52px; text-align: center; }
+  .item .date b { display: block; font-size: 18px; }
+  .item .date span { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .item .what { flex: 1; min-width: 0; }
+  .item .what b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.grid { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
+  table.grid th, table.grid td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.grid th { font-size: 12.5px; color: var(--muted); font-weight: 650; background: var(--soft); }
+  table.grid tr.click { cursor: pointer; } table.grid tr.click:hover td { background: var(--accent-soft); }
+  .route { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; font-size: 12.5px; }
+  .route span { background: var(--soft); border-radius: 6px; padding: 1px 6px; }
+  .search { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 12px; width: 100%; max-width: 360px; margin-bottom: 10px; font-size: 16px; }
+  .only-desktop { display: none; }
+  [data-device=desktop] .only-desktop, [data-device=tablet] .only-desktop { display: initial; }
+  [data-device=desktop] .only-phone, [data-device=tablet] .only-phone { display: none !important; }
+  .warnlist { margin: 0; padding: 0; list-style: none; }
+  .warnlist li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; cursor: pointer; }
+  .warnlist li:last-child { border-bottom: 0; }
+  .warnlist li b { color: var(--ink); }
+
+  /* Timeline per committee */
+  .tl-wrap { overflow-x: auto; }
+  .tlc { min-width: 680px; }
+  .tlc-axis { position: relative; height: 22px; margin-left: 64px; font-size: 12px; color: var(--muted); }
+  .tlc-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .tlc-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); border-top: 1px solid var(--line); }
+  .tlc-row > b { font-size: 13px; padding: 10px 8px 0 0; }
+  .tlc-track { position: relative; overflow: hidden; min-height: 44px; }
+  .tlc-today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); z-index: 1; }
+  .tlc-wk { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+  .tlc-brk { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, transparent 0 6px, color-mix(in srgb, var(--muted) 16%, transparent) 6px 12px); }
+  .tlc-i { position: absolute; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--ok) 35%, transparent); cursor: pointer; }
+  .tlc-i::after { content: ""; position: absolute; right: -7px; top: -3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ok); border: 2px solid var(--surface); }
+  .tlc-i span { position: absolute; left: calc(100% + 14px); top: -4px; font-size: 12.5px; white-space: nowrap; color: var(--ink); }
+  .tlc-i.tight { background: color-mix(in srgb, var(--tight) 35%, transparent); } .tlc-i.tight::after { background: var(--tight); }
+  .tlc-i.late { background: color-mix(in srgb, var(--late) 35%, transparent); } .tlc-i.late::after { background: var(--late); }
+  .key { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  .key i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  #radarSvg { width: 100%; display: block; } #radarSvg text { font-family: inherit; } #radarSvg g { cursor: pointer; }
+  .lolli { display: grid; gap: 6px; }
+  .lr { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 52px; gap: 10px; align-items: center; font-size: 13px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; width: 100%; }
+  .lr > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lr > b { text-align: right; }
+  .lt { position: relative; height: 22px; }
+  .lt .z { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--line); }
+  .lt .st { position: absolute; top: 10px; height: 2px; background: var(--muted); opacity: .5; }
+  .lt .dt { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ok); }
+  .lt .dt.tight { background: var(--tight); } .lt .dt.late { background: var(--late); }
+  .year { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .year h3 { font-size: 14px; margin: 0 0 6px; }
+  .year p { margin: 0; font-size: 13px; color: var(--muted); }
+  .year p b { color: var(--ink); font-weight: 600; display: inline-block; min-width: 32px; }
+  details.fold summary { cursor: pointer; font-weight: 650; padding: 6px 0; min-height: 40px; }
+
+  .form { display: grid; gap: 14px; max-width: 660px; }
+  .form .pair { display: grid; gap: 14px; }
+  [data-device=desktop] .form .pair { grid-template-columns: 1fr 1fr; }
+  .field label { display: block; font-weight: 650; margin-bottom: 5px; }
+  .field input:not([type=checkbox]), .field select, .field textarea { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 12px; font-size: 16px; }
+  .field.bad input, .field.bad select, .field.bad textarea { border-color: var(--late); }
+  .check { display: flex; gap: 10px; align-items: center; font-weight: 650; min-height: 40px; cursor: pointer; }
+  .check input { width: 22px; height: 22px; accent-color: var(--gold); }
+  .msg { font-size: 13px; margin-top: 4px; } .msg.err { color: var(--late); } .msg.warn { color: var(--tight); }
+  .preview { border-left: 4px solid var(--accent); }
+  .proposal { background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-size: 14px; }
+  .steps { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+  .steps td, .steps th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+  .steps th { font-size: 12px; color: var(--muted); }
+  .steps .bad { color: var(--late); font-weight: 650; }
+  .sandbox-note { font-size: 12.5px; color: var(--muted); margin-top: 24px; }
+  .live { display: inline-flex; align-items: center; gap: 6px; margin: -4px 0 14px; font-size: .85rem; font-weight: 650; color: var(--ok); }
+  .live span { animation: livepulse 2s infinite; } .live.off { color: var(--tight); } .live.off span { animation: none; }
+  @keyframes livepulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .live span { animation: none; } }
+  .menu .item { min-height: 56px; }
 </style>
 </head>
 <body>
-<main>
-  <div class="big">🏗️</div>
-  <h1>Something is being built here</h1>
-  <p class="soft">In the Bank of Utopia, by the people in this room.</p>
-  <p class="soft">Made-up data only.</p>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <div>
+    <header class="topbar" id="topbar"></header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<nav class="tabs" id="tabs" aria-label="Sections"></nav>
 
-  <section class="card" aria-labelledby="cTitle">
-    <h2 id="cTitle">This device</h2>
-    <div class="row"><span>Main version: shared booking list</span><span id="sDb"></span></div>
-    <div class="row"><span>Test version: shared booking list</span><span id="sDbT"></span></div>
-    <div class="row"><span>Key for the Ask chat</span><span id="sKey"></span></div>
-    <button id="connect" type="button">🔳 Connect with the QR code</button>
-    <p class="note" id="cNote"></p>
-    <p class="note" id="watch" aria-live="polite"></p>
-  </section>
-</main>
-
-<div id="ready" role="dialog" aria-modal="true" aria-labelledby="rTitle"><div>
-  <div class="big" style="font-size:56px">🎉</div>
-  <h2 id="rTitle">The app is ready</h2>
-  <p id="rText">Opening it in 5 seconds…</p>
-  <button id="rOpen" type="button">Open it now</button> <button id="rStay" type="button" class="quiet">Stay here</button>
-</div></div>
-
-<script>
-Kit.init({ name: 'Utopia app', icon: '🏗️', colour: '#2f6df6', connectBar: false, versionLink: false });
+<script id="ui">
 (function () {
-  var $ = function (s) { return document.querySelector(s); };
-  var phone = Kit.device() === 'phone';
+  'use strict';
+  var C = CONFIG, esc = Kit.esc;
+  var TEST = location.pathname.indexOf('/test/') >= 0;
+  var STORE = 'gladiator' + (TEST ? '-test' : '');
+  var USER_SLOT = 'gladiator.user';
+  var view = 'home', sortKey = 'deadline', q = '';
 
-  // ---------- Connection status (the settings belong to the whole site) ----------
-  function status() {
-    var db = !!Kit.getSetting('db'), key = !!Kit.getKey();
-    $('#sDb').innerHTML = db ? '<span class="yes">✅ Connected</span>' : '<span class="no">Not yet</span>';
-    $('#sDbT').innerHTML = $('#sDb').innerHTML;
-    $('#sKey').innerHTML = key ? '<span class="yes">✅ Ready</span>' : '<span class="no">Not yet</span>';
-    $('#connect').textContent = db ? '🔳 Connect again' : '🔳 Connect with the QR code';
-    $('#connect').className = db ? 'quiet' : '';
-    $('#cNote').textContent = db
-      ? 'Done. The app and its test version will open connected on this ' + (phone ? 'phone' : 'computer') + ': nothing more to do.'
-      : phone ? 'Scan the QR code from the meeting with the camera to connect this phone.'
-              : 'Paste a screenshot of either QR code, for the main version or the test version: both carry the same list and key, so one connects both.';
-  }
-  $('#connect').addEventListener('click', Kit.showConnect);
-  status();
-  setInterval(status, 1500);
-  window.addEventListener('storage', status);
+  document.title = C.app.name;
+  Kit.init({ themes: C.theme.looks, name: C.app.name, icon: C.app.icon, colour: C.theme.accent });
 
-  // ---------- Open the app by itself once it is published ----------
-  var stayed = false, timer = null, openApp = function () { location.reload(); };
-  function isBuilt(html) { return html && html.indexOf('data-waiting-room') === -1 && /<html/i.test(html); }
-  function check() {
-    if (stayed) return;
-    fetch(location.pathname, { cache: 'reload' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
-      if (isBuilt(html)) return ready();
-      $('#watch').textContent = 'Waiting for the app… checked at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '. It opens by itself.';
-    }, function () { /* offline: try again later */ });
-  }
-  function ready() {
-    var n = 5; $('#ready').classList.add('on');
-    timer = setInterval(function () {
-      n--; $('#rText').textContent = 'Opening it in ' + n + ' second' + (n === 1 ? '' : 's') + '…';
-      if (n <= 0) { clearInterval(timer); openApp(); }
-    }, 1000);
-  }
-  $('#rOpen').addEventListener('click', function () { openApp(); });
-  $('#rStay').addEventListener('click', function () {
-    stayed = true; clearInterval(timer); $('#ready').classList.remove('on');
-    $('#watch').innerHTML = 'The app is published. <a href="' + location.pathname + '" onclick="location.reload();return false">Open it</a>.';
+  function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  var store = KitStore.list({
+    name: STORE, localSlot: STORE + '.bookings',
+    seed: function () { return C.sampleBookings; },
+    onChange: function (items) { bookings = items; if (view !== 'new' && view !== 'edit') render(); else renderChrome(); }
   });
-  // Only where the site will change: the address of the main version, not the prepared copy.
-  if (!/\/oven\//.test(location.pathname)) { check(); setInterval(check, 15000); }
-  else if (/practice=1/.test(location.search)) {
-    // Practice copy, opened from the build chat simulator: it opens the prepared version 1
-    // when the simulator says build 1 is published.
-    var READY = 'vibe-coding-demo.simulator.ready';
-    $('#watch').textContent = 'Practice: waiting for the simulator to finish build 1. It opens by itself.';
-    window.addEventListener('storage', function (e) {
-      if (e.key === READY && e.newValue && !stayed) { var url = e.newValue; openApp = function () { location.href = url; }; ready(); }
+  var bookings = store.items();
+
+  // ---------- Who is looking (demo role switch) ----------
+  var userId = (function () { try { return localStorage.getItem(USER_SLOT) || C.defaultUser; } catch (e) { return C.defaultUser; } })();
+  function me() { return C.users.filter(function (u) { return u.id === userId; })[0] || C.users[0]; }
+  function role() { return C.roles[me().role] || C.roles.case; }
+  function setUser(id) { userId = id; try { localStorage.setItem(USER_SLOT, id); } catch (e) {} render(); }
+  function visible() { return role().seesAll ? bookings : bookings.filter(function (b) { return b.owner === me().name; }); }
+  function shout(s) { return me().role === 'super' ? s.toUpperCase() : s; }   // Lord Deadline speaks only in capitals
+  function userSelect(id) {
+    return '<select id="' + id + '" aria-label="Viewing as">' + C.users.map(function (u) {
+      return '<option value="' + u.id + '"' + (u.id === userId ? ' selected' : '') + '>' + esc(u.name) + ' · ' + esc(C.roles[u.role].label) + '</option>';
+    }).join('') + '</select>';
+  }
+
+  function byId(id) { return bookings.filter(function (b) { return b.id === id; })[0]; }
+  function planOf(b) { return Core.plan(b, C, today()); }
+  function rows(list) { return list.map(function (b) { return { b: b, p: planOf(b) }; }).filter(function (r) { return r.p; }); }
+
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function fmt(s) { if (!s) return '–'; var p = s.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1] + ' ' + p[0]; }
+  function fmtShort(s) { if (!s) return '–'; var p = s.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1]) - 1]; }
+  var STATUS = { 'on-track': 'On track', tight: 'Tight', late: 'Too late' };
+  function chip(st) { return '<span class="chip ' + st + '">' + STATUS[st] + '</span>'; }
+  function typeLabel(id) { var t = (C.types || []).filter(function (x) { return x.id === id; })[0]; return t ? t.label : ''; }
+  // The title in the colour of its type (role 4), with a golden star when it is important (role 5).
+  function titleHtml(b) { return (b.important ? '<span class="star" title="Important">⭐</span>' : '') + '<span class="t-' + esc(b.type || 'information') + '">' + esc(b.title) + '</span>'; }
+  function titleB(b) { return '<b class="t-' + esc(b.type || 'information') + '">' + (b.important ? '⭐ ' : '') + esc(b.title) + '</b>'; }
+  function routeHtml(id) { var r = Core.route(C, id); return r ? '<span class="route">' + r.steps.map(function (s) { return '<span>' + esc(Core.committee(C, s).short) + '</span>'; }).join('→') + '</span>' : ''; }
+  function finalShort(b) { var r = Core.route(C, b.route); return Core.committee(C, r.steps[r.steps.length - 1]).short; }
+  function liveBadge() {
+    var st = store.status();
+    return st === 'device' ? '' : '<p class="live' + (st === 'offline' ? ' off' : '') + '"><span aria-hidden="true">●</span> ' + (st === 'shared' ? 'Live: everyone sees the same papers' : 'No connection: showing this device\'s copy') + '</p>';
+  }
+  function hello() { return shout(Core.greeting(new Date().getHours(), C) + ', ' + me().name.split(' ')[0] + '!'); }
+  // Everything that needs attention: too late, tight, summer break and sports clashes.
+  function warnings(list) {
+    var out = [];
+    rows(list).forEach(function (r) {
+      if (r.p.status !== 'on-track') out.push({ b: r.b, p: r.p, text: r.p.message + (r.p.proposal ? ' ' + r.p.proposal.text : '') });
+      r.p.notices.forEach(function (n) { out.push({ b: r.b, p: r.p, text: n.message }); });
+    });
+    var rank = { late: 0, tight: 1, 'on-track': 2 };
+    return out.sort(function (x, y) { return rank[x.p.status] - rank[y.p.status]; });
+  }
+
+  // ---------- Navigation ----------
+  var NAV = [['home', '🏛️', 'Start'], ['new', '＋', 'New paper'], ['overview', '📡', 'Overview']];
+  function go(v) { view = v; render(); window.scrollTo(0, 0); }
+  function renderChrome() {
+    document.getElementById('side').innerHTML =
+      '<div class="brand"><div class="icon">' + esc(C.app.icon) + '</div><div><b>' + esc(C.app.name) + '</b><span>' + esc(C.app.tagline) + '</span></div></div>' +
+      NAV.map(function (n) { return '<button class="nav' + (view === n[0] || (view === 'edit' && n[0] === 'new') || (view === 'list' && n[0] === 'home') ? ' on' : '') + '" data-go="' + n[0] + '"><span>' + n[1] + '</span>' + n[2] + '</button>'; }).join('') +
+      '<button class="nav' + (view === 'more' ? ' on' : '') + '" data-go="more"><span>ℹ️</span>About</button>' +
+      '<div class="grow"></div><label for="whoD">Viewing as</label>' + userSelect('whoD') +
+      '<div class="foot">' + esc(C.app.bank) + ' · made-up data only<br>Version ' + esc(VERSIONS[0].version) + '</div>';
+    document.getElementById('topbar').innerHTML = '<div class="icon">' + esc(C.app.icon) + '</div><div><b>' + esc(C.app.name) + '</b><span>' + esc(C.app.tagline) + '</span></div>';
+    var tabs = [['home', '🏛️', 'Start'], ['new', '＋', 'New'], ['overview', '📡', 'Overview'], ['more', '☰', 'More']];
+    document.getElementById('tabs').innerHTML = tabs.map(function (t) {
+      return '<button class="' + (t[0] === 'new' ? 'add ' : '') + (view === t[0] || (view === 'list' && t[0] === 'home') ? 'on' : '') + '" data-go="' + t[0] + '"><span class="ti">' + t[1] + '</span>' + t[2] + '</button>';
+    }).join('');
+  }
+
+  // ---------- Start page: what needs action ----------
+  function kpis(list) {
+    var s = Core.summary(list, C, today());
+    return '<div class="kpis"><button class="kpi ok" data-go="list"><b>' + s.counts['on-track'] + '</b>On track</button>' +
+      '<button class="kpi tight" data-go="list"><b>' + s.counts.tight + '</b>Tight</button>' +
+      '<button class="kpi late" data-go="list"><b>' + s.counts.late + '</b>Too late</button></div>';
+  }
+  function actionItem(w) {
+    return '<button class="item" data-open="' + esc(w.b.id) + '"><div class="what">' + titleB(w.b) + '<span class="muted small">' + esc(shortText(w)) + '</span></div>' + chip(w.p.status) + '</button>';
+  }
+  function shortText(w) { return role().seesAll ? (w.p.status === 'late' ? 'Too late at ' + w.p.steps[w.p.breakAt == null ? w.p.steps.length - 1 : w.p.breakAt].short : w.p.status === 'tight' ? w.p.slackDays + ' days to spare' : w.text.split(';')[0].split(' clashes')[0] + (w.text.indexOf('clashes') > 0 ? ': sports clash' : '')) : Core.todo(w.b, w.p, today()); }
+  function dueItem(d) {
+    var p = d.date.split('-');
+    return '<button class="item" data-open="' + esc(d.booking.id) + '"><div class="date"><b>' + Number(p[2]) + '</b><span>' + MONTHS[Number(p[1]) - 1] + '</span></div><div class="what">' + titleB(d.booking) + '<span class="muted small">' + esc(d.what) + ' · ' + esc(d.booking.owner) + '</span></div>' + chip(d.status) + '</button>';
+  }
+  function dueThisWeek(list, max) {
+    var t = today(), d = Core.due(list, C, t, Core.addDays(t, 6), t);
+    var head = d.length ? '' : '<p class="muted small" style="margin-top:0">Nothing due this week. Next up:</p>';
+    if (!d.length) d = Core.due(list, C, t, Core.addDays(t, 120), t);
+    return head + (d.length ? '<div class="list">' + d.slice(0, max).map(dueItem).join('') + '</div>' : '<p class="muted">Nothing booked yet.</p>');
+  }
+  function renderHomePhone() {
+    var list = visible(), w = warnings(list);
+    if (!role().seesAll) w = rows(list).map(function (r) { return { b: r.b, p: r.p, text: Core.todo(r.b, r.p, today()) }; });
+    return '<p class="hello">' + esc(hello()) + '</p><h1 class="page-title">' + (role().seesAll ? 'Needs action' : 'Your papers') + '</h1>' + liveBadge() + kpis(list) +
+      '<h2 class="ph-h">' + (role().seesAll ? 'Warnings' : 'What you need to do') + '</h2>' +
+      (w.length ? '<div class="list">' + w.slice(0, 3).map(actionItem).join('') + '</div>' + '<button class="ph-more" data-go="list">See all ' + list.length + ' papers →</button>' : '<p class="muted">Nothing needs action. 🎉</p>') +
+      '<h2 class="ph-h">Due this week</h2>' + dueThisWeek(list, 3) +
+      '<button class="ph-more" data-action="computer">💻 Use it on your computer</button>';
+  }
+  function renderHome() {
+    if (Kit.device() === 'phone') return renderHomePhone();
+    var list = visible(), seesAll = role().seesAll;
+    var w = seesAll ? warnings(list) : rows(list).map(function (r) { return { b: r.b, p: r.p, text: Core.todo(r.b, r.p, today()) }; });
+    return '<p class="hello">' + esc(hello()) + '</p><h1 class="page-title">' + (seesAll ? 'Everything on its way to the Board' : 'Your papers and what to do') + '</h1>' +
+      '<p class="lead">' + esc(C.app.promise) + '</p>' + liveBadge() + kpis(list) +
+      '<div class="cgrid"><div class="card"><h2>' + (seesAll ? 'All warnings (' + w.length + ')' : 'What you need to do') + '</h2>' +
+      (w.length ? '<ul class="warnlist">' + w.slice(0, 8).map(function (x) { return '<li data-open="' + esc(x.b.id) + '"><b>' + titleHtml(x.b) + '</b><br><span class="muted">' + esc(x.text) + '</span></li>'; }).join('') + '</ul>' : '<p class="muted">Nothing needs action. 🎉</p>') + '</div>' +
+      '<div class="card"><h2>Due this week</h2>' + dueThisWeek(list, 5) + '</div></div>' +
+      renderTable(list) +
+      '<p class="sandbox-note">' + esc(C.app.bank) + ' is made up. All committees, people, events and papers are invented. Same data, new view.</p>';
+  }
+  function sortButtons() {
+    return '<div class="sorts" role="group" aria-label="Sort">' + [['deadline', '⏰ Deadline'], ['owner', '👤 Responsible'], ['committee', '🏛️ Committee']].map(function (s) {
+      return '<button data-sort="' + s[0] + '" aria-pressed="' + (sortKey === s[0]) + '">' + s[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function sorted(list) {
+    var ql = q.toLowerCase();
+    return Core.sortRows(rows(list).filter(function (r) { return !ql || (r.b.title + ' ' + r.b.owner).toLowerCase().indexOf(ql) >= 0; }), sortKey, C, today());
+  }
+  function nextDeadline(r) { var s = r.p.steps.filter(function (x) { return x.deadline && x.deadline >= today(); })[0]; return s ? fmtShort(s.deadline) + ' ' + s.short : '–'; }
+  function renderTable(list) {
+    var rs = sorted(list);
+    return '<div class="card"><div class="row"><h2 style="margin:0">All papers (' + list.length + ')</h2><span class="spacer"></span><button class="btn" data-go="new">＋ New paper</button></div><div style="height:12px"></div>' +
+      sortButtons() + (rs.length ? '<table class="grid"><thead><tr><th>Paper</th><th>Type</th><th>Responsible</th><th>Committees</th><th>Next pre-read</th><th>Needed by</th><th>Status</th></tr></thead><tbody>' +
+      rs.map(function (r) {
+        return '<tr class="click" data-open="' + esc(r.b.id) + '"><td><b>' + titleHtml(r.b) + '</b></td><td class="small">' + esc(typeLabel(r.b.type)) + '</td><td>' + esc(r.b.owner) + '</td><td>' + routeHtml(r.b.route) + '</td><td>' + nextDeadline(r) + '</td><td>' + fmt(r.b.neededBy) + '</td><td>' + chip(r.p.status) + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="muted">No papers yet.</p>') + '</div>';
+  }
+  // The full list on a phone (from "See all"): search, one-touch sort, cards.
+  function renderList() {
+    if (Kit.device() !== 'phone') return renderHome();
+    var rs = sorted(visible());
+    return '<h1 class="page-title">' + (role().seesAll ? 'All papers' : 'Your papers') + '</h1>' +
+      '<input class="search" id="fq" type="search" placeholder="Search title or owner" aria-label="Search" value="' + esc(q) + '">' + sortButtons() +
+      (rs.length ? '<div class="list">' + rs.map(function (r) {
+        return '<button class="item" data-open="' + esc(r.b.id) + '"><div class="what">' + titleB(r.b) + '<span class="muted small">' + esc(r.b.owner) + ' · ' + esc(nextDeadline(r)) + ' · ' + esc(finalShort(r.b)) + '</span></div>' + chip(r.p.status) + '</button>';
+      }).join('') + '</div>' : '<p class="muted">No papers match.</p>');
+  }
+
+  function openDetail(id) {
+    var b = byId(id); if (!b) return;
+    var p = planOf(b);
+    var el = Kit.sheet(
+      '<h2>' + titleHtml(b) + '</h2><p class="muted small" style="margin:0 0 8px">' + esc(typeLabel(b.type)) + ' · ' + esc(b.owner) + ' · ' + esc(Core.route(C, b.route).label) + '</p>' +
+      '<p>' + chip(p.status) + ' ' + esc(p.message) + '</p>' +
+      (p.proposal ? '<div class="proposal">💡 ' + esc(p.proposal.text) + '</div>' : '') +
+      p.notices.map(function (n) { return '<p class="msg warn">' + esc(n.message) + '</p>'; }).join('') +
+      '<p class="small"><b>To do:</b> ' + esc(Core.todo(b, p, today())) + '</p>' +
+      '<table class="steps"><thead><tr><th>Committee</th><th>Pre-read due</th><th>Meeting</th><th>Latest that works</th></tr></thead><tbody>' +
+      p.steps.map(function (s, i) { return '<tr' + (p.breakAt === i ? ' class="bad"' : '') + '><td>' + esc(s.short) + '</td><td>' + fmtShort(s.deadline) + '</td><td>' + fmtShort(s.meeting) + '</td><td>' + fmtShort(s.latestMeeting) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<p class="small muted">Ready from ' + fmt(b.readyFrom) + ' · needed by ' + fmt(b.neededBy) + '</p>' +
+      (b.note ? '<p>' + esc(b.note) + '</p>' : '') +
+      '<div class="kit-row"><button data-edit="' + esc(b.id) + '">Edit</button><button class="kit-quiet" data-delete="' + esc(b.id) + '">Delete</button><button class="kit-quiet" data-kit="close">Close</button></div>');
+    el.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-edit],[data-delete]'); if (!t) return;
+      if (t.dataset.edit) { Kit.closeSheet(); editId = t.dataset.edit; draft = null; go('edit'); }
+      else if (confirm('Delete "' + b.title + '"?')) { store.remove(b.id); bookings = store.items(); Kit.closeSheet(); render(); }
     });
   }
-  else $('#watch').textContent = 'Prepared copy: it does not watch for the app.';
+
+  // ---------- New / edit ----------
+  var draft = null, editId = null, touched = {};
+  var FIELDS = ['title', 'owner', 'route', 'type', 'readyFrom', 'neededBy', 'note'];
+  function blankDraft() { return { id: null, title: '', owner: role().seesAll ? '' : me().name, route: 'board', type: 'decision', important: false, readyFrom: today(), neededBy: Core.addDays(today(), 70), note: '' }; }
+  function msgsHtml(v, f) {
+    return v.errors.concat(v.warnings).filter(function (m) { return m.field === f; }).map(function (m) { return '<div class="msg ' + (v.errors.indexOf(m) >= 0 ? 'err' : 'warn') + '">' + esc(m.message) + '</div>'; }).join('');
+  }
+  function previewHtml(p) {
+    return p ? '<div class="card preview"><b>Every pre-read deadline</b> ' + chip(p.status) + '<p style="margin:6px 0">' + esc(p.message) + '</p>' +
+      (p.proposal ? '<div class="proposal">💡 ' + esc(p.proposal.text) + '</div>' : '') + '<div class="small muted">' +
+      p.steps.map(function (s) { return esc(s.short) + ': pre-read due ' + fmtShort(s.deadline) + ', meeting ' + fmtShort(s.meeting); }).join('<br>') + '</div></div>' : '';
+  }
+  function updateFeedback() {
+    var v = Core.validate(draft, C, bookings, today()), p = v.ok ? planOf(draft) : null;
+    FIELDS.forEach(function (f) {
+      var box = document.getElementById('m-' + f); if (!box) return;
+      var show = !!touched[f];
+      box.innerHTML = show ? msgsHtml(v, f) : '';
+      box.parentNode.classList.toggle('bad', show && v.errors.some(function (m) { return m.field === f; }));
+    });
+    var pv = document.getElementById('planPreview'); if (pv) pv.innerHTML = previewHtml(p);
+    var sb = document.getElementById('saveBtn'); if (sb) sb.style.opacity = v.ok ? '' : '.5';
+  }
+  function renderForm() {
+    var key = view === 'edit' ? editId : 'new';
+    if (!draft || draft._for !== key) {
+      draft = view === 'edit' && byId(editId) ? Object.assign({ type: 'information', important: false }, byId(editId)) : blankDraft();
+      draft._for = key; touched = {};
+      if (draft.id) FIELDS.forEach(function (f) { touched[f] = true; });
+    }
+    function field(f, label, input) { return '<div class="field"><label for="f-' + f + '">' + label + '</label>' + input + '<div id="m-' + f + '"></div></div>'; }
+    setTimeout(updateFeedback, 0);
+    return '<h1 class="page-title">' + (draft.id ? 'Edit paper' : 'New paper') + '</h1><p class="lead">Log the paper once. Gladiator works out every pre-read deadline on the way up.</p>' +
+      '<form class="form" id="bookingForm" novalidate>' +
+      field('title', 'Title', '<input id="f-title" name="title" maxlength="' + (C.rules.titleMax + 20) + '" value="' + esc(draft.title) + '" placeholder="e.g. Utopian Lighthouse Fund: annual review">') +
+      '<div class="pair">' +
+      field('owner', 'Owner', '<input id="f-owner" name="owner" list="people" value="' + esc(draft.owner) + '" placeholder="Who writes the paper?"><datalist id="people">' + C.users.map(function (u) { return '<option value="' + esc(u.name) + '">'; }).join('') + '</datalist>') +
+      field('type', 'Decision, discussion or information', '<select id="f-type" name="type">' + C.types.map(function (t) { return '<option value="' + t.id + '"' + (draft.type === t.id ? ' selected' : '') + '>' + esc(t.label) + '</option>'; }).join('') + '</select>') +
+      '</div>' +
+      field('route', 'Committees it must pass', '<select id="f-route" name="route">' + C.routes.map(function (r) { return '<option value="' + r.id + '"' + (draft.route === r.id ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select>') +
+      '<div class="pair">' +
+      field('readyFrom', 'Paper ready from', '<input id="f-readyFrom" type="date" name="readyFrom" value="' + esc(draft.readyFrom) + '">') +
+      field('neededBy', 'Decision needed by', '<input id="f-neededBy" type="date" name="neededBy" value="' + esc(draft.neededBy) + '">') +
+      '</div>' +
+      '<label class="check"><input type="checkbox" name="important"' + (draft.important ? ' checked' : '') + '> ⭐ Important topic</label>' +
+      field('note', 'Note <span class="muted small">(optional)</span>', '<textarea id="f-note" name="note" rows="3">' + esc(draft.note) + '</textarea>') +
+      '<div id="planPreview"></div>' +
+      '<div class="row"><button class="btn" id="saveBtn" type="submit">' + (draft.id ? 'Save changes' : 'Save paper') + '</button><button class="btn quiet" type="button" data-go="home">Cancel</button></div>' +
+      '</form>';
+  }
+  function readForm() {
+    var f = document.getElementById('bookingForm'); if (!f) return;
+    FIELDS.forEach(function (k) { draft[k] = f.elements[k].value; });
+    draft.important = f.elements.important.checked;
+  }
+  function submitForm() {
+    readForm();
+    var v = Core.validate(draft, C, bookings, today());
+    if (!v.ok) { FIELDS.forEach(function (f) { touched[f] = true; }); updateFeedback(); return; }
+    var b = { id: draft.id || ('b' + Date.now().toString(36)), title: draft.title.trim(), owner: draft.owner.trim(), route: draft.route, type: draft.type,
+      important: !!draft.important, readyFrom: draft.readyFrom, neededBy: draft.neededBy, note: draft.note.trim() };
+    if (!store.put(b)) return;
+    bookings = store.items();
+    var p = planOf(b);
+    draft = null;
+    Kit.toast(shout(p.status === 'on-track' ? 'Saved. On track!' : p.message));
+    go('home');
+  }
+
+  // ---------- Overview (role 5) ----------
+  function renderOverview() {
+    var list = visible(), phone = Kit.device() === 'phone';
+    return '<h1 class="page-title">Overview</h1>' + (phone ? '' : '<p class="lead">The whole picture: every paper, every committee, all the way to the Board.</p>') + liveBadge() +
+      (phone ? '' : '<div class="card"><h2>Timeline per committee</h2><p class="intro">Each bar runs from the pre-read deadline to the meeting. The orange line is today; striped areas are breaks.</p>' +
+        '<div class="tl-wrap"><div class="tlc">' + renderTimeline(list) + '</div></div>' +
+        '<div class="key"><span><i style="background:var(--ok)"></i>On track</span><span><i style="background:var(--tight)"></i>Tight</span><span><i style="background:var(--late)"></i>Too late</span><span>⭐ Important</span></div></div>') +
+      '<div class="cgrid"><div class="card"><h2>Committee radar</h2><p class="intro">From the department committee in the middle out to the Board. Each dot sits at its next step.</p><svg id="radarSvg" role="img" aria-label="Radar of papers by committee"></svg></div>' +
+      '<div class="card"><h2>Due this week</h2>' + dueThisWeek(list, phone ? 3 : 6) + '</div></div>' +
+      (phone ? '' : '<div class="card"><h2>Days to spare</h2><p class="intro">Days between the last meeting and the date the decision is needed. Below zero is too late.</p>' + renderLollipop(list) + '</div>') +
+      '<div class="card"><h2>Meetings for the next 12 months</h2>' + renderYear(phone) + '</div>';
+  }
+  function renderYear(phone) {
+    var t = today(), end = Core.addDays(t, 365);
+    var html = C.committees.map(function (c) {
+      var by = {};
+      Core.meetingsBetween(c, t, end, C).forEach(function (m) { var k = m.slice(0, 7); (by[k] = by[k] || []).push(Number(m.slice(8))); });
+      var body = Object.keys(by).map(function (k) { return '<p><b>' + MONTHS[Number(k.slice(5)) - 1] + '</b> ' + by[k].join(', ') + '</p>'; }).join('');
+      var how = c.cadence.every === 'month' ? c.cadence.weekday + ', week ' + c.cadence.week + ' of the month' : 'every ' + c.cadence.weekday;
+      return phone ? '<details class="fold"><summary>' + esc(c.short) + ' · ' + esc(how) + '</summary>' + body + '</details>'
+        : '<div><h3>' + esc(c.short) + ' <span class="muted small">' + esc(how) + ' · pre-read ' + c.leadDays + ' days before</span></h3>' + body + '</div>';
+    }).join('');
+    return phone ? html : '<div class="year">' + html + '</div>';
+  }
+  function renderTimeline(list) {
+    var t = today(), start = Core.addDays(t, -7), end = Core.addDays(t, 98), span = Core.daysBetween(start, end);
+    function pos(d) { return Math.max(0, Math.min(100, Core.daysBetween(start, d) / span * 100)); }
+    var ax = ''; for (var i = 0; i <= span; i += 14) ax += '<span style="left:' + pos(Core.addDays(start, i)) + '%">' + fmtShort(Core.addDays(start, i)) + '</span>';
+    var brk = (C.breaks || []).filter(function (k) { return k.to >= start && k.from <= end; }).map(function (k) {
+      var a = pos(k.from > start ? k.from : start), z = pos(k.to < end ? k.to : end);
+      return '<i class="tlc-brk" style="left:' + a + '%;width:' + (z - a) + '%" title="' + esc(k.name) + '"></i>';
+    }).join('');
+    var wk = ''; for (var j = 7; j < span; j += 7) wk += '<i class="tlc-wk" style="left:' + pos(Core.addDays(start, j)) + '%"></i>';
+    return '<div class="tlc-axis">' + ax + '</div>' + C.committees.map(function (c) {
+      var it = [];
+      list.forEach(function (b) { var p = planOf(b); if (!p) return; p.steps.forEach(function (st) { if (st.committee === c.id && st.meeting && st.meeting >= start && st.deadline <= end) it.push({ b: b, s: st, st: p.status }); }); });
+      it.sort(function (x, y) { return x.s.deadline < y.s.deadline ? -1 : 1; });
+      var lanes = [];
+      it.forEach(function (x) {
+        var a = Core.daysBetween(start, x.s.deadline), z = Core.daysBetween(start, x.s.meeting) + Math.ceil(x.b.title.length * .6) + 5, l = -1;
+        for (var k = 0; k < lanes.length; k++) if (lanes[k] < a) { l = k; break; }
+        if (l < 0) { l = lanes.length; lanes.push(0); }
+        lanes[l] = z; x.l = l;
+      });
+      return '<div class="tlc-row"><b>' + esc(c.short) + '</b><div class="tlc-track" style="height:' + (Math.max(1, lanes.length) * 30 + 14) + 'px">' + wk + brk + '<i class="tlc-today" style="left:' + pos(t) + '%"></i>' +
+        it.map(function (x) {
+          return '<div class="tlc-i ' + x.st + '" data-open="' + esc(x.b.id) + '" style="left:' + pos(x.s.deadline) + '%;width:' + Math.max(.6, pos(x.s.meeting) - pos(x.s.deadline)) + '%;top:' + (x.l * 30 + 16) + 'px" title="' + esc(x.b.title) + ': pre-read ' + fmt(x.s.deadline) + ', meets ' + fmt(x.s.meeting) + '"><span>' + (x.b.important ? '⭐ ' : '') + esc(x.b.title) + '</span></div>';
+        }).join('') + '</div></div>';
+    }).join('');
+  }
+  function renderLollipop(list) {
+    var lo = -21, hi = 42, X = function (v) { return (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100; }, z = X(0);
+    var rs = rows(list).sort(function (a, c) { return (a.p.slackDays == null ? -99 : a.p.slackDays) - (c.p.slackDays == null ? -99 : c.p.slackDays); });
+    if (!rs.length) return '<p class="muted">Nothing booked yet.</p>';
+    return '<div class="lolli">' + rs.map(function (r) {
+      var v = r.p.slackDays, x = X(v == null ? lo : v);
+      return '<button class="lr" data-open="' + esc(r.b.id) + '"><span title="' + esc(r.b.title) + '">' + (r.b.important ? '⭐ ' : '') + esc(r.b.title) + '</span><div class="lt"><i class="z" style="left:' + z + '%"></i><i class="st" style="left:' + Math.min(z, x) + '%;width:' + Math.abs(x - z) + '%"></i><i class="dt ' + r.p.status + '" style="left:' + x + '%"></i></div><b>' + (v == null ? 'none' : (v > 0 ? '+' : '') + v + ' d') + '</b></button>';
+    }).join('') + '</div>';
+  }
+  function drawRadar() {
+    var svg = document.getElementById('radarSvg'); if (!svg) return;
+    var w = svg.clientWidth || 320, h = Math.min(w, 420); svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.style.height = h + 'px';
+    var cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 12, rr = [.4, .6, .8, 1].map(function (f) { return f * R; }), t = today();
+    var list = rows(visible());
+    var o = rr.slice().reverse().map(function (r, i) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + (i % 2 ? 'var(--surface)' : 'var(--soft)') + '" stroke="var(--line)"/>'; }).join('');
+    o += C.committees.map(function (c, i) { return '<text x="' + cx + '" y="' + (cy - (i ? (rr[i - 1] + rr[i]) / 2 : 0) + 5) + '" text-anchor="middle" font-size="13" fill="var(--muted)">' + esc(c.short) + '</text>'; }).join('');
+    var ring = {}; C.committees.forEach(function (c, i) { ring[c.id] = i; });
+    var groups = {};
+    list.forEach(function (r) {
+      r.next = r.p.steps.filter(function (s) { return s.meeting && s.meeting >= t; })[0];
+      r.ri = r.next ? ring[r.next.committee] : C.committees.length - 1;
+      (groups[r.ri] = groups[r.ri] || []).push(r);
+    });
+    var labels = { L: [], R: [] };
+    Object.keys(groups).forEach(function (ri) {
+      var g = groups[ri], rad = +ri ? (rr[ri - 1] + rr[ri]) / 2 : rr[0] * .62;
+      g.forEach(function (r, k) {
+        var a = (-90 + 360 * (k + .5) / g.length + (+ri) * 17) * Math.PI / 180;
+        r.x = cx + rad * Math.cos(a); r.y = cy + rad * Math.sin(a);
+        labels[Math.cos(a) >= 0 ? 'R' : 'L'].push(r);
+      });
+    });
+    ['L', 'R'].forEach(function (side) {
+      var arr = labels[side].sort(function (a, b) { return a.y - b.y; }), gap = 17, prev = -1e9;
+      arr.forEach(function (r) { r.ly = Math.max(r.y, prev + gap); prev = r.ly; });
+      var over = arr.length ? arr[arr.length - 1].ly - (h - 8) : 0;
+      if (over > 0) { prev = 1e9; for (var i = arr.length - 1; i >= 0; i--) { arr[i].ly = Math.min(arr[i].ly - over, prev - gap); prev = arr[i].ly; } }
+    });
+    list.forEach(function (r) {
+      var right = r.x >= cx, title = (r.b.important ? '⭐ ' : '') + (r.b.title.length > 18 ? r.b.title.slice(0, 17) + '…' : r.b.title);
+      var col = r.p.status === 'on-track' ? 'ok' : r.p.status, lx = r.x + (right ? 14 : -14);
+      var lbl = w > 380 ? (Math.abs(r.ly - r.y) > 3 ? '<line x1="' + r.x + '" y1="' + r.y + '" x2="' + (lx + (right ? -3 : 3)) + '" y2="' + r.ly + '" stroke="var(--muted)" stroke-width="1"/>' : '') +
+        '<text x="' + lx + '" y="' + (r.ly + 4) + '" font-size="12.5" text-anchor="' + (right ? 'start' : 'end') + '" fill="var(--ink)" paint-order="stroke" stroke="var(--surface)" stroke-width="3">' + esc(title) + '</text>' : '';
+      o += '<g data-open="' + esc(r.b.id) + '"><title>' + esc(r.b.title) + ': ' + STATUS[r.p.status] + (r.next ? ', next: ' + esc(r.next.short) + ' ' + fmt(r.next.meeting) : '') + '</title>' + lbl + '<circle cx="' + r.x + '" cy="' + r.y + '" r="7" fill="var(--' + col + ')" stroke="var(--surface)" stroke-width="2"/></g>';
+    });
+    svg.innerHTML = o;
+  }
+  var radarSize = window.ResizeObserver ? new ResizeObserver(function () { drawRadar(); }) : null;
+
+  // ---------- More / About ----------
+  function renderMore() {
+    var u = me();
+    if (Kit.device() === 'phone') {
+      return '<h1 class="page-title">More</h1>' +
+        '<div class="card"><h2>Viewing as</h2>' + userSelect('whoP').replace('<select', '<select style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-height:44px"') +
+        (u.quirk ? '<p class="muted small">' + esc(u.quirk) + '</p>' : '') + '</div>' +
+        '<div class="list menu">' +
+        (Kit.isIOS() && !Kit.isStandalone() ? '<button class="item" data-action="install">📲 <span class="what"><b>Put Gladiator on your home screen</b></span></button>' : '') +
+        '<button class="item" data-action="computer">💻 <span class="what"><b>Use it on your computer</b></span></button>' +
+        '<button class="item" data-action="reset">↺ <span class="what"><b>Start again with the sample bookings</b></span></button></div>' +
+        '<h2 class="ph-h">Theme</h2><div class="card">' + Kit.themeButtons() + '</div>' +
+        '<h2 class="ph-h">Versions</h2><div class="card">' + versionsHtml() + '</div>';
+    }
+    return '<h1 class="page-title">About ' + esc(C.app.name) + '</h1>' +
+      '<div class="card"><p style="margin-top:0"><b>' + esc(C.app.tagline) + '</b> ' + esc(C.app.promise) + '</p><p class="muted small">Same data, new view: the committee booking log that used to be an Excel table. ' + esc(C.app.bank) + ' and everything in it is made up. Never enter anything from work.</p></div>' +
+      '<div class="card"><h2>Who is who</h2><table class="grid"><tbody>' + C.users.map(function (x) { return '<tr><td><b>' + esc(x.name) + '</b></td><td>' + esc(C.roles[x.role].label) + '</td><td class="muted">' + esc(x.team) + (x.quirk ? ' · ' + esc(x.quirk) : '') + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<p class="muted small">Case handlers see their own papers and what to do. Managers and the super user see everything and every warning.</p></div>' +
+      '<div class="card"><h2>On your devices</h2><div class="row">' + (Kit.isIOS() && !Kit.isStandalone() ? '<button class="btn quiet" data-action="install">📲 Add to the home screen</button>' : '') + '<button class="btn quiet" data-action="computer">💻 Use it on your computer</button></div></div>' +
+      '<div class="card"><h2>Theme</h2>' + Kit.themeButtons() + '</div>' +
+      '<div class="card"><h2>Versions</h2>' + versionsHtml() + '</div>' +
+      '<div class="card"><h2>Demo data</h2><p class="muted small" style="margin-top:0">' + (store.status() === 'device' ? 'Papers are saved on this device only.' : 'Papers are shared: everyone with the app sees the same list.') + '</p><button class="btn danger" data-action="reset">Start again with the sample bookings</button></div>';
+  }
+  function versionsHtml() { return VERSIONS.slice(0, 3).map(function (v) { return '<p style="margin:0 0 8px"><b>' + esc(v.version) + '</b> <span class="muted small">' + esc(v.date) + '</span><br>' + v.notes.map(esc).join('<br>') + '</p>'; }).join(''); }
+
+  // ---------- Render ----------
+  function render() {
+    renderChrome();
+    document.getElementById('main').innerHTML = view === 'new' || view === 'edit' ? renderForm() : view === 'overview' ? renderOverview()
+      : view === 'list' ? renderList() : view === 'more' ? renderMore() : renderHome();
+    if (radarSize) radarSize.disconnect();
+    var rs = document.getElementById('radarSvg');
+    if (rs) { drawRadar(); if (radarSize) radarSize.observe(rs); }
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-go],[data-open],[data-sort],[data-action]');
+    if (!t || t.closest('.kit-sheet-back') && !t.dataset.open) return;
+    if (t.dataset.go) { if (t.dataset.go === 'new') draft = null; go(t.dataset.go); }
+    else if (t.dataset.open) openDetail(t.dataset.open);
+    else if (t.dataset.sort) { sortKey = t.dataset.sort; render(); }
+    else if (t.dataset.action === 'computer') Kit.showComputerLink();
+    else if (t.dataset.action === 'install') Kit.showInstallGuide();
+    else if (t.dataset.action === 'reset' && confirm(store.shared ? 'This puts the shared list back to the sample bookings, for everyone. Continue?' : 'Remove your changes and start again with the sample bookings?')) {
+      store.reset(); bookings = store.items(); go('home');
+    }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'fq') { q = e.target.value; var pos = e.target.selectionStart; render(); var el = document.getElementById('fq'); el.focus(); el.setSelectionRange(pos, pos); }
+    else if (e.target.closest && e.target.closest('#bookingForm')) { readForm(); updateFeedback(); }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'whoD' || e.target.id === 'whoP') setUser(e.target.value);
+    else if (e.target.closest('#bookingForm')) { readForm(); if (e.target.name) touched[e.target.name] = true; updateFeedback(); }
+  });
+  document.addEventListener('focusout', function (e) { if (e.target.closest && e.target.closest('#bookingForm') && e.target.name) { touched[e.target.name] = true; updateFeedback(); } });
+  document.addEventListener('submit', function (e) { if (e.target.id === 'bookingForm') { e.preventDefault(); submitForm(); } });
+  window.addEventListener('resize', (function () { var last = Kit.device(); return function () { if (Kit.device() !== last) { last = Kit.device(); render(); } }; })());
+
+  render();
 })();
 </script>
 </body>
